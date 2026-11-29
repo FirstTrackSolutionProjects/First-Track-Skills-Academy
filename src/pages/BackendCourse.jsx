@@ -1,5 +1,7 @@
 import React from "react";
 import { useNavigate } from "react-router-dom";
+import useCoursePricing from "../hooks/useCoursePricing";
+import { formatCoursePrice } from "../utils/coursePricing";
 import {
   FaNodeJs,
   FaServer,
@@ -20,6 +22,7 @@ import {
 
 const BackendCourse = () => {
   const navigate = useNavigate();
+  const pricing = useCoursePricing("Backend Development");
 
   const technologies = [
     {
@@ -216,8 +219,16 @@ const BackendCourse = () => {
 
                 <div className="flex justify-between text-2xl sm:text-3xl font-bold mt-6 sm:mt-8">
                   <span>Fees</span>
-                  <span>₹55,750</span>
+                  <span className="flex items-center gap-2">
+                    {pricing.hasDiscount && (
+                      <span className="text-base text-white/70 line-through">
+                        ₹{formatCoursePrice(pricing.basePrice)}
+                      </span>
+                    )}
+                    ₹{formatCoursePrice(pricing.effectivePrice)}
+                  </span>
                 </div>
+                <p className="mt-1 text-right text-xs text-white/70">Includes 18% GST{pricing.hasDiscount ? ` - ${pricing.discountPercentage}% OFF` : ""}</p>
               </div>
             </div>
 

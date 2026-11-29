@@ -21,6 +21,11 @@ export const updateUserStatus = async (userId, payload) => {
   return response.data;
 };
 
+export const updateUserProfile = async (userId, payload) => {
+  const response = await axiosUserInstance.patch(`/${userId}`, payload);
+  return response.data;
+};
+
 export const softDeleteUser = async (userId) => {
   const response = await axiosUserInstance.delete(`/${userId}`);
   return response.data;

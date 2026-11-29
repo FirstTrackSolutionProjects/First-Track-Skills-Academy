@@ -1,5 +1,8 @@
 import React from "react";
+import { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
+import { getCourses } from "../service/courseService";
+import { formatCoursePrice, getCoursePricing } from "../utils/coursePricing";
 import {
   FaCertificate,
   FaClock,
@@ -11,31 +14,53 @@ const fees = [
   {
     program: "Frontend Development",
     duration: "60 Days",
-    fees: "₹25,750",
+    fees: 9438.82,
   },
   {
     program: "Backend Development",
     duration: "120 Days",
-    fees: "₹55,750",
+    fees: 18878.82,
   },
   {
     program: "Full Stack Development",
     duration: "6 Months",
-    fees: "₹75,750",
+    fees: 27138.82,
   },
   {
     program: "HR Management",
     duration: "45 Days",
-    fees: "₹12,750",
+    fees: 12750,
   },
   {
     program: "Digital Marketing",
     duration: "45 Days",
-    fees: "₹12,750",
+    fees: 12750,
   },
 ];
 
 const ProgramFees = () => {
+  const [courses, setCourses] = useState([]);
+
+  useEffect(() => {
+    getCourses()
+      .then((data) => setCourses(Array.isArray(data) ? data : []))
+      .catch((error) => {
+        console.warn("Failed to load public course fees:", error);
+      });
+  }, []);
+
+  const publicFees = fees.map((program) => {
+    const course = courses.find(
+      (item) =>
+        item.title?.toLowerCase().replace(/[^a-z0-9]/g, "") ===
+        program.program.toLowerCase().replace(/[^a-z0-9]/g, "")
+    );
+    return {
+      ...program,
+      ...getCoursePricing(course, program.program, program.fees),
+    };
+  });
+
   return (
     <section className="relative overflow-hidden py-24 bg-[#FFF8F0]">
 
@@ -71,6 +96,7 @@ const ProgramFees = () => {
             hands-on projects, internship support, certification,
             and placement assistance.
           </p>
+          <p className="mt-2 text-sm font-semibold text-slate-500">Course fees include 18% GST.</p>
 
         </div>
 
@@ -102,7 +128,7 @@ const ProgramFees = () => {
 
             <tbody>
 
-              {fees.map((course, index) => (
+              {publicFees.map((course, index) => (
 
                 <tr
                   key={index}
@@ -141,13 +167,20 @@ const ProgramFees = () => {
 
                   <td className="px-8 py-6">
 
-                    <span className="inline-flex items-center gap-2 bg-orange-100 text-orange-600 px-5 py-2 rounded-full font-bold">
-
+                    <span className="inline-flex flex-wrap items-center gap-2 bg-orange-100 text-orange-600 px-5 py-2 rounded-full font-bold">
                       <FaMoneyBillWave />
-
-                      {course.fees}
-
+                      ₹{formatCoursePrice(course.effectivePrice)}
+                      {course.hasDiscount && (
+                        <span className="text-sm text-orange-400 line-through">
+                          ₹{formatCoursePrice(course.basePrice)}
+                        </span>
+                      )}
                     </span>
+                    {course.hasDiscount && (
+                      <span className="ml-3 text-xs font-bold text-emerald-700">
+                        {course.discountPercentage}% OFF
+                      </span>
+                    )}
 
                   </td>
 
@@ -165,7 +198,7 @@ const ProgramFees = () => {
 
         <div className="grid gap-6 lg:hidden">
 
-          {fees.map((course, index) => (
+          {publicFees.map((course, index) => (
 
             <div
               key={index}
@@ -225,8 +258,18 @@ const ProgramFees = () => {
                     <FaMoneyBillWave className="text-orange-500" />
 
                     <span className="font-bold text-orange-600 text-lg">
-                      {course.fees}
+                      ₹{formatCoursePrice(course.effectivePrice)}
+                      {course.hasDiscount && (
+                        <span className="ml-2 text-sm text-slate-400 line-through">
+                          ₹{formatCoursePrice(course.basePrice)}
+                        </span>
+                      )}
                     </span>
+                    {course.hasDiscount && (
+                      <span className="text-xs font-bold text-emerald-700">
+                        {course.discountPercentage}% OFF
+                      </span>
+                    )}
 
                   </div>
 

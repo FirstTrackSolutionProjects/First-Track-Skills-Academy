@@ -10,6 +10,7 @@ import {
 import AuthFormShell from "../components/forms/AuthFormShell";
 import FormSelect from "../components/forms/FormSelect";
 import { getCourses } from "../service/courseService";
+import { formatCoursePrice, getCoursePricing } from "../utils/coursePricing";
 import { enrollCohort } from "../service/enrollmentService";
 import { verifyPartner } from "../service/collegeService";
 import useStore from "../store/useStore";
@@ -57,7 +58,7 @@ const PartnerEnroll = () => {
     [courseId, courses]
   );
 
-  const coursePrice = Number(selectedCourse?.effective_price ?? selectedCourse?.price) || 25000;
+  const { basePrice, effectivePrice: coursePrice, hasDiscount } = getCoursePricing(selectedCourse);
 
   const updateBatchTiming = (event) => {
     setSearchParams({
@@ -219,7 +220,13 @@ const PartnerEnroll = () => {
         <p className="mt-2 text-sm text-gray-600 line-clamp-2">{selectedCourse.description}</p>
         <div className="mt-4 flex items-center justify-between border-t border-orange-100 pt-3">
           <span className="text-sm font-semibold text-gray-700">{selectedCourse.duration_weeks} Weeks Duration</span>
-          <span className="text-lg font-black text-slate-900">₹{coursePrice.toLocaleString("en-IN")}</span>
+          <span className="text-right">
+            <span className="block text-lg font-black text-slate-900">₹{formatCoursePrice(coursePrice)}</span>
+            {hasDiscount && (
+              <span className="block text-xs text-slate-400 line-through">₹{formatCoursePrice(basePrice)}</span>
+            )}
+            <span className="block text-[10px] text-slate-500">Incl. 18% GST</span>
+          </span>
         </div>
       </div>
 

@@ -23,6 +23,7 @@ import {
   FaUserCheck,
   FaExchangeAlt,
   FaUserTimes,
+  FaEdit,
   FaHistory,
   FaUserTie,
   FaSyncAlt,
@@ -65,12 +66,13 @@ import {
   softDeleteBatch,
 } from "../service/batchService";
 import { createMentor, getMentors } from "../service/mentorService";
-import { getUsers, updateUserStatus, softDeleteUser } from "../service/userService";
+import { getUsers, updateUserProfile, updateUserStatus, softDeleteUser } from "../service/userService";
 import { collegeProfileIdParamSchema, updateCollegeProfileStatusSchema } from "../validator/collegeProfileSchema";
 import { createBatchSchema, createCourseSchema } from "../validator/courseSchema";
-import { adminOnboardingSchema } from "../validator/adminProfileSchema";
+import { adminOnboardingSchema, superadminUserProfileSchema } from "../validator/adminProfileSchema";
 import { mentorOnboardingSchema } from "../validator/mentorSchema";
 import { mapZodIssuesToFieldErrors } from "../validator/validation";
+import { formatCoursePrice, getCoursePricing } from "../utils/coursePricing";
 
 const statusColors = {
   PENDING: "bg-amber-50 text-amber-700 border-amber-100",
@@ -219,18 +221,17 @@ const getStudentRows = (student) => {
 };
 
 const getCourseRows = (course) => {
-  const basePrice = Number(course.price) || 25000;
+  const { basePrice, effectivePrice } = getCoursePricing(course);
   const discountPct = Number(course.discount_percentage) || 0;
   const discountPrice = course.discount_price !== null && course.discount_price !== undefined ? Number(course.discount_price) : null;
-  const effectivePrice = Number(course.effective_price ?? (discountPrice !== null && discountPrice >= 0 ? discountPrice : (discountPct > 0 ? basePrice * (1 - discountPct / 100) : basePrice))) || basePrice;
 
   return [
     { label: "Course Title", value: course.title || "N/A" },
     { label: "Course Slug", value: course.slug || "No slug" },
     { label: "Category", value: course.category || "N/A" },
-    { label: "Base Price", value: `₹${basePrice.toLocaleString("en-IN")}` },
-    { label: "Discount", value: discountPct > 0 ? `${discountPct}% OFF` : (discountPrice !== null ? `Fixed discount (₹${discountPrice.toLocaleString("en-IN")})` : "None (0%)") },
-    { label: "Effective Student Fee", value: `₹${effectivePrice.toLocaleString("en-IN")}` },
+    { label: "Base Price", value: `₹${formatCoursePrice(basePrice)}` },
+    { label: "Discount", value: discountPct > 0 ? `${discountPct}% OFF` : (discountPrice !== null && effectivePrice < basePrice ? `Fixed discount (₹${formatCoursePrice(basePrice - effectivePrice)})` : "None (0%)") },
+    { label: "Effective Student Fee", value: `₹${formatCoursePrice(effectivePrice)}` },
     { label: "Duration", value: `${course.duration_weeks || 0} weeks` },
     { label: "Description", value: course.description || "No description provided." },
     { label: "Google Classroom Link", value: course.google_classroom_link || "N/A" },
@@ -1225,6 +1226,7 @@ const AdminDashboard = () => {
 const DetailModal = ({ title, rows, target, onClose, onRefresh, currentUser, onEditPricing }) => {
   const [confirmAction, setConfirmAction] = useState(null);
   const [actionLoading, setActionLoading] = useState(false);
+  const [editingProfile, setEditingProfile] = useState(false);
 
   const nameRow = rows?.find((r) => r.label.includes("Name") || r.label.includes("Title"));
   const roleRow = rows?.find((r) => r.label.includes("Role") || r.label.includes("Category"));
@@ -1232,6 +1234,7 @@ const DetailModal = ({ title, rows, target, onClose, onRefresh, currentUser, onE
 
   const isSelf = target?.type === "USER" && target?.id === currentUser?.id;
   const isSuperadminTarget = target?.type === "USER" && (target?.role === "SUPERADMIN" || target?.entity?.role === "SUPERADMIN");
+  const canEditUserProfile = currentUser?.role === "SUPERADMIN" && target?.type === "USER";
   const isActive = target?.is_active !== false;
 
   const handleExecuteAction = async () => {
@@ -1283,6 +1286,19 @@ const DetailModal = ({ title, rows, target, onClose, onRefresh, currentUser, onE
       setConfirmAction(null);
     }
   };
+
+  if (editingProfile) {
+    return (
+      <EditUserProfileModal
+        user={target.entity}
+        onCancel={() => setEditingProfile(false)}
+        onSuccess={async () => {
+          await onRefresh?.();
+          onClose();
+        }}
+      />
+    );
+  }
 
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/60 p-4 backdrop-blur-sm animate-fadeIn">
@@ -1386,6 +1402,16 @@ const DetailModal = ({ title, rows, target, onClose, onRefresh, currentUser, onE
         {/* Footer */}
         <div className="mt-6 pt-4 border-t border-slate-100 flex flex-wrap items-center justify-between gap-3 shrink-0">
           <div className="flex items-center gap-2 flex-wrap">
+            {canEditUserProfile && (
+              <button
+                type="button"
+                onClick={() => setEditingProfile(true)}
+                className="inline-flex items-center gap-1.5 rounded-xl border border-blue-200 bg-blue-50 px-3.5 py-2 text-xs font-bold text-blue-700 shadow-2xs hover:bg-blue-100 transition"
+              >
+                <FaEdit />
+                <span>Edit Profile</span>
+              </button>
+            )}
             {target && !isSuperadminTarget && !isSelf && (
               <>
                 {/* Disable / Enable Button */}
@@ -1480,6 +1506,177 @@ const DetailModal = ({ title, rows, target, onClose, onRefresh, currentUser, onE
             Close Details
           </button>
         </div>
+      </div>
+    </div>
+  );
+};
+
+const getEditableUserProfile = (user) => {
+  const profile =
+    user.student_profile || user.mentor_profile || user.admin_profile || {};
+  const getValue = (field) => user[field] ?? profile[field] ?? "";
+  const fallbackNameParts = (user.student_name || user.name || "").split(" ");
+  const dob = getValue("dob");
+
+  return {
+    first_name: getValue("first_name") || fallbackNameParts[0] || "",
+    middle_name: getValue("middle_name"),
+    last_name: getValue("last_name") || fallbackNameParts.slice(1).join(" "),
+    email: getValue("email"),
+    gender: getValue("gender"),
+    phone_number: getValue("phone_number"),
+    dob: dob ? String(dob).slice(0, 10) : "",
+    district: getValue("district"),
+    state: getValue("state"),
+    pin: getValue("pin"),
+    qualification: getValue("qualification"),
+    college: getValue("college") || user.student_college || user.college_name || "",
+    profile_image: getValue("profile_image"),
+    resume: getValue("resume"),
+    department: getValue("department"),
+    bio: getValue("bio"),
+    subjects: Array.isArray(getValue("subjects"))
+      ? getValue("subjects").join(", ")
+      : getValue("subjects"),
+  };
+};
+
+const EditUserProfileModal = ({ user, onCancel, onSuccess }) => {
+  const [form, setForm] = useState(() => getEditableUserProfile(user));
+  const [errors, setErrors] = useState({});
+  const [saving, setSaving] = useState(false);
+  const isAdmin = ["ADMIN", "SUPERADMIN"].includes(user.role);
+  const isMentor = user.role === "MENTOR";
+
+  const handleChange = (event) => {
+    const { name, value } = event.target;
+    setForm((current) => ({ ...current, [name]: value }));
+    setErrors((current) => ({ ...current, [name]: "" }));
+  };
+
+  const handleSubmit = async (event) => {
+    event.preventDefault();
+    const editableFields = { ...form };
+    if (!isAdmin) delete editableFields.department;
+    if (!isMentor) {
+      delete editableFields.bio;
+      delete editableFields.subjects;
+    }
+
+    const parsed = superadminUserProfileSchema.safeParse(editableFields);
+    if (!parsed.success) {
+      setErrors(mapZodIssuesToFieldErrors(parsed.error));
+      toast.error("Please fix the highlighted profile fields");
+      return;
+    }
+
+    const payload = { ...parsed.data };
+    if (isMentor && payload.subjects !== undefined) {
+      const subjects = payload.subjects
+        .split(",")
+        .map((subject) => subject.trim())
+        .filter(Boolean);
+      if (subjects.length > 0) payload.subjects = subjects;
+      else delete payload.subjects;
+    }
+
+    try {
+      setSaving(true);
+      await updateUserProfile(user.id, payload);
+      toast.success("User profile updated successfully");
+      await onSuccess?.();
+    } catch (error) {
+      toast.error(error.response?.data?.message || error.message || "Failed to update user profile");
+    } finally {
+      setSaving(false);
+    }
+  };
+
+  const fields = [
+    { name: "first_name", label: "First Name", required: true },
+    { name: "middle_name", label: "Middle Name" },
+    { name: "last_name", label: "Last Name" },
+    { name: "email", label: "Email Address", type: "email", required: true },
+    { name: "phone_number", label: "Phone Number" },
+    { name: "gender", label: "Gender" },
+    { name: "dob", label: "Date of Birth", type: "date" },
+    { name: "district", label: "District" },
+    { name: "state", label: "State" },
+    { name: "pin", label: "PIN / Postal Code" },
+    { name: "qualification", label: "Highest Qualification" },
+    { name: "college", label: "College / University" },
+    { name: "profile_image", label: "Profile Image URL" },
+    { name: "resume", label: "Resume URL" },
+    ...(isAdmin ? [{ name: "department", label: "Department" }] : []),
+    ...(isMentor
+      ? [
+          { name: "subjects", label: "Subjects / Expertise" },
+          { name: "bio", label: "Bio / Experience", multiline: true },
+        ]
+      : []),
+  ];
+
+  return (
+    <div className="fixed inset-0 z-[60] flex items-center justify-center bg-slate-900/60 p-4 backdrop-blur-sm">
+      <div className="w-full max-w-3xl max-h-[92vh] overflow-y-auto rounded-2xl border border-slate-200 bg-white p-6 shadow-2xl">
+        <div className="mb-5 flex items-start justify-between border-b border-slate-100 pb-4">
+          <div>
+            <h3 className="text-xl font-bold text-slate-900">Edit User Profile</h3>
+            <p className="mt-1 text-sm text-slate-500">{fullName(user) || user.email}</p>
+          </div>
+          <button type="button" onClick={onCancel} className="rounded-lg p-2 text-slate-400 hover:bg-slate-100">
+            <FaTimes />
+          </button>
+        </div>
+
+        <form onSubmit={handleSubmit}>
+          <div className="grid gap-4 sm:grid-cols-2">
+            {fields.map((field) => (
+              <label
+                key={field.name}
+                className={`block ${field.multiline ? "sm:col-span-2" : ""}`}
+              >
+                <span className="mb-1.5 block text-xs font-bold uppercase tracking-wider text-slate-600">
+                  {field.label}{field.required ? " *" : ""}
+                </span>
+                {field.multiline ? (
+                  <textarea
+                    name={field.name}
+                    value={form[field.name]}
+                    onChange={handleChange}
+                    rows={3}
+                    className="w-full rounded-xl border border-slate-300 px-3 py-2.5 text-sm focus:border-blue-500 focus:outline-hidden"
+                  />
+                ) : (
+                  <input
+                    type={field.type || "text"}
+                    name={field.name}
+                    value={form[field.name]}
+                    onChange={handleChange}
+                    required={field.required}
+                    className={`w-full rounded-xl border px-3 py-2.5 text-sm focus:outline-hidden ${
+                      errors[field.name]
+                        ? "border-red-400 focus:border-red-500"
+                        : "border-slate-300 focus:border-blue-500"
+                    }`}
+                  />
+                )}
+                {errors[field.name] && (
+                  <span className="mt-1 block text-xs font-medium text-red-600">{errors[field.name]}</span>
+                )}
+              </label>
+            ))}
+          </div>
+          <div className="mt-6 flex justify-end gap-3 border-t border-slate-100 pt-4">
+            <button type="button" onClick={onCancel} disabled={saving} className="rounded-xl border border-slate-300 px-4 py-2.5 text-sm font-bold text-slate-700 hover:bg-slate-50 disabled:opacity-50">
+              Cancel
+            </button>
+            <button type="submit" disabled={saving} className="inline-flex items-center gap-2 rounded-xl bg-blue-600 px-4 py-2.5 text-sm font-bold text-white hover:bg-blue-700 disabled:opacity-50">
+              {saving && <FaSpinner className="animate-spin" />}
+              Save Profile
+            </button>
+          </div>
+        </form>
       </div>
     </div>
   );
@@ -3431,11 +3628,7 @@ const CourseTable = ({ courses, onOpenCourse, isSuperadmin, onEditPricing }) =>
         </thead>
         <tbody>
           {courses.map((course) => {
-            const base = Number(course.price) || 25000;
-            const discountPct = Number(course.discount_percentage) || 0;
-            const dPrice = course.discount_price !== null && course.discount_price !== undefined ? Number(course.discount_price) : null;
-            const effective = Number(course.effective_price ?? (dPrice !== null && dPrice >= 0 ? dPrice : (discountPct > 0 ? base * (1 - discountPct / 100) : base))) || base;
-            const hasDisc = effective < base;
+            const { basePrice: base, effectivePrice: effective, hasDiscount: hasDisc, discountPercentage: discountPct } = getCoursePricing(course);
 
             return (
               <tr
@@ -3467,16 +3660,16 @@ const CourseTable = ({ courses, onOpenCourse, isSuperadmin, onEditPricing }) =>
                 <td className="py-4 pr-4">
                   <div>
                     <div className="flex items-center gap-1.5 flex-wrap">
-                      <span className="font-bold text-slate-900">₹{effective.toLocaleString("en-IN")}</span>
+                      <span className="font-bold text-slate-900">₹{formatCoursePrice(effective)}</span>
                       {hasDisc && (
                         <span className="text-[10px] text-slate-400 line-through">
-                          ₹{base.toLocaleString("en-IN")}
+                          ₹{formatCoursePrice(base)}
                         </span>
                       )}
                     </div>
                     {hasDisc ? (
                       <span className="inline-block mt-0.5 rounded px-1.5 py-0.5 bg-emerald-50 border border-emerald-200 text-[10px] font-bold text-emerald-700">
-                        {discountPct > 0 ? `${discountPct}% OFF` : `Save ₹${(base - effective).toLocaleString("en-IN")}`}
+                        {discountPct > 0 ? `${discountPct}% OFF` : `Save ₹${formatCoursePrice(base - effective)}`}
                       </span>
                     ) : (
                       <span className="text-[10px] text-slate-400">Regular catalog fee</span>
@@ -3527,27 +3720,24 @@ const CourseTable = ({ courses, onOpenCourse, isSuperadmin, onEditPricing }) =>
   );
 
 const EditCoursePricingModal = ({ course, onClose, onSuccess }) => {
-  const [basePrice, setBasePrice] = useState(Number(course.price) || 25000);
-  const [discountPercentage, setDiscountPercentage] = useState(Number(course.discount_percentage) || 0);
-  const [discountPrice, setDiscountPrice] = useState(
-    course.discount_price !== null && course.discount_price !== undefined
-      ? Number(course.discount_price)
-      : Math.round((Number(course.price) || 25000) * (1 - (Number(course.discount_percentage) || 0) / 100))
-  );
+  const defaultPricing = getCoursePricing(course);
+  const [basePrice, setBasePrice] = useState(defaultPricing.basePrice);
+  const [discountPercentage, setDiscountPercentage] = useState(defaultPricing.discountPercentage);
+  const [discountPrice, setDiscountPrice] = useState(defaultPricing.effectivePrice);
   const [saving, setSaving] = useState(false);
 
   // When basePrice changes, recompute discountPrice based on current discountPercentage
   const handleBasePriceChange = (val) => {
     const p = Math.max(0, Number(val) || 0);
     setBasePrice(p);
-    setDiscountPrice(Math.round(p * (1 - discountPercentage / 100)));
+    setDiscountPrice(Math.round(p * (1 - discountPercentage / 100) * 100) / 100);
   };
 
   // When discount % changes, recompute discountPrice
   const handleDiscountPercentageChange = (val) => {
     const pct = Math.min(100, Math.max(0, Number(val) || 0));
     setDiscountPercentage(pct);
-    setDiscountPrice(Math.round(basePrice * (1 - pct / 100)));
+    setDiscountPrice(Math.round(basePrice * (1 - pct / 100) * 100) / 100);
   };
 
   // When discount price changes, recompute discount %
@@ -3617,21 +3807,21 @@ const EditCoursePricingModal = ({ course, onClose, onSuccess }) => {
         <form onSubmit={handleSave} className="mt-5 space-y-4">
           <div>
             <label className="block text-xs font-bold uppercase tracking-wider text-slate-700 mb-1.5">
-              Base Course Price (₹) *
+              Base Course Price (₹, incl. GST) *
             </label>
             <div className="relative">
               <span className="absolute inset-y-0 left-0 pl-3 flex items-center font-bold text-slate-500 text-sm">₹</span>
               <input
                 type="number"
                 min="1"
-                step="1"
+                step="0.01"
                 value={basePrice}
                 onChange={(e) => handleBasePriceChange(e.target.value)}
                 className="w-full rounded-xl border border-slate-300 pl-8 pr-4 py-2.5 text-sm font-semibold text-slate-900 focus:border-purple-500 focus:ring-2 focus:ring-purple-200 outline-hidden transition"
                 required
               />
             </div>
-            <p className="text-[11px] text-slate-400 mt-1">Regular standard catalog price of the course.</p>
+            <p className="text-[11px] text-slate-400 mt-1">Regular catalog price, including 18% GST, shown on public pages.</p>
           </div>
 
           <div className="grid grid-cols-2 gap-3">
@@ -3655,14 +3845,14 @@ const EditCoursePricingModal = ({ course, onClose, onSuccess }) => {
 
             <div>
               <label className="block text-xs font-bold uppercase tracking-wider text-slate-700 mb-1.5">
-                Final Student Price (₹)
+                Final Student Price (₹, incl. GST)
               </label>
               <div className="relative">
                 <span className="absolute inset-y-0 left-0 pl-3 flex items-center font-bold text-slate-500 text-sm">₹</span>
                 <input
                   type="number"
                   min="0"
-                  step="1"
+                  step="0.01"
                   value={discountPrice}
                   onChange={(e) => handleDiscountPriceChange(e.target.value)}
                   className="w-full rounded-xl border border-slate-300 pl-8 pr-4 py-2.5 text-sm font-semibold text-slate-900 focus:border-purple-500 focus:ring-2 focus:ring-purple-200 outline-hidden transition"
@@ -3701,12 +3891,12 @@ const EditCoursePricingModal = ({ course, onClose, onSuccess }) => {
             </span>
             <div className="mt-2 flex items-baseline gap-2 flex-wrap">
               <span className="text-2xl font-black text-slate-900">
-                ₹{discountPrice.toLocaleString("en-IN")}
+                ₹{formatCoursePrice(discountPrice)}
               </span>
               {discountPercentage > 0 && (
                 <>
                   <span className="text-sm text-slate-400 line-through">
-                    ₹{basePrice.toLocaleString("en-IN")}
+                    ₹{formatCoursePrice(basePrice)}
                   </span>
                   <span className="rounded bg-emerald-200 border border-emerald-300 px-1.5 py-0.5 text-[10px] font-black text-emerald-900">
                     {discountPercentage}% OFF
@@ -3716,7 +3906,7 @@ const EditCoursePricingModal = ({ course, onClose, onSuccess }) => {
             </div>
             {discountPercentage > 0 ? (
               <p className="text-emerald-700 font-semibold mt-1">
-                🎉 Students save ₹{savings.toLocaleString("en-IN")} ({discountPercentage}% discount) upon individual admission checkout.
+                🎉 Students save ₹{formatCoursePrice(savings)} ({discountPercentage}% discount) upon individual admission checkout.
               </p>
             ) : (
               <p className="text-slate-500 mt-1">

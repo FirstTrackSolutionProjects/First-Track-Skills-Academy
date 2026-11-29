@@ -21,6 +21,30 @@ export const adminProfileSchema = z.object({
     }),
 });
 
+export const superadminUserProfileSchema = baseUserSchema
+  .pick({
+    first_name: true,
+    middle_name: true,
+    last_name: true,
+    email: true,
+    gender: true,
+    phone_number: true,
+    dob: true,
+    district: true,
+    state: true,
+    pin: true,
+    qualification: true,
+    college: true,
+    profile_image: true,
+    resume: true,
+  })
+  .partial()
+  .extend({
+    department: z.string().trim().max(100).optional(),
+    bio: z.string().trim().max(1000).optional(),
+    subjects: z.string().trim().optional(),
+  });
+
 export const adminOnboardingSchema = baseUserSchema
   .merge(adminProfileSchema)
   .extend({

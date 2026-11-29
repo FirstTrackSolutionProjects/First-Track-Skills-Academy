@@ -8,6 +8,7 @@ import FormSelect from "../components/forms/FormSelect";
 import { login } from "../service/authService";
 import { verifyPartner } from "../service/collegeService";
 import { getCourses } from "../service/courseService";
+import { formatCoursePrice, getCoursePricing } from "../utils/coursePricing";
 import { createStudent } from "../service/userService";
 import useStore from "../store/useStore";
 import { storeActions } from "../store/useStore";
@@ -234,9 +235,21 @@ const PartnerJoin = () => {
                       <p className="font-bold text-slate-800">{c.title}</p>
                       <p className="text-[11px] text-slate-500">{c.duration_weeks || 12} Weeks Training</p>
                     </div>
-                    <span className="text-xs font-bold text-slate-900 bg-slate-100 px-2.5 py-1 rounded-md shrink-0">
-                      ₹{Number(c.price || 25000).toLocaleString("en-IN")}
-                    </span>
+                    {(() => {
+                      const pricing = getCoursePricing(c);
+                      return (
+                        <span className="shrink-0 text-right">
+                          <span className="block text-xs font-bold text-slate-900 bg-slate-100 px-2.5 py-1 rounded-md">
+                            ₹{formatCoursePrice(pricing.effectivePrice)}
+                          </span>
+                          {pricing.hasDiscount && (
+                            <span className="mt-1 block text-[10px] text-slate-400 line-through">
+                              ₹{formatCoursePrice(pricing.basePrice)}
+                            </span>
+                          )}
+                        </span>
+                      );
+                    })()}
                   </div>
                 ))}
               </div>
@@ -334,9 +347,21 @@ const PartnerJoin = () => {
                   
                   <div className="mt-4 flex items-center justify-between border-t border-slate-100 pt-3">
                     <span className="text-xs font-semibold text-gray-700">{course.duration_weeks} Weeks Training</span>
-                    <span className="text-lg font-black text-slate-900">
-                      ₹{Number(course.price || 25000).toLocaleString("en-IN")}
-                    </span>
+                    {(() => {
+                      const pricing = getCoursePricing(course);
+                      return (
+                        <span className="text-right">
+                          <span className="block text-lg font-black text-slate-900">
+                            ₹{formatCoursePrice(pricing.effectivePrice)}
+                          </span>
+                          {pricing.hasDiscount && (
+                            <span className="block text-xs text-slate-400 line-through">
+                              ₹{formatCoursePrice(pricing.basePrice)}
+                            </span>
+                          )}
+                        </span>
+                      );
+                    })()}
                   </div>
 
                   <div className="mt-3">

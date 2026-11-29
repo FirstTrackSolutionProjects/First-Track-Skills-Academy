@@ -25,6 +25,7 @@ import { createStudent } from "../service/userService";
 import { login } from "../service/authService";
 import { createPaymentOrder, verifyPayment } from "../service/paymentService";
 import { loadRazorpayScript } from "../utils/loadRazorpay";
+import { formatCoursePrice, getCoursePricing, getDefaultCoursePrice } from "../utils/coursePricing";
 
 const INITIAL_FORM_STATE = Object.freeze({
   first_name: "",
@@ -95,7 +96,7 @@ const Enroll = () => {
             Object.values(COURSES_ENUM).map((title, idx) => ({
               id: idx + 1,
               title,
-              price: 25000,
+              price: getDefaultCoursePrice(title),
             }))
           );
         }
@@ -104,7 +105,7 @@ const Enroll = () => {
           Object.values(COURSES_ENUM).map((title, idx) => ({
             id: idx + 1,
             title,
-            price: 25000,
+            price: getDefaultCoursePrice(title),
           }))
         );
       }
@@ -146,10 +147,8 @@ const Enroll = () => {
     );
   }, [courseList, formData.course]);
 
-  const basePrice = Number(selectedCourseObj?.price) || 25000;
-  const coursePrice = Number(selectedCourseObj?.effective_price ?? selectedCourseObj?.discount_price ?? selectedCourseObj?.price) || 25000;
-  const hasDiscount = coursePrice < basePrice;
-  const discountPercentage = Number(selectedCourseObj?.discount_percentage) || (hasDiscount ? Math.round(((basePrice - coursePrice) / basePrice) * 100) : 0);
+  const { basePrice, effectivePrice: coursePrice, hasDiscount, discountPercentage } =
+    getCoursePricing(selectedCourseObj, formData.course);
 
   const handleChange = (e) => {
     const { name, value, type, checked, files: inputFiles } = e.target;
@@ -476,7 +475,7 @@ const Enroll = () => {
               </div>
               <div className="flex justify-between items-center text-sm py-1 border-b border-slate-200">
                 <span className="text-slate-500 font-medium">Amount Paid</span>
-                <span className="font-black text-emerald-700 text-base">₹{Number(submittedData.amount || 25000).toLocaleString("en-IN")}</span>
+                <span className="font-black text-emerald-700 text-base">₹{formatCoursePrice(submittedData.amount || 0)}</span>
               </div>
               {submittedData.paymentId && (
                 <div className="flex justify-between items-center text-xs py-1 border-b border-slate-200">
@@ -836,16 +835,16 @@ const Enroll = () => {
                 <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
                   <div>
                     <span className="text-xs font-bold uppercase tracking-wider text-slate-500">
-                      Course Fee
+                      Course Fee (incl. 18% GST)
                     </span>
                     <div className="flex items-baseline gap-2.5 mt-1 flex-wrap">
                       <span className="text-3xl font-black text-slate-900">
-                        ₹{coursePrice.toLocaleString("en-IN")}
+                        ₹{formatCoursePrice(coursePrice)}
                       </span>
                       {hasDiscount && (
                         <>
                           <span className="text-base text-slate-400 line-through font-semibold">
-                            ₹{basePrice.toLocaleString("en-IN")}
+                            ₹{formatCoursePrice(basePrice)}
                           </span>
                           <span className="rounded-md bg-emerald-100 border border-emerald-300 px-2 py-0.5 text-xs font-bold text-emerald-800">
                             {discountPercentage}% OFF
@@ -918,7 +917,7 @@ const Enroll = () => {
                   </>
                 ) : (
                   <>
-                    <span>Pay ₹{coursePrice.toLocaleString("en-IN")} &amp; Enroll</span>
+                    <span>Pay ₹{formatCoursePrice(coursePrice)} &amp; Enroll</span>
                     <FaCreditCard />
                   </>
                 )}
@@ -953,7 +952,7 @@ const Enroll = () => {
 
             <p className="mt-4 text-sm text-slate-600 leading-relaxed">
               Complete payment confirmation of{" "}
-              <strong className="text-slate-900">₹{coursePrice.toLocaleString("en-IN")}</strong> to finish your enrollment.
+              <strong className="text-slate-900">₹{formatCoursePrice(coursePrice)}</strong> to finish your enrollment.
             </p>
 
             <div className="mt-4 rounded-xl bg-slate-50 border border-slate-200 p-3 text-xs space-y-1.5 font-mono text-slate-700">
@@ -967,7 +966,7 @@ const Enroll = () => {
               </div>
               <div className="flex justify-between">
                 <span>Amount:</span>
-                <span className="font-bold text-emerald-700">₹{coursePrice.toLocaleString("en-IN")}</span>
+                <span className="font-bold text-emerald-700">₹{formatCoursePrice(coursePrice)}</span>
               </div>
             </div>
 
