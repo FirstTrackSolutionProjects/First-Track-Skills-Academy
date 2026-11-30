@@ -147,8 +147,14 @@ const Enroll = () => {
     );
   }, [courseList, formData.course]);
 
-  const { basePrice, effectivePrice: coursePrice, hasDiscount, discountPercentage } =
-    getCoursePricing(selectedCourseObj, formData.course);
+  const {
+    basePrice,
+    effectivePrice: courseFee,
+    gstAmount,
+    totalPrice: payableAmount,
+    hasDiscount,
+    discountPercentage,
+  } = getCoursePricing(selectedCourseObj, formData.course);
 
   const handleChange = (e) => {
     const { name, value, type, checked, files: inputFiles } = e.target;
@@ -289,6 +295,21 @@ const Enroll = () => {
       const orderData = await createPaymentOrder({
         course_id: targetCourseId,
       });
+      const expectedOrderAmount = Math.round(payableAmount * 100);
+      const returnedOrderAmount = Number(orderData.amount);
+      if (
+        (!orderData.is_mock &&
+          (!Number.isSafeInteger(returnedOrderAmount) ||
+            returnedOrderAmount !== expectedOrderAmount)) ||
+        (orderData.is_mock &&
+          orderData.amount !== null &&
+          orderData.amount !== undefined &&
+          returnedOrderAmount !== expectedOrderAmount)
+      ) {
+        throw new Error(
+          "The payment order amount does not match the GST-inclusive total. No payment was started; please contact support."
+        );
+      }
 
       const isScriptLoaded = await loadRazorpayScript();
 
@@ -349,7 +370,7 @@ const Enroll = () => {
               batch: formData.batch,
               paymentId: response.razorpay_payment_id,
               orderId: response.razorpay_order_id,
-              amount: coursePrice,
+              amount: payableAmount,
               date: new Date().toLocaleString(),
             });
             setSubmitted(true);
@@ -415,7 +436,7 @@ const Enroll = () => {
         batch: formData.batch,
         paymentId: mockPaymentId,
         orderId: pendingMockOrder.order_id,
-        amount: coursePrice,
+        amount: payableAmount,
         date: new Date().toLocaleString(),
       });
       setMockModalOpen(false);
@@ -835,23 +856,34 @@ const Enroll = () => {
                 <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
                   <div>
                     <span className="text-xs font-bold uppercase tracking-wider text-slate-500">
-                      Course Fee (incl. 18% GST)
+                      Payment Summary
                     </span>
-                    <div className="flex items-baseline gap-2.5 mt-1 flex-wrap">
-                      <span className="text-3xl font-black text-slate-900">
-                        ₹{formatCoursePrice(coursePrice)}
-                      </span>
-                      {hasDiscount && (
-                        <>
-                          <span className="text-base text-slate-400 line-through font-semibold">
-                            ₹{formatCoursePrice(basePrice)}
-                          </span>
-                          <span className="rounded-md bg-emerald-100 border border-emerald-300 px-2 py-0.5 text-xs font-bold text-emerald-800">
-                            {discountPercentage}% OFF
-                          </span>
-                        </>
-                      )}
-                      <span className="text-xs text-slate-500 font-medium">
+                    <div className="mt-2 space-y-1.5 text-sm">
+                      <div className="flex items-center gap-2 text-slate-600">
+                        <span>Course fee (before GST)</span>
+                        {hasDiscount && (
+                          <>
+                            <span className="text-xs text-slate-400 line-through">
+                              ₹{formatCoursePrice(basePrice)}
+                            </span>
+                            <span className="rounded bg-emerald-100 px-1.5 py-0.5 text-[10px] font-bold text-emerald-800">
+                              {discountPercentage}% OFF
+                            </span>
+                          </>
+                        )}
+                        <span className="ml-auto font-semibold text-slate-900">
+                          ₹{formatCoursePrice(courseFee)}
+                        </span>
+                      </div>
+                      <div className="flex justify-between text-slate-600">
+                        <span>GST (18%)</span>
+                        <span>₹{formatCoursePrice(gstAmount)}</span>
+                      </div>
+                      <div className="flex justify-between border-t border-slate-200 pt-2 text-base font-black text-slate-900">
+                        <span>Total payable</span>
+                        <span>₹{formatCoursePrice(payableAmount)}</span>
+                      </div>
+                      <span className="block text-xs text-slate-500 font-medium">
                         ({selectedCourseObj?.duration_weeks || 12} weeks)
                       </span>
                     </div>
@@ -917,7 +949,7 @@ const Enroll = () => {
                   </>
                 ) : (
                   <>
-                    <span>Pay ₹{formatCoursePrice(coursePrice)} &amp; Enroll</span>
+                    <span>Pay ₹{formatCoursePrice(payableAmount)} &amp; Enroll</span>
                     <FaCreditCard />
                   </>
                 )}
@@ -952,7 +984,7 @@ const Enroll = () => {
 
             <p className="mt-4 text-sm text-slate-600 leading-relaxed">
               Complete payment confirmation of{" "}
-              <strong className="text-slate-900">₹{formatCoursePrice(coursePrice)}</strong> to finish your enrollment.
+              <strong className="text-slate-900">₹{formatCoursePrice(payableAmount)}</strong> to finish your enrollment.
             </p>
 
             <div className="mt-4 rounded-xl bg-slate-50 border border-slate-200 p-3 text-xs space-y-1.5 font-mono text-slate-700">
@@ -966,7 +998,7 @@ const Enroll = () => {
               </div>
               <div className="flex justify-between">
                 <span>Amount:</span>
-                <span className="font-bold text-emerald-700">₹{formatCoursePrice(coursePrice)}</span>
+                <span className="font-bold text-emerald-700">₹{formatCoursePrice(payableAmount)}</span>
               </div>
             </div>
 

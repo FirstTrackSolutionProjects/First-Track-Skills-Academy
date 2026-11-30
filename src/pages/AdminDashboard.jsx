@@ -221,7 +221,7 @@ const getStudentRows = (student) => {
 };
 
 const getCourseRows = (course) => {
-  const { basePrice, effectivePrice } = getCoursePricing(course);
+  const { basePrice, effectivePrice, gstAmount, totalPrice } = getCoursePricing(course);
   const discountPct = Number(course.discount_percentage) || 0;
   const discountPrice = course.discount_price !== null && course.discount_price !== undefined ? Number(course.discount_price) : null;
 
@@ -229,9 +229,11 @@ const getCourseRows = (course) => {
     { label: "Course Title", value: course.title || "N/A" },
     { label: "Course Slug", value: course.slug || "No slug" },
     { label: "Category", value: course.category || "N/A" },
-    { label: "Base Price", value: `₹${formatCoursePrice(basePrice)}` },
+    { label: "Course Fee (before GST)", value: `₹${formatCoursePrice(basePrice)}` },
     { label: "Discount", value: discountPct > 0 ? `${discountPct}% OFF` : (discountPrice !== null && effectivePrice < basePrice ? `Fixed discount (₹${formatCoursePrice(basePrice - effectivePrice)})` : "None (0%)") },
-    { label: "Effective Student Fee", value: `₹${formatCoursePrice(effectivePrice)}` },
+    { label: "Effective Student Fee (before GST)", value: `₹${formatCoursePrice(effectivePrice)}` },
+    { label: "GST (18%)", value: `₹${formatCoursePrice(gstAmount)}` },
+    { label: "Total Payable", value: `₹${formatCoursePrice(totalPrice)}` },
     { label: "Duration", value: `${course.duration_weeks || 0} weeks` },
     { label: "Description", value: course.description || "No description provided." },
     { label: "Google Classroom Link", value: course.google_classroom_link || "N/A" },
@@ -3660,10 +3662,10 @@ const CourseTable = ({ courses, onOpenCourse, isSuperadmin, onEditPricing }) =>
                 <td className="py-4 pr-4">
                   <div>
                     <div className="flex items-center gap-1.5 flex-wrap">
-                      <span className="font-bold text-slate-900">₹{formatCoursePrice(effective)}</span>
+                      <span className="font-bold text-slate-900">₹{formatCoursePrice(effective)} + 18% GST</span>
                       {hasDisc && (
                         <span className="text-[10px] text-slate-400 line-through">
-                          ₹{formatCoursePrice(base)}
+                          ₹{formatCoursePrice(base)} + 18% GST
                         </span>
                       )}
                     </div>
@@ -3774,6 +3776,8 @@ const EditCoursePricingModal = ({ course, onClose, onSuccess }) => {
   };
 
   const savings = Math.max(0, basePrice - discountPrice);
+  const previewGst = Math.round((discountPrice * 0.18 + Number.EPSILON) * 100) / 100;
+  const previewTotal = Math.round((discountPrice + previewGst + Number.EPSILON) * 100) / 100;
 
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/60 p-4 backdrop-blur-xs">
@@ -3807,7 +3811,7 @@ const EditCoursePricingModal = ({ course, onClose, onSuccess }) => {
         <form onSubmit={handleSave} className="mt-5 space-y-4">
           <div>
             <label className="block text-xs font-bold uppercase tracking-wider text-slate-700 mb-1.5">
-              Base Course Price (₹, incl. GST) *
+              Base Course Fee (₹, before GST) *
             </label>
             <div className="relative">
               <span className="absolute inset-y-0 left-0 pl-3 flex items-center font-bold text-slate-500 text-sm">₹</span>
@@ -3821,7 +3825,7 @@ const EditCoursePricingModal = ({ course, onClose, onSuccess }) => {
                 required
               />
             </div>
-            <p className="text-[11px] text-slate-400 mt-1">Regular catalog price, including 18% GST, shown on public pages.</p>
+            <p className="text-[11px] text-slate-400 mt-1">Enter the regular course fee before 18% GST. GST is calculated at checkout.</p>
           </div>
 
           <div className="grid grid-cols-2 gap-3">
@@ -3845,7 +3849,7 @@ const EditCoursePricingModal = ({ course, onClose, onSuccess }) => {
 
             <div>
               <label className="block text-xs font-bold uppercase tracking-wider text-slate-700 mb-1.5">
-                Final Student Price (₹, incl. GST)
+                Discounted Course Fee (₹, before GST)
               </label>
               <div className="relative">
                 <span className="absolute inset-y-0 left-0 pl-3 flex items-center font-bold text-slate-500 text-sm">₹</span>
@@ -3891,12 +3895,12 @@ const EditCoursePricingModal = ({ course, onClose, onSuccess }) => {
             </span>
             <div className="mt-2 flex items-baseline gap-2 flex-wrap">
               <span className="text-2xl font-black text-slate-900">
-                ₹{formatCoursePrice(discountPrice)}
+                ₹{formatCoursePrice(discountPrice)} + 18% GST
               </span>
               {discountPercentage > 0 && (
                 <>
                   <span className="text-sm text-slate-400 line-through">
-                    ₹{formatCoursePrice(basePrice)}
+                    ₹{formatCoursePrice(basePrice)} + GST
                   </span>
                   <span className="rounded bg-emerald-200 border border-emerald-300 px-1.5 py-0.5 text-[10px] font-black text-emerald-900">
                     {discountPercentage}% OFF
@@ -3904,6 +3908,9 @@ const EditCoursePricingModal = ({ course, onClose, onSuccess }) => {
                 </>
               )}
             </div>
+            <p className="mt-1 font-semibold text-emerald-800">
+              GST: ₹{formatCoursePrice(previewGst)} &middot; Total payable: ₹{formatCoursePrice(previewTotal)}
+            </p>
             {discountPercentage > 0 ? (
               <p className="text-emerald-700 font-semibold mt-1">
                 🎉 Students save ₹{formatCoursePrice(savings)} ({discountPercentage}% discount) upon individual admission checkout.

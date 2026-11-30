@@ -1,10 +1,9 @@
-import React, { useState } from "react";
+import { useState } from "react";
 import {
   FaTimes,
   FaPrint,
   FaDownload,
   FaFileInvoice,
-  FaCheckCircle,
   FaSpinner,
 } from "react-icons/fa";
 import {
@@ -15,14 +14,21 @@ import {
   numberToWordsINR,
   downloadInvoiceAsFile,
   downloadInvoiceAsPDF,
+  getInvoiceCustomerState,
+  isSameStateAsSupplier,
 } from "../../utils/invoiceGenerator";
 
-const TaxInvoiceModal = ({ receipt, currentUser, onClose, isOdisha = true }) => {
+const TaxInvoiceModal = ({ receipt, currentUser, onClose, isOdisha: sameStateOverride }) => {
   const [downloadingPdf, setDownloadingPdf] = useState(false);
   if (!receipt) return null;
 
   const amount = Number(receipt.amount || 25000);
-  const tax = calculateTaxBreakdown(amount, isOdisha);
+  const customerState = getInvoiceCustomerState(receipt, currentUser);
+  const isSameState =
+    typeof sameStateOverride === "boolean"
+      ? sameStateOverride
+      : isSameStateAsSupplier(customerState);
+  const tax = calculateTaxBreakdown(amount, isSameState);
   const invoiceNo = getInvoiceNumber(receipt);
   const invoiceDate = formatInvoiceDate(receipt.created_at);
 
@@ -47,7 +53,7 @@ const TaxInvoiceModal = ({ receipt, currentUser, onClose, isOdisha = true }) => 
     receipt.student?.address ||
     (currentUser?.student_profile?.district
       ? `${currentUser.student_profile.district}, ${currentUser.student_profile.state || "Odisha"}, India - ${currentUser.student_profile.pin || "751007"}`
-      : "Saheed Nagar, Bhubaneswar, Odisha, India - 751007");
+      : `${customerState}, India`);
 
   const courseTitle =
     receipt.course?.title || "Full Stack Web Development (MERN)";
@@ -69,7 +75,11 @@ const TaxInvoiceModal = ({ receipt, currentUser, onClose, isOdisha = true }) => 
   };
 
   const handleDownloadFile = () => {
-    downloadInvoiceAsFile(receipt, currentUser, { isOdisha, invoiceNo });
+    downloadInvoiceAsFile(receipt, currentUser, {
+      isOdisha: isSameState,
+      customerState,
+      invoiceNo,
+    });
   };
 
   const handleDownloadPDF = async () => {
@@ -118,6 +128,13 @@ const TaxInvoiceModal = ({ receipt, currentUser, onClose, isOdisha = true }) => 
             <span>Tax Invoice / Merchant Bill Preview</span>
             <span className="hidden sm:inline-block ml-2 text-xs font-semibold text-emerald-700 bg-emerald-50 border border-emerald-200 px-2 py-0.5 rounded-full">
               GST Compliant (SAC: {COMPANY_INFO.sacCode})
+            </span>
+            <span className={`hidden sm:inline-block ml-1 text-xs font-semibold border px-2 py-0.5 rounded-full ${
+              isSameState
+                ? "text-emerald-700 bg-emerald-50 border-emerald-200"
+                : "text-blue-700 bg-blue-50 border-blue-200"
+            }`}>
+              {isSameState ? "CGST + SGST" : "IGST"}
             </span>
           </div>
 
@@ -227,6 +244,7 @@ const TaxInvoiceModal = ({ receipt, currentUser, onClose, isOdisha = true }) => 
                 </div>
                 <div className="font-bold text-slate-900">{studentName}</div>
                 <div>{studentAddress}</div>
+                <div><strong>Place of Supply:</strong> {customerState}</div>
                 <div>Contact No: {studentPhone}</div>
                 <div>Email: {studentEmail}</div>
                 <div>
@@ -305,6 +323,9 @@ const TaxInvoiceModal = ({ receipt, currentUser, onClose, isOdisha = true }) => 
 
                 <div className="mt-6 text-[11px] text-slate-500 leading-relaxed hidden sm:block">
                   <div className="font-semibold text-slate-700">Tax Breakdown Notice:</div>
+                  {isSameState
+                    ? `CGST and SGST apply because both the supplier and recipient are in ${customerState}.`
+                    : `IGST applies because the recipient is in ${customerState}, outside Odisha.`}{" "}
                   Commercial training and vocational skill education are taxed at 18% GST (SAC: 999293).
                 </div>
               </div>
@@ -319,24 +340,29 @@ const TaxInvoiceModal = ({ receipt, currentUser, onClose, isOdisha = true }) => 
                         Rs. {tax.bv.toFixed(2)}
                       </td>
                     </tr>
-                    <tr>
-                      <td className="py-1 text-slate-500 font-semibold">CGST</td>
-                      <td className="py-1 text-right font-mono font-medium text-slate-800">
-                        Rs. {tax.cgst.toFixed(2)}
-                      </td>
-                    </tr>
-                    <tr>
-                      <td className="py-1 text-slate-500 font-semibold">SGST</td>
-                      <td className="py-1 text-right font-mono font-medium text-slate-800">
-                        Rs. {tax.sgst.toFixed(2)}
-                      </td>
-                    </tr>
-                    <tr>
-                      <td className="py-1 text-slate-500 font-semibold">IGST(18%)</td>
-                      <td className="py-1 text-right font-mono font-medium text-slate-800">
-                        Rs. {tax.igst.toFixed(2)}
-                      </td>
-                    </tr>
+                    {isSameState ? (
+                      <>
+                        <tr>
+                          <td className="py-1 text-slate-500 font-semibold">CGST (9%)</td>
+                          <td className="py-1 text-right font-mono font-medium text-slate-800">
+                            Rs. {tax.cgst.toFixed(2)}
+                          </td>
+                        </tr>
+                        <tr>
+                          <td className="py-1 text-slate-500 font-semibold">SGST (9%)</td>
+                          <td className="py-1 text-right font-mono font-medium text-slate-800">
+                            Rs. {tax.sgst.toFixed(2)}
+                          </td>
+                        </tr>
+                      </>
+                    ) : (
+                      <tr>
+                        <td className="py-1 text-slate-500 font-semibold">IGST (18%)</td>
+                        <td className="py-1 text-right font-mono font-medium text-slate-800">
+                          Rs. {tax.igst.toFixed(2)}
+                        </td>
+                      </tr>
+                    )}
                     <tr className="border-t border-slate-300 font-bold text-slate-900">
                       <td className="pt-2 text-xs uppercase tracking-wide">
                         Total Amount (With Tax)

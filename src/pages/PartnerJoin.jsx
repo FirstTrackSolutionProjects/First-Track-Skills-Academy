@@ -240,11 +240,11 @@ const PartnerJoin = () => {
                       return (
                         <span className="shrink-0 text-right">
                           <span className="block text-xs font-bold text-slate-900 bg-slate-100 px-2.5 py-1 rounded-md">
-                            ₹{formatCoursePrice(pricing.effectivePrice)}
+                            ₹{formatCoursePrice(pricing.effectivePrice)} + 18% GST
                           </span>
                           {pricing.hasDiscount && (
                             <span className="mt-1 block text-[10px] text-slate-400 line-through">
-                              ₹{formatCoursePrice(pricing.basePrice)}
+                              ₹{formatCoursePrice(pricing.basePrice)} + 18% GST
                             </span>
                           )}
                         </span>
@@ -352,11 +352,11 @@ const PartnerJoin = () => {
                       return (
                         <span className="text-right">
                           <span className="block text-lg font-black text-slate-900">
-                            ₹{formatCoursePrice(pricing.effectivePrice)}
+                            ₹{formatCoursePrice(pricing.effectivePrice)} + 18% GST
                           </span>
                           {pricing.hasDiscount && (
                             <span className="block text-xs text-slate-400 line-through">
-                              ₹{formatCoursePrice(pricing.basePrice)}
+                              ₹{formatCoursePrice(pricing.basePrice)} + 18% GST
                             </span>
                           )}
                         </span>

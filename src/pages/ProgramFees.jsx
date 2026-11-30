@@ -14,17 +14,17 @@ const fees = [
   {
     program: "Frontend Development",
     duration: "60 Days",
-    fees: 9438.82,
+    fees: 7999,
   },
   {
     program: "Backend Development",
     duration: "120 Days",
-    fees: 18878.82,
+    fees: 15999,
   },
   {
     program: "Full Stack Development",
     duration: "6 Months",
-    fees: 27138.82,
+    fees: 22999,
   },
   {
     program: "HR Management",
@@ -96,7 +96,7 @@ const ProgramFees = () => {
             hands-on projects, internship support, certification,
             and placement assistance.
           </p>
-          <p className="mt-2 text-sm font-semibold text-slate-500">Course fees include 18% GST.</p>
+          <p className="mt-2 text-sm font-semibold text-slate-500">18% GST is added to the course fee at checkout.</p>
 
         </div>
 
@@ -169,10 +169,10 @@ const ProgramFees = () => {
 
                     <span className="inline-flex flex-wrap items-center gap-2 bg-orange-100 text-orange-600 px-5 py-2 rounded-full font-bold">
                       <FaMoneyBillWave />
-                      ₹{formatCoursePrice(course.effectivePrice)}
+                      ₹{formatCoursePrice(course.effectivePrice)} + 18% GST
                       {course.hasDiscount && (
                         <span className="text-sm text-orange-400 line-through">
-                          ₹{formatCoursePrice(course.basePrice)}
+                          ₹{formatCoursePrice(course.basePrice)} + 18% GST
                         </span>
                       )}
                     </span>
@@ -258,10 +258,10 @@ const ProgramFees = () => {
                     <FaMoneyBillWave className="text-orange-500" />
 
                     <span className="font-bold text-orange-600 text-lg">
-                      ₹{formatCoursePrice(course.effectivePrice)}
+                      ₹{formatCoursePrice(course.effectivePrice)} + 18% GST
                       {course.hasDiscount && (
                         <span className="ml-2 text-sm text-slate-400 line-through">
-                          ₹{formatCoursePrice(course.basePrice)}
+                          ₹{formatCoursePrice(course.basePrice)} + 18% GST
                         </span>
                       )}
                     </span>

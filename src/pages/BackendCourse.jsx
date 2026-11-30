@@ -222,13 +222,13 @@ const BackendCourse = () => {
                   <span className="flex items-center gap-2">
                     {pricing.hasDiscount && (
                       <span className="text-base text-white/70 line-through">
-                        ₹{formatCoursePrice(pricing.basePrice)}
+                        ₹{formatCoursePrice(pricing.basePrice)} + 18% GST
                       </span>
                     )}
-                    ₹{formatCoursePrice(pricing.effectivePrice)}
+                    ₹{formatCoursePrice(pricing.effectivePrice)} + 18% GST
                   </span>
                 </div>
-                <p className="mt-1 text-right text-xs text-white/70">Includes 18% GST{pricing.hasDiscount ? ` - ${pricing.discountPercentage}% OFF` : ""}</p>
+                <p className="mt-1 text-right text-xs text-white/70">GST calculated at checkout{pricing.hasDiscount ? ` - ${pricing.discountPercentage}% OFF` : ""}</p>
               </div>
             </div>
 

@@ -18,14 +18,132 @@ const COMPANY_INFO = {
   sacCode: "999293", // Commercial Training & Coaching Services / Skill Education
 };
 
+const GST_STATE_CODES = {
+  "01": "Jammu and Kashmir",
+  "02": "Himachal Pradesh",
+  "03": "Punjab",
+  "04": "Chandigarh",
+  "05": "Uttarakhand",
+  "06": "Haryana",
+  "07": "Delhi",
+  "08": "Rajasthan",
+  "09": "Uttar Pradesh",
+  "10": "Bihar",
+  "11": "Sikkim",
+  "12": "Arunachal Pradesh",
+  "13": "Nagaland",
+  "14": "Manipur",
+  "15": "Mizoram",
+  "16": "Tripura",
+  "17": "Meghalaya",
+  "18": "Assam",
+  "19": "West Bengal",
+  "20": "Jharkhand",
+  "21": "Odisha",
+  "22": "Chhattisgarh",
+  "23": "Madhya Pradesh",
+  "24": "Gujarat",
+  "25": "Daman and Diu",
+  "26": "Dadra and Nagar Haveli",
+  "27": "Maharashtra",
+  "28": "Andhra Pradesh",
+  "29": "Karnataka",
+  "30": "Goa",
+  "31": "Lakshadweep",
+  "32": "Kerala",
+  "33": "Tamil Nadu",
+  "34": "Puducherry",
+  "35": "Andaman and Nicobar Islands",
+  "36": "Telangana",
+  "37": "Andhra Pradesh",
+  "38": "Ladakh",
+};
+
+const GST_STATE_NAMES = [
+  ...new Set(Object.values(GST_STATE_CODES)),
+  "Dadra and Nagar Haveli and Daman and Diu",
+];
+
+const normalizeState = (state) =>
+  String(state || "")
+    .trim()
+    .toLowerCase()
+    .replace(/[^a-z0-9]/g, "");
+
+const canonicalizeState = (state) => {
+  const rawState = String(state || "").trim();
+  const normalized = normalizeState(rawState);
+  if (!normalized) return "";
+  if (GST_STATE_CODES[rawState.padStart(2, "0")]) {
+    return GST_STATE_CODES[rawState.padStart(2, "0")];
+  }
+  if (normalized === "or" || normalized === "od" || normalized === "orissa") {
+    return "Odisha";
+  }
+
+  const matchingState = GST_STATE_NAMES.find((name) => {
+    const normalizedName = normalizeState(name);
+    return normalized === normalizedName || normalized.includes(normalizedName);
+  });
+  return matchingState || rawState;
+};
+
+const findStateInAddress = (address) => {
+  const normalizedAddress = normalizeState(address);
+  return (
+    [...GST_STATE_NAMES].sort((left, right) => right.length - left.length).find(
+      (state) => normalizedAddress.includes(normalizeState(state))
+    ) || (normalizeState(address).includes("orissa") ? "Odisha" : "")
+  );
+};
+
+export function getInvoiceCustomerState(receipt = {}, currentUser = {}) {
+  const profile =
+    receipt?.student?.student_profile ||
+    receipt?.student_profile ||
+    currentUser?.student_profile ||
+    {};
+  const explicitState = [
+    receipt?.student?.state,
+    receipt?.student?.college_state,
+    profile.state,
+    receipt?.state,
+    currentUser?.state,
+  ].find((state) => String(state || "").trim());
+
+  if (explicitState) return canonicalizeState(explicitState);
+
+  const address =
+    receipt?.student?.address ||
+    receipt?.student?.full_address ||
+    profile.address ||
+    currentUser?.address ||
+    "";
+  return findStateInAddress(address) || "Odisha";
+}
+
+export function isSameStateAsSupplier(customerState) {
+  const normalized = normalizeState(customerState);
+  return (
+    normalized.includes("odisha") ||
+    normalized.includes("orissa") ||
+    normalized === "21" ||
+    normalized.startsWith("21") ||
+    normalized === "or" ||
+    normalized === "od"
+  );
+}
+
 /**
  * Converts a numeric amount to Indian currency words
  * e.g. 25000 -> "Twenty Five Thousand Rupees Only"
  * 410 -> "Four Hundred Ten Rupees Only"
  */
 export function numberToWordsINR(num) {
-  const n = Math.round(Number(num) || 0);
-  if (n === 0) return "Zero Rupees Only";
+  const amount = Math.round((Number(num) || 0) * 100) / 100;
+  const n = Math.floor(amount);
+  const paise = Math.round((amount - n) * 100);
+  if (n === 0 && paise === 0) return "Zero Rupees Only";
 
   const a = [
     "",
@@ -89,18 +207,21 @@ export function numberToWordsINR(num) {
   if (thousand > 0) words += convertSection(thousand) + " Thousand ";
   if (remainder > 0) words += convertSection(remainder) + " ";
 
-  return words.trim() + " Rupees Only";
+  const rupeeWords = words.trim() || "Zero";
+  return paise > 0
+    ? `${rupeeWords} Rupees and ${convertSection(paise)} Paise Only`
+    : `${rupeeWords} Rupees Only`;
 }
 
 /**
- * Calculates Base Value (BV), CGST, SGST, IGST from gross amount (inclusive of 18% GST).
+ * Calculates base value and the applicable GST split from a tax-inclusive amount.
  */
-export function calculateTaxBreakdown(grossAmount, isOdisha = true) {
+export function calculateTaxBreakdown(grossAmount, isSameState = true) {
   const total = Number(grossAmount) || 0;
   const bv = Math.round((total / 1.18) * 100) / 100;
   const tax = Math.round((total - bv) * 100) / 100;
 
-  if (isOdisha) {
+  if (isSameState) {
     const cgst = Math.round((tax / 2) * 100) / 100;
     const sgst = Math.round((tax - cgst) * 100) / 100;
     return {
@@ -150,8 +271,14 @@ export function getInvoiceNumber(receipt) {
  */
 export function generateInvoiceHTMLString(receipt = {}, currentUser = {}, options = {}) {
   const amount = Number(receipt?.amount || 25000);
-  const isOdisha = options.isOdisha !== undefined ? options.isOdisha : true;
-  const tax = calculateTaxBreakdown(amount, isOdisha);
+  const customerState = canonicalizeState(
+    options.customerState || getInvoiceCustomerState(receipt, currentUser)
+  );
+  const isSameState =
+    typeof options.isOdisha === "boolean"
+      ? options.isOdisha
+      : isSameStateAsSupplier(customerState);
+  const tax = calculateTaxBreakdown(amount, isSameState);
   const invoiceNo = options.invoiceNo || getInvoiceNumber(receipt);
   const invoiceDate = formatInvoiceDate(receipt?.created_at);
 
@@ -176,7 +303,22 @@ export function generateInvoiceHTMLString(receipt = {}, currentUser = {}, option
     receipt?.student?.address ||
     (currentUser?.student_profile?.district
       ? `${currentUser.student_profile.district}, ${currentUser.student_profile.state || "Odisha"}, India - ${currentUser.student_profile.pin || "751007"}`
-      : "Saheed Nagar, Bhubaneswar, Odisha, India - 751007");
+      : `${customerState}, India`);
+  const taxRows = isSameState
+    ? `
+            <tr>
+              <td class="label-col">CGST (9%)</td>
+              <td class="val-col">Rs. ${tax.cgst.toFixed(2)}</td>
+            </tr>
+            <tr>
+              <td class="label-col">SGST (9%)</td>
+              <td class="val-col">Rs. ${tax.sgst.toFixed(2)}</td>
+            </tr>`
+    : `
+            <tr>
+              <td class="label-col">IGST (18%)</td>
+              <td class="val-col">Rs. ${tax.igst.toFixed(2)}</td>
+            </tr>`;
 
   const courseTitle =
     receipt?.course?.title || "Full Stack Web Development (MERN)";
@@ -492,6 +634,7 @@ export function generateInvoiceHTMLString(receipt = {}, currentUser = {}, option
           <div class="address-heading">To</div>
           <div class="entity-name">${studentName}</div>
           <div>${studentAddress}</div>
+          <div><strong>Place of Supply:</strong> ${customerState}</div>
           <div>Contact No: ${studentPhone}</div>
           <div>Email: ${studentEmail}</div>
           <div><strong>GSTIN:</strong> N/A</div>
@@ -547,18 +690,7 @@ export function generateInvoiceHTMLString(receipt = {}, currentUser = {}, option
               <td class="label-col">BV (Base Value)</td>
               <td class="val-col">Rs. ${tax.bv.toFixed(2)}</td>
             </tr>
-            <tr>
-              <td class="label-col">CGST (9%)</td>
-              <td class="val-col">Rs. ${tax.cgst.toFixed(2)}</td>
-            </tr>
-            <tr>
-              <td class="label-col">SGST (9%)</td>
-              <td class="val-col">Rs. ${tax.sgst.toFixed(2)}</td>
-            </tr>
-            <tr>
-              <td class="label-col">IGST (18%)</td>
-              <td class="val-col">Rs. ${tax.igst.toFixed(2)}</td>
-            </tr>
+            ${taxRows}
             <tr class="total-tax-row">
               <td>Total Amount (With Tax)</td>
               <td style="text-align: right;">Rs. ${tax.total.toFixed(2)}</td>

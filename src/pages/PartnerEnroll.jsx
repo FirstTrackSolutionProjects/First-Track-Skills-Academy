@@ -58,7 +58,12 @@ const PartnerEnroll = () => {
     [courseId, courses]
   );
 
-  const { basePrice, effectivePrice: coursePrice, hasDiscount } = getCoursePricing(selectedCourse);
+  const {
+    basePrice,
+    effectivePrice: coursePrice,
+    totalPrice,
+    hasDiscount,
+  } = getCoursePricing(selectedCourse);
 
   const updateBatchTiming = (event) => {
     setSearchParams({
@@ -221,11 +226,11 @@ const PartnerEnroll = () => {
         <div className="mt-4 flex items-center justify-between border-t border-orange-100 pt-3">
           <span className="text-sm font-semibold text-gray-700">{selectedCourse.duration_weeks} Weeks Duration</span>
           <span className="text-right">
-            <span className="block text-lg font-black text-slate-900">₹{formatCoursePrice(coursePrice)}</span>
+            <span className="block text-lg font-black text-slate-900">₹{formatCoursePrice(coursePrice)} + 18% GST</span>
             {hasDiscount && (
-              <span className="block text-xs text-slate-400 line-through">₹{formatCoursePrice(basePrice)}</span>
+              <span className="block text-xs text-slate-400 line-through">₹{formatCoursePrice(basePrice)} + 18% GST</span>
             )}
-            <span className="block text-[10px] text-slate-500">Incl. 18% GST</span>
+            <span className="block text-xs font-semibold text-slate-700">Total with GST: ₹{formatCoursePrice(totalPrice)}</span>
           </span>
         </div>
       </div>

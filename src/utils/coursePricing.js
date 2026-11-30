@@ -1,7 +1,11 @@
+const GST_RATE = 0.18;
+
 const COURSE_PRICE_DEFAULTS = {
-  "frontend development": { price: 9438.82, legacyPrices: [7999, 25000, 25750] },
-  "backend development": { price: 18878.82, legacyPrices: [15999, 25000, 55750] },
-  "full stack development": { price: 27138.82, legacyPrices: [22999, 25000, 75750] },
+  "frontend development": { price: 7999, legacyPrices: [9438.82, 25000, 25750] },
+  "backend development": { price: 15999, legacyPrices: [18878.82, 25000, 55750] },
+  "full stack development": { price: 22999, legacyPrices: [27138.82, 25000, 75750] },
+  "digital marketing": { price: 12750, legacyPrices: [] },
+  "hr management": { price: 12750, legacyPrices: [] },
 };
 
 const normalizeCourseTitle = (title = "") =>
@@ -70,10 +74,16 @@ export const getCoursePricing = (course, courseTitle, fallbackPrice = 25000) => 
     ? discountPercentage ||
       Math.round(((basePrice - effectivePrice) / basePrice) * 1000) / 10
     : 0;
+  const gstAmount =
+    Math.round((effectivePrice * GST_RATE + Number.EPSILON) * 100) / 100;
+  const totalPrice =
+    Math.round((effectivePrice + gstAmount + Number.EPSILON) * 100) / 100;
 
   return {
     basePrice,
     effectivePrice,
+    gstAmount,
+    totalPrice,
     discountPercentage: actualDiscountPercentage,
     hasDiscount,
   };
