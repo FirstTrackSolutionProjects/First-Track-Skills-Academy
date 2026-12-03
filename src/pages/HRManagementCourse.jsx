@@ -223,7 +223,7 @@ const HRManagementCourse = () => {
 
                 <div className="flex justify-between text-2xl sm:text-3xl font-bold mt-6 sm:mt-8">
                   <span>Fees</span>
-                  <span>₹12,750 + 18% GST</span>
+                  <span>₹10,000 + 18% GST</span>
                 </div>
               </div>
             </div>

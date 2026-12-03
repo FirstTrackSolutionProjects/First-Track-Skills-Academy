@@ -5,7 +5,7 @@ const COURSE_PRICE_DEFAULTS = {
   "backend development": { price: 15999, legacyPrices: [18878.82, 25000, 55750] },
   "full stack development": { price: 22999, legacyPrices: [27138.82, 25000, 75750] },
   "digital marketing": { price: 12750, legacyPrices: [] },
-  "hr management": { price: 12750, legacyPrices: [] },
+  "hr management": { price: 10000, legacyPrices: [12750] },
 };
 
 const normalizeCourseTitle = (title = "") =>

@@ -29,7 +29,7 @@ const fees = [
   {
     program: "HR Management",
     duration: "45 Days",
-    fees: 12750,
+    fees: 10000,
   },
   {
     program: "Digital Marketing",
