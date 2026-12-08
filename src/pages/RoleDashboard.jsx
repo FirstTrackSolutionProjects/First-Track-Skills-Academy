@@ -26,6 +26,7 @@ import { logoutUser } from "../service/authService";
 import StudentAttendancePanel from "../components/attendance/StudentAttendancePanel";
 import UserCourseHistoryPanel from "../components/courses/UserCourseHistoryPanel";
 import UserPaymentHistoryPanel from "../components/payments/UserPaymentHistoryPanel";
+import { formatCourseDuration } from "../utils/courseDuration";
 
 const roleCopy = {
   MENTOR: {
@@ -98,6 +99,20 @@ const menuByRole = {
   ],
 };
 
+const formatBatchTiming = (timing) =>
+  timing === "MORNING" ? "MORNING (09:00–11:00)" : timing ? `${timing} BATCH` : "Timing not set";
+
+const formatBatchDate = (date) => {
+  if (!date) return "No start date";
+  const parsedDate = new Date(`${String(date).slice(0, 10)}T00:00:00`);
+  return Number.isNaN(parsedDate.getTime()) ? String(date) : parsedDate.toLocaleDateString();
+};
+
+const getAssignedMentorName = (batch) =>
+  batch.role_type === "SUBSTITUTE" || batch.is_user_substitute
+    ? batch.active_substitute?.substitute_name || batch.mentor_name || "Not assigned"
+    : batch.mentor_name || "Not assigned";
+
 const RoleDashboard = () => {
   const navigate = useNavigate();
   const { auth } = useStore();
@@ -169,11 +184,31 @@ const RoleDashboard = () => {
   }, [auth, copy, role]);
 
   const metrics = useMemo(
-    () => ({
-      courses: courses.length,
-      batches: role === "MENTOR" ? batches.length : "N/A",
-      status: role || "USER",
-    }),
+    () => {
+      const activeBatches = courses.filter(
+        (course) =>
+          course.is_allocated && course.enrollment_status !== "COMPLETED"
+      ).length;
+      const pendingCourses = courses.filter(
+        (course) =>
+          !course.is_allocated &&
+          course.enrollment_status !== "COMPLETED" &&
+          course.enrollment_status !== "APPLIED"
+      ).length;
+      const studentBatchStatus =
+        activeBatches > 0
+          ? `${activeBatches} Active${pendingCourses > 0 ? `, ${pendingCourses} Pending` : ""}`
+          : pendingCourses > 0
+            ? "Pending Batch"
+            : "No Active Batch";
+
+      return {
+        courses: courses.length,
+        batches: role === "MENTOR" ? batches.length : "N/A",
+        studentBatchStatus,
+        status: role || "USER",
+      };
+    },
     [batches, courses, role]
   );
 
@@ -574,7 +609,7 @@ const HeroPanel = ({ copy, user, metrics, isStudent, onNavigate }) => (
         />
         <MiniMetric
           label={isStudent ? "COURSE STATUS" : "BATCHES"}
-          value={isStudent ? "Pending Batch" : metrics.batches}
+          value={isStudent ? metrics.studentBatchStatus : metrics.batches}
           onClick={isStudent ? () => onNavigate?.("Course History") : undefined}
         />
         <MiniMetric label="ROLE" value={metrics.status} />
@@ -636,7 +671,7 @@ const CoursePanel = ({ courses, isStudent, onSelectCourse, onNavigate }) => (
                 {course.title}
               </h3>
               <p className="mt-2 text-sm text-slate-500 line-clamp-2">
-                {course.description || `${course.duration_weeks || 12} weeks of practical training & deployment.`}
+                {course.description || `Practical training & deployment. Duration: ${formatCourseDuration(course.duration_weeks)}.`}
               </p>
             </div>
 
@@ -679,7 +714,7 @@ const CoursePanel = ({ courses, isStudent, onSelectCourse, onNavigate }) => (
               </div>
             ) : (
               <p className="mt-4 pt-3 border-t border-slate-100 text-xs font-semibold text-slate-400">
-                Duration: {course.duration_weeks || 12} weeks
+                Duration: {formatCourseDuration(course.duration_weeks)}
               </p>
             )}
           </div>
@@ -741,7 +776,8 @@ const BatchPanel = ({ batches, onOpenBatch }) => (
             </div>
 
             <h3 className="mt-3 text-xl font-bold text-slate-900">{batch.batch_name}</h3>
-            <p className="mt-1 text-sm font-semibold text-slate-700">{batch.course?.title || "Course"}</p>
+            <p className="mt-1 text-sm font-semibold text-slate-700">{batch.course?.title || batch.course_title || "Course"}</p>
+            <p className="mt-1 text-xs text-slate-500">Assigned Mentor: {getAssignedMentorName(batch)}</p>
 
             {batch.role_type === "SUBSTITUTE" && batch.substitute_info && (
               <div className="mt-3 rounded-lg bg-amber-50 border border-amber-200 p-2.5 text-xs text-amber-900">
@@ -755,8 +791,8 @@ const BatchPanel = ({ batches, onOpenBatch }) => (
             )}
 
             <div className="mt-4 grid gap-1 text-xs text-slate-500">
-              <p><span className="font-semibold text-slate-700">Timing:</span> {batch.batch_timing} BATCH</p>
-              <p><span className="font-semibold text-slate-700">Start Date:</span> {batch.start_date ? new Date(batch.start_date).toLocaleDateString() : "TBD"}</p>
+              <p><span className="font-semibold text-slate-700">Timing:</span> {formatBatchTiming(batch.batch_timing)}</p>
+              <p><span className="font-semibold text-slate-700">Start Date:</span> {formatBatchDate(batch.start_date)}</p>
             </div>
 
             <span className="mt-4 inline-flex items-center gap-1 text-xs font-bold text-orange-600">
@@ -801,7 +837,9 @@ const BatchDetails = ({ batch, onBack }) => {
               </span>
             )}
           </div>
-          <p className="text-sm font-semibold text-orange-600 mt-1">{batch.course?.title}</p>
+          <p className="text-sm font-semibold text-orange-600 mt-1">
+            {batch.course?.title || batch.course_title || "Course unavailable"}
+          </p>
         </div>
         <button
           onClick={onBack}
@@ -812,11 +850,12 @@ const BatchDetails = ({ batch, onBack }) => {
       </div>
 
       <div className="grid gap-4 md:grid-cols-3 mb-8">
-        <InfoBox label="Batch Timing" value={`${batch.batch_timing} BATCH`} />
-        <InfoBox label="Start Date" value={batch.start_date ? new Date(batch.start_date).toLocaleDateString() : "N/A"} />
+        <InfoBox label="Batch Timing" value={formatBatchTiming(batch.batch_timing)} />
+        <InfoBox label="Start Date" value={batch.start_date ? formatBatchDate(batch.start_date) : "N/A"} />
         <InfoBox label="End Date" value={batch.end_date ? new Date(batch.end_date).toLocaleDateString() : "N/A"} />
         <InfoBox label="Status" value={batch.status} />
-        <InfoBox label="Course Category" value={batch.course?.category || "N/A"} />
+        <InfoBox label="Course Category" value={batch.course?.category || batch.course_category || "N/A"} />
+        <InfoBox label="Assigned Mentor" value={getAssignedMentorName(batch)} />
         <InfoBox label="Enrolled Students" value={`${students.length} Students`} />
       </div>
 
@@ -897,7 +936,7 @@ const BatchTimingsPanel = ({ batches }) => (
           <InfoBox
             key={batch.id}
             label={batch.batch_name}
-            value={`${batch.batch_timing} | ${batch.start_date || "No start date"}`}
+            value={`${formatBatchTiming(batch.batch_timing)} | ${formatBatchDate(batch.start_date)}`}
           />
         ))}
       </div>
@@ -910,16 +949,25 @@ const BatchTimingsPanel = ({ batches }) => (
 const ProfilePanel = ({ user, courses = [], batches = [], isStudent, onNavigate }) => {
   const role = user?.role || (isStudent ? "STUDENT" : "MENTOR");
   const fullNameStr = [user?.first_name, user?.middle_name, user?.last_name].filter(Boolean).join(" ") || user?.name || (isStudent ? "Student User" : "Mentor User");
-  const profile = user?.student_profile || {};
+  const profile = user?.student_profile || user?.mentor_profile || user?.admin_profile || user?.college_profile || {};
+  const profileImageUrl = profile?.profile_image || profile?.logo_url;
 
   return (
     <Panel icon={isStudent ? <FaUserGraduate /> : <FaUserTie />} title="Personal Profile">
       {/* Profile Header Banner */}
       <div className="rounded-2xl border border-orange-200 bg-gradient-to-r from-orange-50/90 to-amber-50/70 p-6 mb-6 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
         <div className="flex items-center gap-4">
-          <div className="flex h-16 w-16 shrink-0 items-center justify-center rounded-2xl bg-orange-500 text-2xl font-bold text-white shadow-md">
-            {(user?.first_name?.[0] || user?.name?.[0] || "U").toUpperCase()}
-          </div>
+          {profileImageUrl ? (
+            <img
+              src={profileImageUrl}
+              alt={`${fullNameStr} profile`}
+              className="h-16 w-16 shrink-0 rounded-2xl object-cover shadow-md"
+            />
+          ) : (
+            <div className="flex h-16 w-16 shrink-0 items-center justify-center rounded-2xl bg-orange-500 text-2xl font-bold text-white shadow-md">
+              {(user?.first_name?.[0] || user?.name?.[0] || "U").toUpperCase()}
+            </div>
+          )}
           <div>
             <div className="flex items-center gap-2 flex-wrap">
               <h3 className="text-xl font-bold text-slate-900">{fullNameStr}</h3>
@@ -942,7 +990,10 @@ const ProfilePanel = ({ user, courses = [], batches = [], isStudent, onNavigate 
       <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3 mb-8">
         <InfoBox label="Full Name" value={fullNameStr} />
         <InfoBox label="Email Address" value={user?.email || "N/A"} />
-        <InfoBox label="Phone Number" value={user?.phone_number || profile?.phone_number || user?.phone || "+91 91234 65569"} />
+        <InfoBox
+          label="Phone Number"
+          value={user?.phone_number || profile?.phone_number || user?.phone || (user?.role === "MENTOR" ? "Not provided" : "+91 91234 65569")}
+        />
         {isStudent && (
           <>
             <InfoBox label="Gender" value={profile?.gender || "Not specified"} />
@@ -963,7 +1014,7 @@ const ProfilePanel = ({ user, courses = [], batches = [], isStudent, onNavigate 
           <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3 mb-8">
             <InfoBox label="Highest Qualification" value={profile?.qualification || "Bachelor's / Pursuing Degree"} />
             <InfoBox label="College / University" value={profile?.college || "First Track Skills Academy"} />
-            <InfoBox label="Profile Image" value={profile?.profile_image ? "Uploaded Document" : "Optional / Default"} />
+            <InfoBox label="Profile Image" value={profile?.profile_image ? "Uploaded" : "Not available"} />
             <InfoBox label="Resume" value={profile?.resume ? "Uploaded Document" : "Optional / Not Attached"} />
           </div>
 

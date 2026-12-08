@@ -3,7 +3,7 @@ const API_URL = import.meta.env.VITE_APP_BACKEND_URL;
 /**
  * Requests presigned S3 PUT URLs for file uploads.
  * @param {{ inputName: string, filename: string, filetype: string }[]} files
- * @returns {Promise<{ [inputName: string]: { uploadUrl: string, fileKey: string } }>}
+ * @returns {Promise<{ [inputName: string]: { uploadUrl: string, fileKey: string, publicUrl?: string } }>}
  */
 const getEnrollUploadUrls = async (files) => {
     const response = await fetch(`${API_URL}/courses/enroll/upload-urls`, {

@@ -9,12 +9,14 @@ import { login } from "../service/authService";
 import { verifyPartner } from "../service/collegeService";
 import { getCourses } from "../service/courseService";
 import { formatCoursePrice, getCoursePricing } from "../utils/coursePricing";
+import { formatCourseDuration } from "../utils/courseDuration";
 import { createStudent } from "../service/userService";
 import useStore from "../store/useStore";
 import { storeActions } from "../store/useStore";
 import { loginSchema } from "../validator/loginSchema";
 import { userRegistrationSchema } from "../validator/userSchema";
 import { mapZodIssuesToFieldErrors } from "../validator/validation";
+import uploadProfileImage from "../services/profileImageUpload";
 
 const INITIAL_FORM = {
   first_name: "",
@@ -31,6 +33,7 @@ const PartnerJoin = () => {
   const navigate = useNavigate();
   const { auth } = useStore();
   const [form, setForm] = useState(INITIAL_FORM);
+  const [profileImage, setProfileImage] = useState(null);
   const [loginForm, setLoginForm] = useState({ email: "", password: "" });
   const [fieldErrors, setFieldErrors] = useState({});
   const [loginFieldErrors, setLoginFieldErrors] = useState({});
@@ -91,6 +94,12 @@ const PartnerJoin = () => {
   const handleAccountSubmit = async (event) => {
     event.preventDefault();
 
+    if (!profileImage) {
+      setFieldErrors((previous) => ({ ...previous, profile_image: "A profile image is required" }));
+      toast.error("Upload a student profile image to continue");
+      return;
+    }
+
     const accountPayload = {
       first_name: form.first_name,
       middle_name: form.middle_name,
@@ -122,7 +131,8 @@ const PartnerJoin = () => {
 
     try {
       setLoading(true);
-      await createStudent(parsed.data);
+      const profile_image = await uploadProfileImage(profileImage);
+      await createStudent({ ...parsed.data, profile_image });
 
       const authData = await login(loginPayload.data);
 
@@ -233,7 +243,7 @@ const PartnerJoin = () => {
                   <div key={c.id} className="rounded-xl bg-white border border-slate-200 p-3 flex items-center justify-between">
                     <div>
                       <p className="font-bold text-slate-800">{c.title}</p>
-                      <p className="text-[11px] text-slate-500">{c.duration_weeks || 12} Weeks Training</p>
+                      <p className="text-[11px] text-slate-500">{formatCourseDuration(c.duration_weeks)}</p>
                     </div>
                     {(() => {
                       const pricing = getCoursePricing(c);
@@ -266,6 +276,22 @@ const PartnerJoin = () => {
           <FieldErrorInput label="Password" type="password" name="password" value={form.password} onChange={handleChange} error={fieldErrors.password} required />
           <FieldErrorInput label="Confirm Password" type="password" name="confirm_password" value={form.confirm_password} onChange={handleChange} error={fieldErrors.confirm_password} required />
         </div>
+        <label className="mt-6 block">
+          <span className="mb-2 block font-semibold">Profile Image <span className="text-red-500">*</span></span>
+          <input
+            type="file"
+            accept="image/jpeg,image/png,image/webp"
+            required
+            onChange={(event) => {
+              setProfileImage(event.target.files?.[0] || null);
+              setFieldErrors((previous) => ({ ...previous, profile_image: "" }));
+            }}
+            className="w-full rounded-xl border border-gray-300 px-4 py-3 file:mr-3 file:rounded-lg file:border-0 file:bg-orange-500 file:px-4 file:py-2 file:text-white"
+          />
+          {profileImage && <p className="mt-1 text-xs text-emerald-600">Selected: {profileImage.name}</p>}
+          <p className="mt-1 text-xs text-gray-500">JPEG, PNG, or WebP; up to 5 MB.</p>
+          {fieldErrors.profile_image && <p className="mt-1.5 text-sm font-medium text-red-500">{fieldErrors.profile_image}</p>}
+        </label>
 
         <button
           type="submit"
@@ -346,7 +372,7 @@ const PartnerJoin = () => {
                   <p className="text-gray-600 mt-2 text-sm">{course.description}</p>
                   
                   <div className="mt-4 flex items-center justify-between border-t border-slate-100 pt-3">
-                    <span className="text-xs font-semibold text-gray-700">{course.duration_weeks} Weeks Training</span>
+                    <span className="text-xs font-semibold text-gray-700">{formatCourseDuration(course.duration_weeks)}</span>
                     {(() => {
                       const pricing = getCoursePricing(course);
                       return (

@@ -30,6 +30,11 @@ export const updateCoursePricing = async (courseId, payload) => {
   return response.data;
 };
 
+export const updateCourseDuration = async (courseId, payload) => {
+  const response = await axiosCourseInstance.patch(`/${courseId}/duration`, payload);
+  return response.data;
+};
+
 export const softDeleteCourse = async (courseId) => {
   const response = await axiosCourseInstance.delete(`/${courseId}`);
   return response.data;

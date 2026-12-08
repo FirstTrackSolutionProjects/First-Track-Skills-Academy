@@ -3,6 +3,7 @@ import { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
 import { getCourses } from "../service/courseService";
 import { formatCoursePrice, getCoursePricing } from "../utils/coursePricing";
+import { formatCourseDuration } from "../utils/courseDuration";
 import {
   FaCertificate,
   FaClock,
@@ -10,54 +11,25 @@ import {
   FaLaptopCode,
 } from "react-icons/fa";
 
-const fees = [
-  {
-    program: "Frontend Development",
-    duration: "60 Days",
-    fees: 7999,
-  },
-  {
-    program: "Backend Development",
-    duration: "120 Days",
-    fees: 15999,
-  },
-  {
-    program: "Full Stack Development",
-    duration: "6 Months",
-    fees: 22999,
-  },
-  {
-    program: "HR Management",
-    duration: "45 Days",
-    fees: 10000,
-  },
-  {
-    program: "Digital Marketing",
-    duration: "45 Days",
-    fees: 12750,
-  },
-];
-
 const ProgramFees = () => {
   const [courses, setCourses] = useState([]);
+  const [loading, setLoading] = useState(true);
 
   useEffect(() => {
     getCourses()
       .then((data) => setCourses(Array.isArray(data) ? data : []))
       .catch((error) => {
         console.warn("Failed to load public course fees:", error);
-      });
+      })
+      .finally(() => setLoading(false));
   }, []);
 
-  const publicFees = fees.map((program) => {
-    const course = courses.find(
-      (item) =>
-        item.title?.toLowerCase().replace(/[^a-z0-9]/g, "") ===
-        program.program.toLowerCase().replace(/[^a-z0-9]/g, "")
-    );
+  const publicFees = courses.map((course) => {
     return {
-      ...program,
-      ...getCoursePricing(course, program.program, program.fees),
+      ...course,
+      program: course.title,
+      duration: formatCourseDuration(course.duration_weeks),
+      ...getCoursePricing(course, course.title),
     };
   });
 
@@ -128,10 +100,12 @@ const ProgramFees = () => {
 
             <tbody>
 
-              {publicFees.map((course, index) => (
+              {loading ? (
+                <tr><td colSpan="3" className="px-8 py-8 text-center text-gray-500">Loading course details...</td></tr>
+              ) : publicFees.length ? publicFees.map((course) => (
 
                 <tr
-                  key={index}
+                  key={course.id}
                   className="border-b last:border-none hover:bg-orange-50 transition-all duration-300"
                 >
 
@@ -186,7 +160,9 @@ const ProgramFees = () => {
 
                 </tr>
 
-              ))}
+              )) : (
+                <tr><td colSpan="3" className="px-8 py-8 text-center text-gray-500">No courses are currently available.</td></tr>
+              )}
 
             </tbody>
 
@@ -198,10 +174,12 @@ const ProgramFees = () => {
 
         <div className="grid gap-6 lg:hidden">
 
-          {publicFees.map((course, index) => (
+          {loading ? (
+            <div className="rounded-3xl bg-white p-8 text-center text-gray-500 shadow-lg">Loading course details...</div>
+          ) : publicFees.length ? publicFees.map((course) => (
 
             <div
-              key={index}
+              key={course.id}
               className="bg-white rounded-3xl shadow-lg border border-orange-100 p-6 hover:shadow-xl transition"
             >
 
@@ -279,7 +257,9 @@ const ProgramFees = () => {
 
             </div>
 
-          ))}
+          )) : (
+            <div className="rounded-3xl bg-white p-8 text-center text-gray-500 shadow-lg">No courses are currently available.</div>
+          )}
 
         </div>
 

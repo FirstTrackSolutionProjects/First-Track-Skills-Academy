@@ -24,6 +24,7 @@ import { logoutUser } from "../service/authService";
 import { getCollegeDashboard } from "../service/collegeService";
 import CollegeAttendancePanel from "../components/attendance/CollegeAttendancePanel";
 import UserPaymentHistoryPanel from "../components/payments/UserPaymentHistoryPanel";
+import { formatCourseDuration } from "../utils/courseDuration";
 
 const menuSections = [
   {
@@ -565,7 +566,7 @@ const CourseSummary = ({ courses, onOpenCourse }) => (
           >
             <p className="text-xs font-bold tracking-wide text-blue-700">{course.category}</p>
             <h3 className="text-xl font-bold mt-2">{course.title}</h3>
-            <p className="text-sm text-slate-500 mt-1">{course.duration_weeks} weeks</p>
+            <p className="text-sm text-slate-500 mt-1">{formatCourseDuration(course.duration_weeks)}</p>
             <div className="mt-6 flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
               <div>
                 <p className="text-sm font-bold text-slate-500">ENROLLED STUDENTS</p>
@@ -588,7 +589,7 @@ const CourseDetails = ({ course, onBack, onOpenStudent }) => (
       <div>
         <p className="text-sm font-bold text-blue-700">{course.category}</p>
         <p className="text-slate-500 mt-1">
-          {course.duration_weeks} weeks · {course.students_count} enrolled students
+          {formatCourseDuration(course.duration_weeks)} · {course.students_count} enrolled students
         </p>
       </div>
       <button
@@ -622,6 +623,13 @@ const PartnerPanel = ({ profile }) => {
 
 const ProfilePanel = ({ profile }) => (
   <Panel icon={<FaUserGraduate />} title="College Profile">
+    {profile.logo_url && (
+      <img
+        src={profile.logo_url}
+        alt={`${profile.college_name} logo`}
+        className="mb-5 h-24 w-24 rounded-xl border border-slate-200 object-contain p-2"
+      />
+    )}
     <div className="grid md:grid-cols-2 gap-5">
       <InfoBox label="College Name" value={profile.college_name} />
       <InfoBox label="College Code" value={profile.college_code || "N/A"} />

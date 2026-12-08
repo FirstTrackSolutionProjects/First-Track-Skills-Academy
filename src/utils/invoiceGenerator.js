@@ -1,3 +1,5 @@
+import { formatCourseDuration } from "./courseDuration";
+
 /**
  * First Track Skills Academy / First Track Solution Technologies Pvt. Ltd.
  * Tax Invoice Generator & Downloader matching official layout specifications.
@@ -7,14 +9,13 @@ const COMPANY_INFO = {
   name: "First Track Skills Academy",
   legalEntity: "First Track Solution Technologies Pvt. Ltd.",
   address: "Saheed Nagar, Bhubaneswar, Odisha, India - 751007",
-  contactNo: "+91 8240742313",
-  alternateContact: "+91 9040170727",
+  contactNo: "+91 9040170727",
   email: "contact@firsttrackskillsacademy.in",
   supportEmail: "support@firsttracksolution.tech",
   website: "https://skillsacademy.firsttracksolution.tech",
   // Odisha State Code is 21 under Indian GST system
-  gstin: "21AAECF0000A1Z5",
-  pan: "AAECF0000A",
+  gstin: "21AAFCF2404H1ZA",
+  pan: "AAFCF2404H",
   sacCode: "999293", // Commercial Training & Coaching Services / Skill Education
 };
 
@@ -287,25 +288,24 @@ export function generateInvoiceHTMLString(receipt = {}, currentUser = {}, option
       ? `${receipt.student.first_name || ""} ${receipt.student.last_name || ""}`
       : `${currentUser?.first_name || ""} ${currentUser?.last_name || ""}`) ||
     currentUser?.name ||
-    "ANIKET KUMAR"
+    "STUDENT"
   ).trim().toUpperCase();
 
   const studentEmail =
-    receipt?.student?.email || currentUser?.email || "aniketkumar5155@gmail.com";
+    receipt?.student?.email || currentUser?.email || "Not provided";
   const studentPhone =
     receipt?.student?.phone_number ||
     receipt?.student?.phone ||
     currentUser?.phone_number ||
     currentUser?.student_profile?.phone_number ||
-    "+91 8240742313";
+    "Not provided";
 
   const studentAddress =
     receipt?.student?.address ||
     (currentUser?.student_profile?.district
       ? `${currentUser.student_profile.district}, ${currentUser.student_profile.state || "Odisha"}, India - ${currentUser.student_profile.pin || "751007"}`
       : `${customerState}, India`);
-  const taxRows = isSameState
-    ? `
+  const taxRows = `
             <tr>
               <td class="label-col">CGST (9%)</td>
               <td class="val-col">Rs. ${tax.cgst.toFixed(2)}</td>
@@ -313,8 +313,7 @@ export function generateInvoiceHTMLString(receipt = {}, currentUser = {}, option
             <tr>
               <td class="label-col">SGST (9%)</td>
               <td class="val-col">Rs. ${tax.sgst.toFixed(2)}</td>
-            </tr>`
-    : `
+            </tr>
             <tr>
               <td class="label-col">IGST (18%)</td>
               <td class="val-col">Rs. ${tax.igst.toFixed(2)}</td>
@@ -323,7 +322,7 @@ export function generateInvoiceHTMLString(receipt = {}, currentUser = {}, option
   const courseTitle =
     receipt?.course?.title || "Full Stack Web Development (MERN)";
   const courseCategory = receipt?.course?.category || "Professional Certification";
-  const durationWeeks = receipt?.course?.duration_weeks || "24";
+  const durationLabel = formatCourseDuration(receipt?.course?.duration_weeks);
   const orderRef =
     receipt?.razorpay_payment_id ||
     receipt?.razorpay_order_id ||
@@ -362,6 +361,7 @@ export function generateInvoiceHTMLString(receipt = {}, currentUser = {}, option
     }
     .invoice-wrapper {
       max-width: 820px;
+      min-height: 297mm;
       margin: 0 auto;
       background-color: #ffffff;
       padding: 40px 48px;
@@ -579,6 +579,7 @@ export function generateInvoiceHTMLString(receipt = {}, currentUser = {}, option
       .invoice-wrapper {
         border: none !important;
         box-shadow: none !important;
+        min-height: 0 !important;
         padding: 0 !important;
         max-width: 100% !important;
       }
@@ -594,7 +595,7 @@ export function generateInvoiceHTMLString(receipt = {}, currentUser = {}, option
   </div>
 
   <div class="invoice-wrapper" id="invoice">
-    
+
     <!-- Top Header Table -->
     <table class="header-table">
       <tr>
@@ -664,7 +665,7 @@ export function generateInvoiceHTMLString(receipt = {}, currentUser = {}, option
           <td class="desc-td">
             <div style="font-weight: 700; color: #0f172a;">${courseTitle}</div>
             <div style="color: #64748b; font-size: 10px; margin-top: 2px;">
-              Ref: ${orderRef} &bull; ${durationWeeks} Weeks &bull; ${courseCategory}
+              Ref: ${orderRef} &bull; ${durationLabel} &bull; ${courseCategory}
             </div>
           </td>
           <td>1</td>
@@ -690,7 +691,7 @@ export function generateInvoiceHTMLString(receipt = {}, currentUser = {}, option
               <td class="label-col">BV (Base Value)</td>
               <td class="val-col">Rs. ${tax.bv.toFixed(2)}</td>
             </tr>
-            ${taxRows}
+${taxRows}
             <tr class="total-tax-row">
               <td>Total Amount (With Tax)</td>
               <td style="text-align: right;">Rs. ${tax.total.toFixed(2)}</td>
@@ -753,8 +754,20 @@ export async function downloadInvoiceAsPDF(elementId, invoiceNo = "Invoice") {
     const imgWidth = 210;
     const pageHeight = 297;
     const imgHeight = (canvas.height * imgWidth) / canvas.width;
+    const pageCount = Math.max(1, Math.ceil(imgHeight / pageHeight));
 
-    pdf.addImage(imgData, "JPEG", 0, 0, imgWidth, Math.min(imgHeight, pageHeight));
+    for (let pageIndex = 0; pageIndex < pageCount; pageIndex += 1) {
+      if (pageIndex > 0) pdf.addPage();
+      pdf.addImage(
+        imgData,
+        "JPEG",
+        0,
+        -pageIndex * pageHeight,
+        imgWidth,
+        imgHeight
+      );
+    }
+
     pdf.save(`Tax-Invoice-${invoiceNo}.pdf`);
   } catch (err) {
     console.error("PDF generation error:", err);

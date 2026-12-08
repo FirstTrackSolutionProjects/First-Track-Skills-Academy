@@ -42,14 +42,14 @@ import AttendanceSessionsPanel from "../components/attendance/AttendanceSessions
 import PaymentTransactionsPanel from "../components/payments/PaymentTransactionsPanel";
 import useStore, { storeActions } from "../store/useStore";
 import { logoutUser } from "../service/authService";
-import { createAdmin } from "../service/adminService";
+import { createAdmin, getAdminDashboardStats } from "../service/adminService";
 import {
   getColleges,
   getSuperadminColleges,
   getSuperadminStudents,
   updateCollegeStatus,
 } from "../service/collegeService";
-import { createBatch, createCourse, getBatches, getCourses, updateCourseStatus, softDeleteCourse, updateCoursePricing } from "../service/courseService";
+import { createBatch, createCourse, getBatches, getCourses, updateCourseStatus, softDeleteCourse, updateCourseDuration, updateCoursePricing } from "../service/courseService";
 import {
   getBatches as fetchBatchesApi,
   getBatchStudents,
@@ -65,7 +65,7 @@ import {
   updateBatchStatus,
   softDeleteBatch,
 } from "../service/batchService";
-import { createMentor, getMentors } from "../service/mentorService";
+import { createMentor, getMentors, updateMentorProfile } from "../service/mentorService";
 import { getUsers, updateUserProfile, updateUserStatus, softDeleteUser } from "../service/userService";
 import { collegeProfileIdParamSchema, updateCollegeProfileStatusSchema } from "../validator/collegeProfileSchema";
 import { createBatchSchema, createCourseSchema } from "../validator/courseSchema";
@@ -73,6 +73,8 @@ import { adminOnboardingSchema, superadminUserProfileSchema } from "../validator
 import { mentorOnboardingSchema } from "../validator/mentorSchema";
 import { mapZodIssuesToFieldErrors } from "../validator/validation";
 import { formatCoursePrice, getCoursePricing } from "../utils/coursePricing";
+import { formatCourseDuration } from "../utils/courseDuration";
+import uploadProfileImage from "../services/profileImageUpload";
 
 const statusColors = {
   PENDING: "bg-amber-50 text-amber-700 border-amber-100",
@@ -118,6 +120,7 @@ const initialMentorForm = {
   middle_name: "",
   last_name: "",
   email: "",
+  phone_number: "",
   password: "",
   confirm_password: "",
   subjects_text: "",
@@ -169,7 +172,7 @@ const getMentorRows = (mentor) => {
   return [
     { label: "Full Name", value: fullName(mentor) || "Aditya Kumar" },
     { label: "Email Address", value: mentor.email || "N/A" },
-    { label: "Phone Number", value: mentor.phone_number || profile.phone_number || "+91 91000 00002" },
+    { label: "Phone Number", value: mentor.phone_number || profile.phone_number || "Not provided" },
     { label: "System Role", value: mentor.role || "MENTOR" },
     { label: "Subjects / Expertise", value: subjects },
     { label: "Bio / Experience", value: profile.bio || "AWS Cloud & Deployment mentor guiding students through CI/CD, containerization, and AWS cloud management." },
@@ -234,7 +237,7 @@ const getCourseRows = (course) => {
     { label: "Effective Student Fee (before GST)", value: `₹${formatCoursePrice(effectivePrice)}` },
     { label: "GST (18%)", value: `₹${formatCoursePrice(gstAmount)}` },
     { label: "Total Payable", value: `₹${formatCoursePrice(totalPrice)}` },
-    { label: "Duration", value: `${course.duration_weeks || 0} weeks` },
+    { label: "Duration", value: formatCourseDuration(course.duration_weeks) },
     { label: "Description", value: course.description || "No description provided." },
     { label: "Google Classroom Link", value: course.google_classroom_link || "N/A" },
     { label: "Course Status", value: course.is_active === false ? "Disabled" : "Active" },
@@ -383,6 +386,7 @@ const AdminDashboard = () => {
   const [superColleges, setSuperColleges] = useState([]);
   const [courses, setCourses] = useState([]);
   const [batches, setBatches] = useState([]);
+  const [dashboardStats, setDashboardStats] = useState(null);
   const [studentsPage, setStudentsPage] = useState({ data: [], page: 1, limit: 20, totalPages: 1, count: 0 });
   const [studentFilters, setStudentFilters] = useState(initialStudentFilters);
   const [loading, setLoading] = useState(true);
@@ -409,6 +413,8 @@ const AdminDashboard = () => {
   const [selectedCollege, setSelectedCollege] = useState(null);
   const [adminForm, setAdminForm] = useState(initialAdminForm);
   const [mentorForm, setMentorForm] = useState(initialMentorForm);
+  const [adminImageFile, setAdminImageFile] = useState(null);
+  const [mentorImageFile, setMentorImageFile] = useState(null);
   const [courseForm, setCourseForm] = useState(initialCourseForm);
   const [batchForm, setBatchForm] = useState(initialBatchForm);
   const [fieldErrors, setFieldErrors] = useState({});
@@ -416,6 +422,7 @@ const AdminDashboard = () => {
   const [selectedBatchForMentors, setSelectedBatchForMentors] = useState(null);
   const [selectedBatchForRoster, setSelectedBatchForRoster] = useState(null);
   const [selectedCourseForPricing, setSelectedCourseForPricing] = useState(null);
+  const [selectedCourseForDuration, setSelectedCourseForDuration] = useState(null);
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
 
   const role = auth?.user?.role;
@@ -437,7 +444,7 @@ const AdminDashboard = () => {
   const loadBaseData = useCallback(async (showLoading = true) => {
     try {
       if (showLoading) setLoading(true);
-      const [collegeData, userData, mentorData, superCollegeData, courseData, batchData] = await Promise.all([
+      const [collegeData, userData, mentorData, superCollegeData, courseData, batchData, statsData] = await Promise.all([
         getColleges(auth.token).catch((err) => { console.warn("Failed to load colleges:", err); return []; }),
         getUsers(auth.token, { limit: 100 }).catch((err) => { console.warn("Failed to load users:", err); return { data: [] }; }),
         getMentors({ limit: 100 }).catch((err) => { console.warn("Failed to load mentors:", err); return { data: [] }; }),
@@ -446,6 +453,11 @@ const AdminDashboard = () => {
           : Promise.resolve([]),
         getCourses().catch((err) => { console.warn("Failed to load courses:", err); return []; }),
         fetchBatchesApi().catch((err) => { console.warn("Failed to load batches:", err); return []; }),
+        getAdminDashboardStats().catch((err) => {
+          console.error("Failed to load dashboard statistics:", err);
+          toast.error(err.response?.data?.message || "Failed to load dashboard statistics");
+          return null;
+        }),
       ]);
       setColleges(collegeData || []);
       setUsers(userData?.data || []);
@@ -456,6 +468,7 @@ const AdminDashboard = () => {
       setSuperColleges(superCollegeData || []);
       setCourses(courseData || []);
       setBatches(batchData || []);
+      setDashboardStats(statsData);
     } catch (error) {
       toast.error(error.message);
     } finally {
@@ -488,22 +501,18 @@ const AdminDashboard = () => {
     }
   }, [activeMenu, loadStudents]);
 
-  const metrics = useMemo(() => {
-    const pending = colleges.filter((college) => college.status === "PENDING").length;
-    const approved = colleges.filter((college) => college.status === "APPROVED").length;
-    const rejected = colleges.filter((college) => college.status === "REJECTED").length;
-    return {
-      total: colleges.length,
-      pending,
-      approved,
-      rejected,
-      totalUsers: users.length,
-      admins: users.filter((user) => user.role === "ADMIN" || user.role === "SUPERADMIN").length,
-      students: studentsPage.count,
-      courses: courses.length,
-      batches: batches.length,
-    };
-  }, [batches, colleges, courses, studentsPage.count, users]);
+  const metrics = useMemo(() => ({
+    total: dashboardStats?.colleges?.total ?? null,
+    pending: dashboardStats?.colleges?.pending ?? null,
+    approved: dashboardStats?.colleges?.approved ?? null,
+    rejected: dashboardStats?.colleges?.rejected ?? null,
+    admins: dashboardStats?.admins?.total ?? null,
+    mentors: dashboardStats?.mentors?.total ?? null,
+    pendingMentors: dashboardStats?.mentors?.pending ?? null,
+    students: dashboardStats?.students?.total ?? null,
+    enrolledStudents: dashboardStats?.students?.enrolled ?? null,
+    activeBatches: dashboardStats?.batches?.active ?? null,
+  }), [dashboardStats]);
 
   const visibleColleges = useMemo(() => {
     const statusByMenu = { Pending: "PENDING", "College Verification": "PENDING", Approved: "APPROVED", Rejected: "REJECTED" };
@@ -593,6 +602,12 @@ const AdminDashboard = () => {
   const submitAdmin = async (event) => {
     event.preventDefault();
 
+    if (!adminImageFile) {
+      setFieldErrors((previous) => ({ ...previous, profile_image: "A profile image is required" }));
+      toast.error("Upload an admin profile image to continue");
+      return;
+    }
+
     const parsed = adminOnboardingSchema.safeParse(adminForm);
     if (!parsed.success) {
       setFieldErrors(mapZodIssuesToFieldErrors(parsed.error));
@@ -602,9 +617,11 @@ const AdminDashboard = () => {
 
     try {
       setFormLoading(true);
-      await createAdmin(parsed.data);
+      const profile_image = await uploadProfileImage(adminImageFile);
+      await createAdmin({ ...parsed.data, profile_image });
       toast.success("Admin account created");
       setAdminForm(initialAdminForm);
+      setAdminImageFile(null);
       setFieldErrors({});
       await loadBaseData(false);
     } catch (error) {
@@ -616,6 +633,12 @@ const AdminDashboard = () => {
 
   const submitMentor = async (event) => {
     event.preventDefault();
+
+    if (!mentorImageFile) {
+      setFieldErrors((previous) => ({ ...previous, profile_image: "A profile image is required" }));
+      toast.error("Upload a mentor profile image to continue");
+      return;
+    }
 
     const mentorPayload = {
       ...mentorForm,
@@ -632,9 +655,11 @@ const AdminDashboard = () => {
 
     try {
       setFormLoading(true);
-      await createMentor(parsed.data);
+      const profile_image = await uploadProfileImage(mentorImageFile);
+      await createMentor({ ...parsed.data, profile_image });
       toast.success("Mentor account created");
       setMentorForm(initialMentorForm);
+      setMentorImageFile(null);
       setFieldErrors({});
       await loadBaseData(false);
     } catch (error) {
@@ -973,6 +998,7 @@ const AdminDashboard = () => {
                   courses={courses}
                   isSuperadmin={isSuperadmin}
                   onEditPricing={(course) => setSelectedCourseForPricing(course)}
+                  onEditDuration={(course) => setSelectedCourseForDuration(course)}
                   onOpenCourse={(course) =>
                     openDetail("Course Details", getCourseRows(course), {
                       type: "COURSE",
@@ -1002,10 +1028,10 @@ const AdminDashboard = () => {
                 />
               )}
               {activeMenu === "Add Admin" && isSuperadmin && (
-                <AdminFormPanel form={adminForm} errors={fieldErrors} loading={formLoading} onChange={changeAdminForm} onSubmit={submitAdmin} />
+                <AdminFormPanel form={adminForm} errors={fieldErrors} loading={formLoading} imageFile={adminImageFile} onImageChange={(file) => { setAdminImageFile(file); setFieldErrors((previous) => ({ ...previous, profile_image: "" })); }} onChange={changeAdminForm} onSubmit={submitAdmin} />
               )}
               {activeMenu === "Add Mentor" && (
-                <MentorFormPanel form={mentorForm} errors={fieldErrors} loading={formLoading} onChange={changeMentorForm} onSubmit={submitMentor} />
+                <MentorFormPanel form={mentorForm} errors={fieldErrors} loading={formLoading} imageFile={mentorImageFile} onImageChange={(file) => { setMentorImageFile(file); setFieldErrors((previous) => ({ ...previous, profile_image: "" })); }} onChange={changeMentorForm} onSubmit={submitMentor} />
               )}
               {activeMenu === "Add Course" && (
                 <CourseFormPanel form={courseForm} errors={fieldErrors} loading={formLoading} onChange={changeCourseForm} onSubmit={submitCourse} />
@@ -1198,6 +1224,16 @@ const AdminDashboard = () => {
         <EditCoursePricingModal
           course={selectedCourseForPricing}
           onClose={() => setSelectedCourseForPricing(null)}
+          onSuccess={async () => {
+            await loadBaseData(false);
+          }}
+        />
+      )}
+
+      {selectedCourseForDuration && (
+        <EditCourseDurationModal
+          course={selectedCourseForDuration}
+          onClose={() => setSelectedCourseForDuration(null)}
           onSuccess={async () => {
             await loadBaseData(false);
           }}
@@ -1581,10 +1617,21 @@ const EditUserProfileModal = ({ user, onCancel, onSuccess }) => {
       if (subjects.length > 0) payload.subjects = subjects;
       else delete payload.subjects;
     }
+    const updatePayload = isMentor
+      ? Object.fromEntries(
+          ["first_name", "middle_name", "last_name", "email", "phone_number", "bio", "subjects"]
+            .filter((field) => payload[field] !== undefined)
+            .map((field) => [field, payload[field]])
+        )
+      : payload;
 
     try {
       setSaving(true);
-      await updateUserProfile(user.id, payload);
+      if (isMentor) {
+        await updateMentorProfile(user.id, updatePayload);
+      } else {
+        await updateUserProfile(user.id, payload);
+      }
       toast.success("User profile updated successfully");
       await onSuccess?.();
     } catch (error) {
@@ -1616,7 +1663,10 @@ const EditUserProfileModal = ({ user, onCancel, onSuccess }) => {
           { name: "bio", label: "Bio / Experience", multiline: true },
         ]
       : []),
-  ];
+  ].filter((field) =>
+    !isMentor ||
+    ["first_name", "middle_name", "last_name", "email", "phone_number", "subjects", "bio"].includes(field.name)
+  );
 
   return (
     <div className="fixed inset-0 z-[60] flex items-center justify-center bg-slate-900/60 p-4 backdrop-blur-sm">
@@ -1697,15 +1747,15 @@ const HeroPanel = ({ metrics, isSuperadmin }) => (
         </h2>
         <p className="mt-5 max-w-2xl text-lg leading-8 text-slate-600">
           {isSuperadmin
-            ? "Review admins, colleges, courses, and student enrollments from one place."
-            : "Review college onboarding, approve partner access, and keep the Skills Academy network clean."}
+            ? "Monitor administrators, colleges, mentors, and student enrollment across the academy."
+            : "Monitor academy-wide college onboarding, mentors, and student enrollment."}
         </p>
       </div>
       <div className="grid gap-4 sm:grid-cols-2">
         <MiniMetric label="TOTAL COLLEGES" value={metrics.total} tone="blue" />
-        <MiniMetric label="ADMINS" value={metrics.admins} tone="green" />
-        <MiniMetric label="PENDING" value={metrics.pending} tone="amber" />
-        <MiniMetric label="STUDENTS" value={metrics.students || metrics.totalUsers} tone="rose" />
+        <MiniMetric label="PENDING COLLEGES" value={metrics.pending} tone="amber" />
+        <MiniMetric label="TOTAL MENTORS" value={metrics.mentors} tone="green" />
+        <MiniMetric label="ENROLLED STUDENTS" value={metrics.enrolledStudents} tone="rose" />
       </div>
     </div>
   </Panel>
@@ -1717,13 +1767,19 @@ const MetricSection = ({ metrics, isSuperadmin }) => (
       <div className="flex h-12 w-12 items-center justify-center rounded-lg bg-slate-100 text-slate-700">
         <FaClipboardList />
       </div>
-      <h3 className="text-2xl font-bold">{isSuperadmin ? "Academy Data Summary" : "College Numbers By Status"}</h3>
+      <h3 className="text-2xl font-bold">Academy Data Summary</h3>
     </div>
-    <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
+    <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
+      <MetricCard label="Total Admins" value={metrics.admins} icon={<FaUserShield />} tone="blue" />
       <MetricCard label="Total Colleges" value={metrics.total} icon={<FaBuilding />} />
       <MetricCard label="Approved Colleges" value={metrics.approved} icon={<FaCheck />} tone="green" />
-      <MetricCard label="Pending Review" value={metrics.pending} icon={<FaClipboardList />} tone="amber" />
-      <MetricCard label="Total Users" value={metrics.totalUsers} icon={<FaUsers />} tone="rose" />
+      <MetricCard label="Pending Colleges" value={metrics.pending} icon={<FaClipboardList />} tone="amber" />
+      <MetricCard label="Rejected Colleges" value={metrics.rejected} icon={<FaUserTimes />} tone="rose" />
+      <MetricCard label="Total Mentors" value={metrics.mentors} icon={<FaUsers />} tone="blue" />
+      <MetricCard label="Mentors Pending Review" value={metrics.pendingMentors} icon={<FaUserCheck />} tone="amber" />
+      <MetricCard label="Student Accounts" value={metrics.students} icon={<FaUserGraduate />} tone="rose" />
+      <MetricCard label="Enrolled Students" value={metrics.enrolledStudents} icon={<FaGraduationCap />} tone="green" />
+      <MetricCard label="Active Batches" value={metrics.activeBatches} icon={<FaLayerGroup />} />
     </div>
   </Panel>
 );
@@ -1758,7 +1814,7 @@ const MentorDataPanel = ({ mentors, onOpenMentor }) => (
   </Panel>
 );
 
-const CourseDataPanel = ({ courses, onOpenCourse, isSuperadmin, onEditPricing }) => (
+const CourseDataPanel = ({ courses, onOpenCourse, isSuperadmin, onEditPricing, onEditDuration }) => (
   <Panel>
     <div className="mb-6 flex items-center justify-between gap-4 flex-wrap">
       <div className="flex items-center gap-4">
@@ -1773,11 +1829,11 @@ const CourseDataPanel = ({ courses, onOpenCourse, isSuperadmin, onEditPricing })
       {isSuperadmin && (
         <span className="inline-flex items-center gap-1.5 rounded-full bg-purple-50 border border-purple-200 px-3 py-1 text-xs font-bold text-purple-700 shadow-2xs">
           <FaTag className="text-[10px]" />
-          Superadmin: Pricing &amp; Discounts Enabled
+          Superadmin: Pricing, Discounts &amp; Duration Enabled
         </span>
       )}
     </div>
-    <CourseTable courses={courses} onOpenCourse={onOpenCourse} isSuperadmin={isSuperadmin} onEditPricing={onEditPricing} />
+    <CourseTable courses={courses} onOpenCourse={onOpenCourse} isSuperadmin={isSuperadmin} onEditPricing={onEditPricing} onEditDuration={onEditDuration} />
   </Panel>
 );
 
@@ -1849,7 +1905,7 @@ const BatchDataPanel = ({ batches, mentors, courses, onManageMentors, onViewRost
   );
 };
 
-const AdminFormPanel = ({ form, errors, loading, onChange, onSubmit }) => (
+const AdminFormPanel = ({ form, errors, loading, imageFile, onImageChange, onChange, onSubmit }) => (
   <Panel>
     <FormHeader icon={<FaUserShield />} title="Add Admin" text="Create an admin account for academy operations." />
     <form onSubmit={onSubmit} className="grid gap-5">
@@ -1865,12 +1921,13 @@ const AdminFormPanel = ({ form, errors, loading, onChange, onSubmit }) => (
         <FormField label="Confirm Password" type="password" name="confirm_password" value={form.confirm_password} error={errors.confirm_password} onChange={onChange} required />
         <FormField label="Department" name="department" value={form.department} error={errors.department} onChange={onChange} required />
       </div>
+      <RequiredImageField label="Admin Profile Image" imageFile={imageFile} error={errors.profile_image} onChange={onImageChange} />
       <SubmitButton loading={loading} text="Create Admin" />
     </form>
   </Panel>
 );
 
-const MentorFormPanel = ({ form, errors, loading, onChange, onSubmit }) => (
+const MentorFormPanel = ({ form, errors, loading, imageFile, onImageChange, onChange, onSubmit }) => (
   <Panel>
     <FormHeader icon={<FaUsers />} title="Add Mentor" text="Create a mentor account and profile." />
     <form onSubmit={onSubmit} className="grid gap-5">
@@ -1881,14 +1938,37 @@ const MentorFormPanel = ({ form, errors, loading, onChange, onSubmit }) => (
       </div>
       <div className="grid gap-5 md:grid-cols-2">
         <FormField label="Email" type="email" name="email" value={form.email} error={errors.email} onChange={onChange} required />
+        <FormField label="Phone Number" name="phone_number" value={form.phone_number} error={errors.phone_number} onChange={onChange} />
         <FormField label="Password" type="password" name="password" value={form.password} error={errors.password} onChange={onChange} required />
         <FormField label="Confirm Password" type="password" name="confirm_password" value={form.confirm_password} error={errors.confirm_password} onChange={onChange} required />
       </div>
       <FormField label="Subjects" name="subjects_text" value={form.subjects_text} error={errors.subjects} onChange={onChange} placeholder="Frontend, Backend, Database" required />
       <TextAreaField label="Bio" name="bio" value={form.bio} error={errors.bio} onChange={onChange} />
+      <RequiredImageField label="Mentor Profile Image" imageFile={imageFile} error={errors.profile_image} onChange={onImageChange} />
       <SubmitButton loading={loading} text="Create Mentor" />
     </form>
   </Panel>
+);
+
+const RequiredImageField = ({ label, imageFile, error, onChange }) => (
+  <label className="block">
+    <span className="mb-2 block text-sm font-semibold text-slate-700">
+      {label} <span className="text-rose-500">*</span>
+    </span>
+    <input
+      type="file"
+      accept="image/jpeg,image/png,image/webp"
+      required
+      onChange={(event) => onChange(event.target.files?.[0] || null)}
+      className={`w-full rounded-xl border px-4 py-3 text-sm file:mr-3 file:rounded-lg file:border-0 file:bg-orange-500 file:px-4 file:py-2 file:text-white ${
+        error ? "border-rose-400" : "border-slate-200"
+      }`}
+      aria-invalid={Boolean(error)}
+    />
+    {imageFile && <p className="mt-1 text-xs text-emerald-600">Selected: {imageFile.name}</p>}
+    <p className="mt-1 text-xs text-slate-500">JPEG, PNG, or WebP; up to 5 MB.</p>
+    {error && <p className="mt-1 text-xs font-medium text-rose-500">{error}</p>}
+  </label>
 );
 
 const CourseFormPanel = ({ form, errors, loading, onChange, onSubmit }) => (
@@ -3614,7 +3694,7 @@ const StudentAllocationPanel = ({ batches, courses, colleges, onRefresh, onOpenS
   );
 };
 
-const CourseTable = ({ courses, onOpenCourse, isSuperadmin, onEditPricing }) =>
+const CourseTable = ({ courses, onOpenCourse, isSuperadmin, onEditPricing, onEditDuration }) =>
   courses.length ? (
     <div className="overflow-x-auto">
       <table className="w-full text-left text-sm">
@@ -3658,7 +3738,7 @@ const CourseTable = ({ courses, onOpenCourse, isSuperadmin, onEditPricing }) =>
                   </div>
                 </td>
                 <td className="py-4 pr-4 text-slate-600">{course.category}</td>
-                <td className="py-4 pr-4 text-slate-600">{course.duration_weeks} weeks</td>
+                <td className="py-4 pr-4 text-slate-600">{formatCourseDuration(course.duration_weeks)}</td>
                 <td className="py-4 pr-4">
                   <div>
                     <div className="flex items-center gap-1.5 flex-wrap">
@@ -3684,18 +3764,32 @@ const CourseTable = ({ courses, onOpenCourse, isSuperadmin, onEditPricing }) =>
                 <td className="py-4 pr-4 text-right">
                   <div className="flex items-center justify-end gap-1.5">
                     {isSuperadmin && (
-                      <button
-                        type="button"
-                        onClick={(e) => {
-                          e.stopPropagation();
-                          onEditPricing?.(course);
-                        }}
-                        className="inline-flex items-center gap-1 rounded-lg border border-purple-200 bg-purple-50 px-2.5 py-1.5 text-xs font-bold text-purple-700 shadow-2xs hover:bg-purple-100 transition cursor-pointer"
-                        title="Edit Course Pricing & Discount (Superadmin Only)"
-                      >
-                        <FaTag className="text-[10px] text-purple-600" />
-                        <span>Pricing</span>
-                      </button>
+                      <>
+                        <button
+                          type="button"
+                          onClick={(e) => {
+                            e.stopPropagation();
+                            onEditDuration?.(course);
+                          }}
+                          className="inline-flex items-center gap-1 rounded-lg border border-blue-200 bg-blue-50 px-2.5 py-1.5 text-xs font-bold text-blue-700 shadow-2xs hover:bg-blue-100 transition cursor-pointer"
+                          title="Edit Course Duration (Superadmin Only)"
+                        >
+                          <FaEdit className="text-[10px] text-blue-600" />
+                          <span>Duration</span>
+                        </button>
+                        <button
+                          type="button"
+                          onClick={(e) => {
+                            e.stopPropagation();
+                            onEditPricing?.(course);
+                          }}
+                          className="inline-flex items-center gap-1 rounded-lg border border-purple-200 bg-purple-50 px-2.5 py-1.5 text-xs font-bold text-purple-700 shadow-2xs hover:bg-purple-100 transition cursor-pointer"
+                          title="Edit Course Pricing & Discount (Superadmin Only)"
+                        >
+                          <FaTag className="text-[10px] text-purple-600" />
+                          <span>Pricing</span>
+                        </button>
+                      </>
                     )}
                     <button
                       type="button"
@@ -3720,6 +3814,83 @@ const CourseTable = ({ courses, onOpenCourse, isSuperadmin, onEditPricing }) =>
   ) : (
     <EmptyState text="No courses found." />
   );
+
+const EditCourseDurationModal = ({ course, onClose, onSuccess }) => {
+  const [durationWeeks, setDurationWeeks] = useState(String(course.duration_weeks ?? ""));
+  const [saving, setSaving] = useState(false);
+
+  const handleSave = async (event) => {
+    event.preventDefault();
+    const duration = Number(durationWeeks);
+    if (!Number.isInteger(duration) || duration <= 0) {
+      toast.error("Duration must be a positive number of weeks");
+      return;
+    }
+
+    try {
+      setSaving(true);
+      await updateCourseDuration(course.id, { duration_weeks: duration });
+      toast.success(`Duration for "${course.title}" updated successfully`);
+      onClose();
+      onSuccess?.();
+    } catch (error) {
+      toast.error(error.response?.data?.message || error.message || "Failed to update course duration");
+    } finally {
+      setSaving(false);
+    }
+  };
+
+  return (
+    <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/60 p-4 backdrop-blur-xs">
+      <div className="w-full max-w-md rounded-2xl border border-slate-200 bg-white p-6 shadow-2xl">
+        <div className="mb-5 flex items-start justify-between gap-4">
+          <div>
+            <span className="rounded border border-blue-200 bg-blue-50 px-2 py-0.5 text-[10px] font-black uppercase tracking-wider text-blue-700">
+              Superadmin Only
+            </span>
+            <h3 className="mt-2 text-lg font-bold text-slate-900">Edit Course Duration</h3>
+            <p className="mt-1 text-sm text-slate-500">{course.title}</p>
+          </div>
+          <button
+            type="button"
+            onClick={onClose}
+            disabled={saving}
+            aria-label="Close"
+            className="rounded-lg p-2 text-slate-400 transition hover:bg-slate-100 hover:text-slate-600 disabled:opacity-50"
+          >
+            <FaTimes />
+          </button>
+        </div>
+        <form onSubmit={handleSave}>
+          <label className="block text-sm font-semibold text-slate-700" htmlFor="course-duration-weeks">
+            Duration (weeks)
+          </label>
+          <input
+            id="course-duration-weeks"
+            type="number"
+            min="1"
+            step="1"
+            required
+            value={durationWeeks}
+            onChange={(event) => setDurationWeeks(event.target.value)}
+            className="mt-2 w-full rounded-xl border border-slate-300 px-4 py-3 text-sm font-semibold text-slate-900 focus:border-blue-500 focus:outline-hidden focus:ring-2 focus:ring-blue-200"
+          />
+          <p className="mt-2 text-xs text-slate-500">
+            Public course pages and backend responses use this value.
+          </p>
+          <div className="mt-6 flex justify-end gap-3 border-t border-slate-100 pt-4">
+            <button type="button" onClick={onClose} disabled={saving} className="rounded-xl px-4 py-2.5 text-sm font-semibold text-slate-600 hover:bg-slate-100 disabled:opacity-50">
+              Cancel
+            </button>
+            <button type="submit" disabled={saving} className="rounded-xl bg-blue-600 px-4 py-2.5 text-sm font-bold text-white hover:bg-blue-700 disabled:opacity-50">
+              {saving ? "Saving..." : "Save Duration"}
+            </button>
+          </div>
+        </form>
+      </div>
+    </div>
+  );
+};
 
 const EditCoursePricingModal = ({ course, onClose, onSuccess }) => {
   const defaultPricing = getCoursePricing(course);
@@ -3805,7 +3976,7 @@ const EditCoursePricingModal = ({ course, onClose, onSuccess }) => {
 
         <div className="mt-4 rounded-xl bg-slate-50 border border-slate-200 p-3 text-xs">
           <p className="font-bold text-slate-800 text-sm">{course.title}</p>
-          <p className="text-slate-500 mt-0.5">{course.category} &bull; {course.duration_weeks || 12} Weeks Training</p>
+          <p className="text-slate-500 mt-0.5">{course.category} &bull; {formatCourseDuration(course.duration_weeks)}</p>
         </div>
 
         <form onSubmit={handleSave} className="mt-5 space-y-4">
@@ -4232,7 +4403,7 @@ const MiniMetric = ({ label, value, tone = "orange" }) => {
   return (
     <div className={`rounded-lg border p-6 ${tones[tone]}`}>
       <p className="text-sm font-bold">{label}</p>
-      <p className="mt-3 text-4xl font-bold">{value}</p>
+      <p className="mt-3 text-4xl font-bold">{value ?? "—"}</p>
     </div>
   );
 };
@@ -4250,7 +4421,7 @@ const MetricCard = ({ label, value, icon, tone = "orange" }) => {
       <div className="flex items-start justify-between gap-4">
         <div>
           <p className="text-sm font-bold uppercase text-slate-500">{label}</p>
-          <p className="mt-4 text-4xl font-bold">{value}</p>
+          <p className="mt-4 text-4xl font-bold">{value ?? "—"}</p>
         </div>
         <div className={`flex h-12 w-12 items-center justify-center rounded-lg border text-lg ${tones[tone]}`}>{icon}</div>
       </div>

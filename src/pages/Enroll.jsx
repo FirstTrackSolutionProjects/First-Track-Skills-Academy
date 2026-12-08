@@ -26,6 +26,8 @@ import { login } from "../service/authService";
 import { createPaymentOrder, verifyPayment } from "../service/paymentService";
 import { loadRazorpayScript } from "../utils/loadRazorpay";
 import { formatCoursePrice, getCoursePricing, getDefaultCoursePrice } from "../utils/coursePricing";
+import { formatCourseDuration } from "../utils/courseDuration";
+import uploadProfileImage from "../services/profileImageUpload";
 
 const INITIAL_FORM_STATE = Object.freeze({
   first_name: "",
@@ -183,6 +185,11 @@ const Enroll = () => {
       toast.error("Please agree to the Terms & Conditions and Privacy Policy");
       return;
     }
+    if (!isLoggedIn && !files.profileImage) {
+      toast.error("Upload a profile image to create your student account");
+      profileRef.current?.focus();
+      return;
+    }
 
     try {
       setLoading(true);
@@ -198,37 +205,15 @@ const Enroll = () => {
           return;
         }
 
-        // Upload files if attached
-        const uploadList = [];
-        if (files.profileImage) {
-          uploadList.push({
-            inputName: "profileImage",
-            filename: files.profileImage.name,
-            filetype: files.profileImage.type,
-          });
-        }
+        profile_image = await uploadProfileImage(files.profileImage);
         if (files.resume) {
-          uploadList.push({
+          const uploadUrlObject = await getEnrollUploadUrls([{
             inputName: "resume",
             filename: files.resume.name,
             filetype: files.resume.type,
-          });
-        }
-
-        if (uploadList.length > 0) {
-          try {
-            const uploadUrlObject = await getEnrollUploadUrls(uploadList);
-            await Promise.all(
-              Object.keys(uploadUrlObject).map((key) => {
-                const fileObj = key === "profileImage" ? files.profileImage : files.resume;
-                return putObjectService(uploadUrlObject[key].uploadUrl, fileObj, fileObj.type);
-              })
-            );
-            profile_image = uploadUrlObject.profileImage?.fileKey || "";
-            resume = uploadUrlObject.resume?.fileKey || "";
-          } catch (uploadError) {
-            console.warn("File upload error:", uploadError);
-          }
+          }]);
+          await putObjectService(uploadUrlObject.resume.uploadUrl, files.resume, files.resume.type);
+          resume = uploadUrlObject.resume.fileKey;
         }
 
         // Create student account
@@ -749,19 +734,20 @@ const Enroll = () => {
                   </div>
 
                   <h2 className="text-2xl font-bold mt-10 mb-6">
-                    Upload Documents (Optional)
+                    Profile Image Required / Resume Optional
                   </h2>
 
                   <div className="grid md:grid-cols-2 gap-6">
                     <div>
                       <label className="block font-semibold mb-2 text-sm text-gray-700">
-                        Profile Image
+                        Profile Image *
                       </label>
                       <input
                         ref={profileRef}
                         type="file"
                         name="profileImage"
-                        accept="image/*"
+                        accept="image/jpeg,image/png,image/webp"
+                        required={!isLoggedIn}
                         onChange={handleChange}
                         className="w-full border rounded-xl px-4 py-3 file:bg-orange-500 file:text-white file:border-0 file:px-4 file:py-2 file:rounded-lg file:cursor-pointer text-sm"
                       />
@@ -770,6 +756,7 @@ const Enroll = () => {
                           Selected: {files.profileImage.name}
                         </p>
                       )}
+                      <p className="text-xs text-gray-500 mt-1">JPEG, PNG, or WebP; up to 5 MB.</p>
                     </div>
 
                     <div>
@@ -884,7 +871,7 @@ const Enroll = () => {
                         <span>₹{formatCoursePrice(payableAmount)}</span>
                       </div>
                       <span className="block text-xs text-slate-500 font-medium">
-                        ({selectedCourseObj?.duration_weeks || 12} weeks)
+                        ({formatCourseDuration(selectedCourseObj?.duration_weeks)})
                       </span>
                     </div>
                   </div>

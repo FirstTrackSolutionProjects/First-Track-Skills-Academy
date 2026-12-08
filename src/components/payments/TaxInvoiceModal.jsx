@@ -17,6 +17,7 @@ import {
   getInvoiceCustomerState,
   isSameStateAsSupplier,
 } from "../../utils/invoiceGenerator";
+import { formatCourseDuration } from "../../utils/courseDuration";
 
 const TaxInvoiceModal = ({ receipt, currentUser, onClose, isOdisha: sameStateOverride }) => {
   const [downloadingPdf, setDownloadingPdf] = useState(false);
@@ -41,13 +42,13 @@ const TaxInvoiceModal = ({ receipt, currentUser, onClose, isOdisha: sameStateOve
   ).trim().toUpperCase();
 
   const studentEmail =
-    receipt.student?.email || currentUser?.email || "aniketkumar5155@gmail.com";
+    receipt.student?.email ||     currentUser?.email || "Not provided";
   const studentPhone =
     receipt.student?.phone_number ||
     receipt.student?.phone ||
     currentUser?.phone_number ||
     currentUser?.student_profile?.phone_number ||
-    "+91 8240742313";
+    "Not provided";
 
   const studentAddress =
     receipt.student?.address ||
@@ -58,7 +59,7 @@ const TaxInvoiceModal = ({ receipt, currentUser, onClose, isOdisha: sameStateOve
   const courseTitle =
     receipt.course?.title || "Full Stack Web Development (MERN)";
   const courseCategory = receipt.course?.category || "Professional Certification";
-  const durationWeeks = receipt.course?.duration_weeks || "24";
+  const durationLabel = formatCourseDuration(receipt.course?.duration_weeks);
   const orderRef =
     receipt.razorpay_payment_id ||
     receipt.razorpay_order_id ||
@@ -92,7 +93,7 @@ const TaxInvoiceModal = ({ receipt, currentUser, onClose, isOdisha: sameStateOve
   };
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/70 p-2 sm:p-4 md:p-6 backdrop-blur-xs overflow-y-auto">
+    <div className="invoice-modal-overlay fixed inset-0 z-50 flex items-center justify-center bg-slate-900/70 p-2 sm:p-4 md:p-6 backdrop-blur-xs overflow-y-auto">
       {/* Print Stylesheet injection to ensure pixel-perfect print isolation */}
       <style>{`
         @media print {
@@ -108,10 +109,37 @@ const TaxInvoiceModal = ({ receipt, currentUser, onClose, isOdisha: sameStateOve
             top: 0 !important;
             width: 100% !important;
             max-width: 100% !important;
+            min-height: 0 !important;
             margin: 0 !important;
             padding: 12mm 15mm !important;
             border: none !important;
             box-shadow: none !important;
+            background: #ffffff !important;
+          }
+          .invoice-modal-container {
+            position: static !important;
+            display: block !important;
+            width: auto !important;
+            max-width: none !important;
+            max-height: none !important;
+            overflow: visible !important;
+            border: none !important;
+            box-shadow: none !important;+
+          }
+          .invoice-modal-overlay {
+            position: static !important;
+            display: block !important;
+            padding: 0 !important;
+            overflow: visible !important;
+            background: transparent !important;
+            backdrop-filter: none !important;
+          }
+          .invoice-preview-viewport {
+            display: block !important;
+            max-height: none !important;
+            min-height: 0 !important;
+            overflow: visible !important;
+            padding: 0 !important;
             background: #ffffff !important;
           }
           .no-print {
@@ -120,7 +148,7 @@ const TaxInvoiceModal = ({ receipt, currentUser, onClose, isOdisha: sameStateOve
         }
       `}</style>
 
-      <div className="relative w-full max-w-4xl rounded-2xl bg-white shadow-2xl border border-slate-200 my-auto overflow-hidden">
+      <div className="invoice-modal-container relative w-full max-w-4xl rounded-2xl bg-white shadow-2xl border border-slate-200 my-auto overflow-hidden">
         {/* Top Control Bar (Hidden during Print) */}
         <div className="no-print flex items-center justify-between border-b border-slate-200 bg-slate-50 px-4 py-3 sm:px-6">
           <div className="flex items-center gap-2 text-slate-800 font-bold text-sm sm:text-base">
@@ -176,10 +204,10 @@ const TaxInvoiceModal = ({ receipt, currentUser, onClose, isOdisha: sameStateOve
         </div>
 
         {/* Scrollable Printable Invoice Container */}
-        <div className="max-h-[82vh] overflow-y-auto p-4 sm:p-8 bg-slate-100 flex justify-center">
+        <div className="invoice-preview-viewport max-h-[82vh] overflow-y-auto p-4 sm:p-8 bg-slate-100 flex justify-center">
           <div
             id="print-invoice-sheet"
-            className="w-full max-w-[820px] bg-white p-6 sm:p-10 shadow-sm border border-slate-200 text-slate-800 text-[12px] sm:text-[13px] leading-relaxed"
+            className="w-full max-w-[820px] min-h-[297mm] bg-white p-6 sm:p-10 shadow-sm border border-slate-200 text-slate-800 text-[12px] sm:text-[13px] leading-relaxed"
           >
             {/* Header Section */}
             <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
@@ -296,7 +324,7 @@ const TaxInvoiceModal = ({ receipt, currentUser, onClose, isOdisha: sameStateOve
                     <td className="py-3 px-3 text-left">
                       <div className="font-bold text-slate-900">{courseTitle}</div>
                       <div className="text-[10px] text-slate-500 font-mono mt-0.5">
-                        Ref: {orderRef} &bull; {durationWeeks} Weeks &bull; {courseCategory}
+                        Ref: {orderRef} &bull; {durationLabel} &bull; {courseCategory}
                       </div>
                     </td>
                     <td className="py-3 px-2 text-center font-semibold text-slate-700">1</td>
@@ -340,29 +368,24 @@ const TaxInvoiceModal = ({ receipt, currentUser, onClose, isOdisha: sameStateOve
                         Rs. {tax.bv.toFixed(2)}
                       </td>
                     </tr>
-                    {isSameState ? (
-                      <>
-                        <tr>
-                          <td className="py-1 text-slate-500 font-semibold">CGST (9%)</td>
-                          <td className="py-1 text-right font-mono font-medium text-slate-800">
-                            Rs. {tax.cgst.toFixed(2)}
-                          </td>
-                        </tr>
-                        <tr>
-                          <td className="py-1 text-slate-500 font-semibold">SGST (9%)</td>
-                          <td className="py-1 text-right font-mono font-medium text-slate-800">
-                            Rs. {tax.sgst.toFixed(2)}
-                          </td>
-                        </tr>
-                      </>
-                    ) : (
-                      <tr>
-                        <td className="py-1 text-slate-500 font-semibold">IGST (18%)</td>
-                        <td className="py-1 text-right font-mono font-medium text-slate-800">
-                          Rs. {tax.igst.toFixed(2)}
-                        </td>
-                      </tr>
-                    )}
+                    <tr>
+                      <td className="py-1 text-slate-500 font-semibold">CGST (9%)</td>
+                      <td className="py-1 text-right font-mono font-medium text-slate-800">
+                        Rs. {tax.cgst.toFixed(2)}
+                      </td>
+                    </tr>
+                    <tr>
+                      <td className="py-1 text-slate-500 font-semibold">SGST (9%)</td>
+                      <td className="py-1 text-right font-mono font-medium text-slate-800">
+                        Rs. {tax.sgst.toFixed(2)}
+                      </td>
+                    </tr>
+                    <tr>
+                      <td className="py-1 text-slate-500 font-semibold">IGST (18%)</td>
+                      <td className="py-1 text-right font-mono font-medium text-slate-800">
+                        Rs. {tax.igst.toFixed(2)}
+                      </td>
+                    </tr>
                     <tr className="border-t border-slate-300 font-bold text-slate-900">
                       <td className="pt-2 text-xs uppercase tracking-wide">
                         Total Amount (With Tax)

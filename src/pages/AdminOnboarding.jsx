@@ -6,6 +6,7 @@ import FormInput from "../components/forms/FormInput";
 import { createAdmin } from "../service/adminService";
 import { adminOnboardingSchema } from "../validator/adminProfileSchema";
 import { mapZodIssuesToFieldErrors } from "../validator/validation";
+import uploadProfileImage from "../services/profileImageUpload";
 
 const INITIAL_FORM = {
   first_name: "",
@@ -23,6 +24,7 @@ const AdminOnboarding = () => {
   const [form, setForm] = useState(INITIAL_FORM);
   const [loading, setLoading] = useState(false);
   const [fieldErrors, setFieldErrors] = useState({});
+  const [imageFile, setImageFile] = useState(null);
 
   const handleChange = (event) => {
     const { name, value } = event.target;
@@ -32,6 +34,12 @@ const AdminOnboarding = () => {
 
   const handleSubmit = async (event) => {
     event.preventDefault();
+
+    if (!imageFile) {
+      setFieldErrors((previous) => ({ ...previous, profile_image: "A profile image is required" }));
+      toast.error("Upload an admin profile image to continue");
+      return;
+    }
 
     const parsed = adminOnboardingSchema.safeParse(form);
 
@@ -43,9 +51,11 @@ const AdminOnboarding = () => {
 
     try {
       setLoading(true);
-      await createAdmin(parsed.data);
+      const profile_image = await uploadProfileImage(imageFile);
+      await createAdmin({ ...parsed.data, profile_image });
       toast.success("Admin account created");
       setForm(INITIAL_FORM);
+      setImageFile(null);
       setFieldErrors({});
     } catch (error) {
       toast.error(error.message);
@@ -71,6 +81,22 @@ const AdminOnboarding = () => {
           <FieldErrorInput label="Department" name="department" value={form.department} onChange={handleChange} error={fieldErrors.department} required />
           <FieldErrorInput label="Phone Number" name="phone_number" value={form.phone_number} onChange={handleChange} error={fieldErrors.phone_number} required />
         </div>
+        <label className="mt-6 block">
+          <span className="mb-2 block font-semibold">Admin Profile Image <span className="text-red-500">*</span></span>
+          <input
+            type="file"
+            accept="image/jpeg,image/png,image/webp"
+            required
+            onChange={(event) => {
+              setImageFile(event.target.files?.[0] || null);
+              setFieldErrors((previous) => ({ ...previous, profile_image: "" }));
+            }}
+            className="w-full rounded-xl border border-gray-300 px-4 py-3 file:mr-3 file:rounded-lg file:border-0 file:bg-orange-500 file:px-4 file:py-2 file:text-white"
+          />
+          {imageFile && <p className="mt-1 text-xs text-emerald-600">Selected: {imageFile.name}</p>}
+          <p className="mt-1 text-xs text-gray-500">JPEG, PNG, or WebP; up to 5 MB.</p>
+          {fieldErrors.profile_image && <p className="mt-1.5 text-sm font-medium text-red-500">{fieldErrors.profile_image}</p>}
+        </label>
 
         <button
           type="submit"

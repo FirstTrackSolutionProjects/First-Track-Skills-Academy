@@ -10,6 +10,7 @@ import { storeActions } from "../store/useStore";
 import { loginSchema } from "../validator/loginSchema";
 import { collegeOnboardingSchema } from "../validator/collegeProfileSchema";
 import { mapZodIssuesToFieldErrors } from "../validator/validation";
+import uploadProfileImage from "../services/profileImageUpload";
 
 const INITIAL_FORM = {
   first_name: "",
@@ -34,6 +35,7 @@ const CollegeOnboarding = () => {
   const [form, setForm] = useState(INITIAL_FORM);
   const [loading, setLoading] = useState(false);
   const [fieldErrors, setFieldErrors] = useState({});
+  const [logoFile, setLogoFile] = useState(null);
 
   const handleChange = (event) => {
     const { name, value } = event.target;
@@ -43,6 +45,12 @@ const CollegeOnboarding = () => {
 
   const handleSubmit = async (event) => {
     event.preventDefault();
+
+    if (!logoFile) {
+      setFieldErrors((previous) => ({ ...previous, logo_url: "A college logo is required" }));
+      toast.error("Upload your college logo to continue");
+      return;
+    }
 
     const parsed = collegeOnboardingSchema.safeParse(form);
 
@@ -65,7 +73,8 @@ const CollegeOnboarding = () => {
 
     try {
       setLoading(true);
-      await createCollege(parsed.data);
+      const logo_url = await uploadProfileImage(logoFile, "collegeLogo");
+      await createCollege({ ...parsed.data, logo_url });
       const authData = await login(loginPayload.data);
       storeActions.setAuth({
         user: authData.user,
@@ -74,6 +83,7 @@ const CollegeOnboarding = () => {
       });
       toast.success("College onboarding submitted");
       setFieldErrors({});
+      setLogoFile(null);
       navigate("/college-dashboard");
     } catch (error) {
       toast.error(error.message);
@@ -121,6 +131,27 @@ const CollegeOnboarding = () => {
               aria-invalid={Boolean(fieldErrors.address)}
             />
             {fieldErrors.address && <p className="mt-1.5 text-sm font-medium text-red-500">{fieldErrors.address}</p>}
+          </label>
+          <label className="block md:col-span-2">
+            <span className="mb-2 block font-semibold">
+              College Logo <span className="text-red-500">*</span>
+            </span>
+            <input
+              type="file"
+              accept="image/jpeg,image/png,image/webp"
+              required
+              onChange={(event) => {
+                setLogoFile(event.target.files?.[0] || null);
+                setFieldErrors((previous) => ({ ...previous, logo_url: "" }));
+              }}
+              className={`w-full rounded-xl border px-4 py-3 file:mr-3 file:rounded-lg file:border-0 file:bg-orange-500 file:px-4 file:py-2 file:text-white ${
+                fieldErrors.logo_url ? "border-red-400" : "border-gray-300"
+              }`}
+              aria-invalid={Boolean(fieldErrors.logo_url)}
+            />
+            {logoFile && <p className="mt-1 text-xs text-emerald-600">Selected: {logoFile.name}</p>}
+            <p className="mt-1 text-xs text-gray-500">JPEG, PNG, or WebP; up to 5 MB.</p>
+            {fieldErrors.logo_url && <p className="mt-1 text-sm font-medium text-red-500">{fieldErrors.logo_url}</p>}
           </label>
         </div>
 

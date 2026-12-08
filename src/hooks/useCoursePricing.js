@@ -26,7 +26,11 @@ const useCoursePricing = (courseTitle) => {
     };
   }, [courseTitle]);
 
-  return getCoursePricing(course, courseTitle);
+  return {
+    ...getCoursePricing(course, courseTitle),
+    course,
+    durationWeeks: course?.duration_weeks ?? null,
+  };
 };
 
 export default useCoursePricing;

@@ -13,11 +13,11 @@ const putObjectService = async (putURL, file, filetype) => {
         });
 
         if (!response.ok){
-            throw new Error(data?.message || 'Something went wrong');
+            throw new Error(`S3 upload failed (${response.status})`);
         }
     } catch (error) {
         console.error(error);
-        throw new Error('Unexpected error occurred');
+        throw error;
     }
 }
 

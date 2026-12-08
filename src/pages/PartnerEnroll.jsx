@@ -11,6 +11,7 @@ import AuthFormShell from "../components/forms/AuthFormShell";
 import FormSelect from "../components/forms/FormSelect";
 import { getCourses } from "../service/courseService";
 import { formatCoursePrice, getCoursePricing } from "../utils/coursePricing";
+import { formatCourseDuration } from "../utils/courseDuration";
 import { enrollCohort } from "../service/enrollmentService";
 import { verifyPartner } from "../service/collegeService";
 import useStore from "../store/useStore";
@@ -224,7 +225,7 @@ const PartnerEnroll = () => {
         <h2 className="mt-2 text-2xl font-bold text-gray-900">{selectedCourse.title}</h2>
         <p className="mt-2 text-sm text-gray-600 line-clamp-2">{selectedCourse.description}</p>
         <div className="mt-4 flex items-center justify-between border-t border-orange-100 pt-3">
-          <span className="text-sm font-semibold text-gray-700">{selectedCourse.duration_weeks} Weeks Duration</span>
+          <span className="text-sm font-semibold text-gray-700">{formatCourseDuration(selectedCourse.duration_weeks)}</span>
           <span className="text-right">
             <span className="block text-lg font-black text-slate-900">₹{formatCoursePrice(coursePrice)} + 18% GST</span>
             {hasDiscount && (

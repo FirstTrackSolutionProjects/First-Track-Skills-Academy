@@ -59,6 +59,7 @@ const MarkAttendancePanel = ({
   const [batchSearch, setBatchSearch] = useState("");
   const [batchCourseFilter, setBatchCourseFilter] = useState("");
   const [batchTimingFilter, setBatchTimingFilter] = useState("");
+  const [classSearch, setClassSearch] = useState("");
 
   // Filters for Level 3 (Roster)
   const [rosterSearch, setRosterSearch] = useState("");
@@ -92,8 +93,13 @@ const MarkAttendancePanel = ({
     if (!batchId) return;
     try {
       setLoadingSessions(true);
-      const res = await getAttendanceSessions({ batch_id: batchId, limit: 50 });
-      setBatchSessions(res.data || []);
+      const firstPage = await getAttendanceSessions({ batch_id: batchId, limit: 100, page: 1 });
+      const sessions = firstPage.data || [];
+      for (let page = 2; page <= (firstPage.totalPages || 1); page += 1) {
+        const nextPage = await getAttendanceSessions({ batch_id: batchId, limit: 100, page });
+        sessions.push(...(nextPage.data || []));
+      }
+      setBatchSessions(sessions);
     } catch (error) {
       toast.error(error.message || "Failed to load classes for this batch");
       setBatchSessions([]);
@@ -243,12 +249,23 @@ const MarkAttendancePanel = ({
       const q = batchSearch.toLowerCase().trim();
 
       const matchesSearch = !q || name.includes(q) || courseTitle.includes(q) || mentor.includes(q);
-      const matchesCourse = !batchCourseFilter || String(b.course_id || b.course?.id) === String(batchCourseFilter);
+      const matchesCourse = Boolean(batchCourseFilter) &&
+        String(b.course_id || b.course?.id) === String(batchCourseFilter);
       const matchesTiming = !batchTimingFilter || b.batch_timing === batchTimingFilter;
 
       return matchesSearch && matchesCourse && matchesTiming;
     });
   }, [batches, batchSearch, batchCourseFilter, batchTimingFilter]);
+
+  const matchingClassSessions = useMemo(() => {
+    const query = classSearch.trim().toLowerCase();
+    if (!query) return batchSessions;
+    return batchSessions.filter((session) =>
+      `${session.session_topic || ""} ${session.session_date || ""}`.toLowerCase().includes(query)
+    );
+  }, [batchSessions, classSearch]);
+  const recentClassSessions = classSearch ? matchingClassSessions : matchingClassSessions.slice(0, 3);
+  const olderClassSessions = classSearch ? [] : matchingClassSessions.slice(3);
 
   // Filtered students for Level 3
   const filteredStudents = useMemo(() => {
@@ -300,8 +317,10 @@ const MarkAttendancePanel = ({
                 </div>
               </div>
 
-              <div className="text-xs font-semibold text-slate-500 bg-slate-50 border border-slate-200 rounded-xl px-3.5 py-2">
-                Active Batches: <span className="font-bold text-slate-900">{filteredBatches.length}</span>
+              <div className="flex items-center gap-3">
+                <div className="text-xs font-semibold text-slate-500 bg-slate-50 border border-slate-200 rounded-xl px-3.5 py-2">
+                  {batchCourseFilter ? `Batches: ${filteredBatches.length}` : "Choose a course first"}
+                </div>
               </div>
             </div>
 
@@ -311,9 +330,10 @@ const MarkAttendancePanel = ({
                 <FaSearch className="absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-400 text-xs" />
                 <input
                   type="text"
-                  placeholder="Search by batch name, course, or mentor..."
+                  placeholder="Search batches by name or mentor..."
                   value={batchSearch}
                   onChange={(e) => setBatchSearch(e.target.value)}
+                  disabled={!batchCourseFilter}
                   className="w-full rounded-xl border border-slate-200 bg-slate-50 pl-9 pr-3.5 py-2.5 text-xs text-slate-800 placeholder-slate-400 focus:border-orange-500 focus:bg-white focus:outline-none transition"
                 />
               </div>
@@ -324,7 +344,7 @@ const MarkAttendancePanel = ({
                   onChange={(e) => setBatchCourseFilter(e.target.value)}
                   className="w-full rounded-xl border border-slate-200 bg-slate-50 px-3.5 py-2.5 text-xs font-semibold text-slate-700 focus:border-orange-500 focus:bg-white focus:outline-none transition"
                 >
-                  <option value="">All Courses ({courses.length})</option>
+                  <option value="">Select a course first</option>
                   {courses.map((c) => (
                     <option key={c.id} value={c.id}>
                       {c.title}
@@ -353,8 +373,12 @@ const MarkAttendancePanel = ({
           {!filteredBatches.length ? (
             <div className="rounded-2xl border border-slate-200 bg-white p-12 text-center text-slate-500 shadow-sm">
               <FaLayerGroup className="mx-auto text-4xl text-slate-300 mb-3" />
-              <p className="font-bold text-slate-700">No batches match your filter</p>
-              <p className="text-xs text-slate-400 mt-1">Try clearing your search or changing the course filter.</p>
+              <p className="font-bold text-slate-700">
+                {batchCourseFilter ? "No batches match your filters" : "Select a course to view its batches"}
+              </p>
+              <p className="text-xs text-slate-400 mt-1">
+                {batchCourseFilter ? "Try changing the course or clearing your batch filters." : "Choose the course first, then select a batch to see its classes."}
+              </p>
             </div>
           ) : (
             <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
@@ -539,16 +563,28 @@ const MarkAttendancePanel = ({
 
           {/* Past Class Sessions Table */}
           <div className="rounded-2xl border border-slate-200 bg-white shadow-sm overflow-hidden">
-            <div className="p-4 sm:p-5 border-b border-slate-100 flex items-center justify-between">
-              <div>
-                <h4 className="text-base font-bold text-slate-900">Recorded Class Sessions</h4>
-                <p className="text-xs text-slate-500 mt-0.5">
-                  Click on any past class below to review or update attendance records.
-                </p>
+            <div className="p-4 sm:p-5 border-b border-slate-100">
+              <div className="flex items-center justify-between gap-4">
+                <div>
+                  <h4 className="text-base font-bold text-slate-900">Recorded Class Sessions</h4>
+                  <p className="text-xs text-slate-500 mt-0.5">
+                    Newest classes appear first; search can find older lectures too.
+                  </p>
+                </div>
+                <span className="text-xs font-bold text-slate-500 bg-slate-50 border border-slate-200 px-3 py-1 rounded-lg">
+                  {batchSessions.length} Classes Held
+                </span>
               </div>
-              <span className="text-xs font-bold text-slate-500 bg-slate-50 border border-slate-200 px-3 py-1 rounded-lg">
-                {batchSessions.length} Classes Held
-              </span>
+              <div className="relative mt-4 max-w-md">
+                <FaSearch className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-400 text-xs" />
+                <input
+                  type="search"
+                  placeholder="Search lectures by topic or date..."
+                  value={classSearch}
+                  onChange={(event) => setClassSearch(event.target.value)}
+                  className="w-full rounded-xl border border-slate-200 bg-slate-50 pl-9 pr-3 py-2.5 text-xs text-slate-800 placeholder-slate-400 focus:border-orange-500 focus:bg-white focus:outline-none"
+                />
+              </div>
             </div>
 
             {loadingSessions ? (
@@ -556,12 +592,14 @@ const MarkAttendancePanel = ({
                 <FaSpinner className="animate-spin text-orange-500 text-lg" />
                 Loading batch class sessions...
               </div>
-            ) : !batchSessions.length ? (
+            ) : !matchingClassSessions.length ? (
               <div className="p-12 text-center text-slate-500">
                 <FaCalendarAlt className="mx-auto text-4xl text-slate-300 mb-3" />
-                <p className="font-bold text-slate-700">No class sessions recorded for this batch yet</p>
+                <p className="font-bold text-slate-700">
+                  {classSearch ? "No lectures match your search" : "No class sessions recorded for this batch yet"}
+                </p>
                 <p className="text-xs text-slate-400 mt-1">
-                  Click "+ Record Today's Attendance" above to mark your first class.
+                  {classSearch ? "Try another lecture topic or date." : 'Click "+ Record Today\'s Attendance" above to mark your first class.'}
                 </p>
               </div>
             ) : (
@@ -579,7 +617,8 @@ const MarkAttendancePanel = ({
                     </tr>
                   </thead>
                   <tbody className="divide-y divide-slate-100">
-                    {batchSessions.map((session, idx) => {
+                    {recentClassSessions.map((session) => {
+                      const sessionIndex = batchSessions.findIndex((item) => item.id === session.id);
                       const present = session.present_count || 0;
                       const total = session.total_enrolled || session.total_count || 0;
                       const absent = session.absent_count || 0;
@@ -592,7 +631,7 @@ const MarkAttendancePanel = ({
                           className="hover:bg-slate-50/80 transition cursor-pointer"
                         >
                           <td className="py-3.5 px-4 font-bold text-slate-400 text-xs">
-                            Class #{batchSessions.length - idx}
+                            Class #{batchSessions.length - sessionIndex}
                           </td>
                           <td className="py-3.5 px-4 font-bold text-slate-900 whitespace-nowrap">
                             {session.session_date ? new Date(session.session_date).toLocaleDateString() : "N/A"}
@@ -649,6 +688,33 @@ const MarkAttendancePanel = ({
                   </tbody>
                 </table>
               </div>
+            )}
+            {!loadingSessions && olderClassSessions.length > 0 && (
+              <details className="border-t border-slate-100">
+                <summary className="cursor-pointer list-none px-4 py-4 text-xs font-bold text-orange-700 hover:bg-orange-50">
+                  Show older classes ({olderClassSessions.length})
+                </summary>
+                <div className="max-h-80 overflow-y-auto divide-y divide-slate-100">
+                  {olderClassSessions.map((session) => (
+                    <button
+                      type="button"
+                      key={session.id}
+                      onClick={() => handleOpenClassRoster(session.session_date, session.session_topic)}
+                      className="flex w-full items-center justify-between gap-4 px-4 py-3 text-left hover:bg-slate-50"
+                    >
+                      <span>
+                        <span className="block text-xs font-bold text-slate-800">{session.session_topic || "General Lecture"}</span>
+                        <span className="mt-1 block text-[11px] text-slate-500">
+                          {session.session_date ? new Date(session.session_date).toLocaleDateString() : "N/A"}
+                        </span>
+                      </span>
+                      <span className="shrink-0 text-xs font-semibold text-slate-600">
+                        {session.present_count || 0} / {session.total_enrolled || session.total_count || 0} present
+                      </span>
+                    </button>
+                  ))}
+                </div>
+              </details>
             )}
           </div>
         </div>

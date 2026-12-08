@@ -10,6 +10,7 @@ import {
   FaUsers,
 } from "react-icons/fa";
 import { getCourses } from "../service/courseService";
+import { formatCourseDuration } from "../utils/courseDuration";
 
 const coursePresentation = {
   FRONTEND: {
@@ -76,12 +77,6 @@ const getPresentation = (course) => {
     };
   }
   return coursePresentation[course.category] || coursePresentation.FULLSTACK;
-};
-
-const formatDuration = (weeks) => {
-  if (!weeks) return "Duration available soon";
-  if (weeks >= 24) return `${Math.round(weeks / 4)} Months`;
-  return `${weeks} Weeks`;
 };
 
 const CourseSection = () => {
@@ -156,7 +151,7 @@ const CourseSection = () => {
                   </h3>
 
                   <p className="text-orange-500 font-semibold mt-2 sm:mt-3 text-sm sm:text-base">
-                    Duration : {formatDuration(course.duration_weeks)}
+                    Duration : {formatCourseDuration(course.duration_weeks)}
                   </p>
 
                   <p className="text-gray-600 mt-4 sm:mt-5 leading-relaxed sm:leading-7 text-sm sm:text-base">

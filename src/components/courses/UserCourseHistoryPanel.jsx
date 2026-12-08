@@ -18,6 +18,7 @@ import {
   FaInfoCircle,
 } from "react-icons/fa";
 import TaxInvoiceModal from "../payments/TaxInvoiceModal";
+import { formatCourseDuration } from "../../utils/courseDuration";
 
 const statusBadgeStyles = {
   BATCH_ACTIVE: "bg-emerald-50 text-emerald-700 border-emerald-200",
@@ -74,7 +75,7 @@ const UserCourseHistoryPanel = ({
       (c) => c.enrollment_status === "APPLIED"
     ).length;
     const totalWeeks = courses.reduce(
-      (sum, c) => sum + (Number(c.duration_weeks) || 12),
+      (sum, c) => sum + (Number(c.duration_weeks) || 0),
       0
     );
 
@@ -230,7 +231,7 @@ const UserCourseHistoryPanel = ({
                       </span>
                       {course.duration_weeks && (
                         <span className="text-xs font-semibold text-slate-400">
-                          &bull; {course.duration_weeks} Weeks Duration
+                          &bull; {formatCourseDuration(course.duration_weeks)}
                         </span>
                       )}
                       {course.enrollment_id && (

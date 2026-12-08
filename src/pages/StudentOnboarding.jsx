@@ -11,6 +11,7 @@ import { userRegistrationSchema } from "../validator/userSchema";
 import { mapZodIssuesToFieldErrors } from "../validator/validation";
 import getEnrollUploadUrls from "@/services/courses/get_enroll_upload_urls.courses.service";
 import putObjectService from "@/services/putObjectService";
+import uploadProfileImage from "@/services/profileImageUpload";
 
 const INITIAL_FORM = {
   first_name: "",
@@ -68,36 +69,26 @@ const StudentOnboarding = () => {
       toast.error("Please fix the highlighted errors");
       return;
     }
+    if (!files.profileImage) {
+      setFieldErrors((previous) => ({ ...previous, profile_image: "A profile image is required" }));
+      toast.error("Upload a profile image to continue");
+      return;
+    }
 
     try {
       setLoading(true);
 
-      // Handle optional file uploads
-      let profile_image = "";
+      const profile_image = await uploadProfileImage(files.profileImage);
       let resume = "";
 
-      const uploadList = [];
-      if (files.profileImage) {
-        uploadList.push({ inputName: "profileImage", filename: files.profileImage.name, filetype: files.profileImage.type });
-      }
       if (files.resume) {
-        uploadList.push({ inputName: "resume", filename: files.resume.name, filetype: files.resume.type });
-      }
-
-      if (uploadList.length > 0) {
-        try {
-          const uploadUrlObject = await getEnrollUploadUrls(uploadList);
-          await Promise.all(
-            Object.keys(uploadUrlObject).map((key) => {
-              const fileObj = key === "profileImage" ? files.profileImage : files.resume;
-              return putObjectService(uploadUrlObject[key].uploadUrl, fileObj, fileObj.type);
-            })
-          );
-          profile_image = uploadUrlObject.profileImage?.fileKey || "";
-          resume = uploadUrlObject.resume?.fileKey || "";
-        } catch (uploadError) {
-          console.warn("File upload notice:", uploadError);
-        }
+        const uploadUrlObject = await getEnrollUploadUrls([{
+          inputName: "resume",
+          filename: files.resume.name,
+          filetype: files.resume.type,
+        }]);
+        await putObjectService(uploadUrlObject.resume.uploadUrl, files.resume, files.resume.type);
+        resume = uploadUrlObject.resume.fileKey;
       }
 
       await createStudent({
@@ -287,16 +278,21 @@ const StudentOnboarding = () => {
           <p className="text-xs text-slate-400 mb-4">You can upload these now or add them later in your profile.</p>
           <div className="grid md:grid-cols-2 gap-5">
             <div>
-              <label className="block text-sm font-semibold text-slate-700 mb-2">Profile Image</label>
+              <label className="block text-sm font-semibold text-slate-700 mb-2">
+                Profile Image <span className="text-red-500">*</span>
+              </label>
               <input
                 ref={profileRef}
                 type="file"
                 name="profileImage"
-                accept="image/*"
+                accept="image/jpeg,image/png,image/webp"
+                required
                 onChange={handleChange}
                 className="w-full border border-slate-200 rounded-xl px-4 py-2.5 bg-white text-xs file:mr-3 file:bg-orange-500 file:text-white file:border-0 file:px-3.5 file:py-1.5 file:rounded-lg file:cursor-pointer"
               />
               {files.profileImage && <p className="text-xs text-emerald-600 mt-1">Selected: {files.profileImage.name}</p>}
+              <p className="mt-1 text-xs text-slate-500">JPEG, PNG, or WebP; up to 5 MB.</p>
+              {fieldErrors.profile_image && <p className="mt-1 text-xs font-medium text-red-500">{fieldErrors.profile_image}</p>}
             </div>
 
             <div>

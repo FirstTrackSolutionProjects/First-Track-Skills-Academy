@@ -2,6 +2,7 @@ import React from "react";
 import { useNavigate } from "react-router-dom";
 import useCoursePricing from "../hooks/useCoursePricing";
 import { formatCoursePrice } from "../utils/coursePricing";
+import { formatCourseDuration } from "../utils/courseDuration";
 import {
   FaNodeJs,
   FaServer,
@@ -120,7 +121,7 @@ const BackendCourse = () => {
 
             <div className="absolute top-3 left-3 sm:top-6 sm:left-6 bg-white rounded-2xl shadow-xl px-4 py-2.5 sm:px-6 sm:py-4">
               <h3 className="text-xl sm:text-3xl font-bold text-orange-500">
-                120 Days
+                {formatCourseDuration(pricing.durationWeeks)}
               </h3>
               <p className="text-xs sm:text-sm text-gray-500">
                 Intensive Program
@@ -189,7 +190,7 @@ const BackendCourse = () => {
               <div className="space-y-4 sm:space-y-6 text-sm sm:text-base">
                 <div className="flex justify-between border-b border-white/20 pb-3">
                   <span>Duration</span>
-                  <strong>120 Days</strong>
+                  <strong>{formatCourseDuration(pricing.durationWeeks)}</strong>
                 </div>
 
                 <div className="flex justify-between border-b border-white/20 pb-3">
