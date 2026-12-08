@@ -509,6 +509,8 @@ const AdminDashboard = () => {
     admins: dashboardStats?.admins?.total ?? null,
     mentors: dashboardStats?.mentors?.total ?? null,
     pendingMentors: dashboardStats?.mentors?.pending ?? null,
+    approvedMentors: dashboardStats?.mentors?.approved ?? null,
+    rejectedMentors: dashboardStats?.mentors?.rejected ?? null,
     students: dashboardStats?.students?.total ?? null,
     enrolledStudents: dashboardStats?.students?.enrolled ?? null,
     activeBatches: dashboardStats?.batches?.active ?? null,
@@ -960,8 +962,8 @@ const AdminDashboard = () => {
             <div className="space-y-6">
               {activeMenu === "Dashboard" && (
                 <>
-                  <HeroPanel metrics={metrics} isSuperadmin={isSuperadmin} />
-                  <MetricSection metrics={metrics} isSuperadmin={isSuperadmin} />
+                  <HeroPanel isSuperadmin={isSuperadmin} />
+                  <MetricSection metrics={metrics} />
                 </>
               )}
 
@@ -1734,9 +1736,9 @@ const EditUserProfileModal = ({ user, onCancel, onSuccess }) => {
   );
 };
 
-const HeroPanel = ({ metrics, isSuperadmin }) => (
+const HeroPanel = ({ isSuperadmin }) => (
   <Panel>
-    <div className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_minmax(280px,560px)] lg:items-center">
+    <div>
       <div>
         <span className="inline-flex items-center gap-2 rounded-full border border-blue-100 bg-blue-50 px-4 py-2 text-sm font-bold text-blue-700">
           <FaUserShield />
@@ -1751,37 +1753,79 @@ const HeroPanel = ({ metrics, isSuperadmin }) => (
             : "Monitor academy-wide college onboarding, mentors, and student enrollment."}
         </p>
       </div>
-      <div className="grid gap-4 sm:grid-cols-2">
-        <MiniMetric label="TOTAL COLLEGES" value={metrics.total} tone="blue" />
-        <MiniMetric label="PENDING COLLEGES" value={metrics.pending} tone="amber" />
-        <MiniMetric label="TOTAL MENTORS" value={metrics.mentors} tone="green" />
-        <MiniMetric label="ENROLLED STUDENTS" value={metrics.enrolledStudents} tone="rose" />
-      </div>
     </div>
   </Panel>
 );
 
-const MetricSection = ({ metrics, isSuperadmin }) => (
+const MetricGroup = ({ title, description, icon, metrics }) => (
   <Panel>
     <div className="mb-6 flex items-center gap-4">
       <div className="flex h-12 w-12 items-center justify-center rounded-lg bg-slate-100 text-slate-700">
-        <FaClipboardList />
+        {icon}
       </div>
-      <h3 className="text-2xl font-bold">Academy Data Summary</h3>
+      <div>
+        <h3 className="text-xl font-bold">{title}</h3>
+        <p className="text-sm text-slate-500">{description}</p>
+      </div>
     </div>
-    <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
-      <MetricCard label="Total Admins" value={metrics.admins} icon={<FaUserShield />} tone="blue" />
-      <MetricCard label="Total Colleges" value={metrics.total} icon={<FaBuilding />} />
-      <MetricCard label="Approved Colleges" value={metrics.approved} icon={<FaCheck />} tone="green" />
-      <MetricCard label="Pending Colleges" value={metrics.pending} icon={<FaClipboardList />} tone="amber" />
-      <MetricCard label="Rejected Colleges" value={metrics.rejected} icon={<FaUserTimes />} tone="rose" />
-      <MetricCard label="Total Mentors" value={metrics.mentors} icon={<FaUsers />} tone="blue" />
-      <MetricCard label="Mentors Pending Review" value={metrics.pendingMentors} icon={<FaUserCheck />} tone="amber" />
-      <MetricCard label="Student Accounts" value={metrics.students} icon={<FaUserGraduate />} tone="rose" />
-      <MetricCard label="Enrolled Students" value={metrics.enrolledStudents} icon={<FaGraduationCap />} tone="green" />
-      <MetricCard label="Active Batches" value={metrics.activeBatches} icon={<FaLayerGroup />} />
+    <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
+      {metrics.map((metric) => (
+        <MetricCard key={metric.label} {...metric} />
+      ))}
     </div>
   </Panel>
+);
+
+const MetricSection = ({ metrics }) => (
+  <div className="space-y-6">
+    <MetricGroup
+      title="Admins"
+      description="Administrator accounts across the academy."
+      icon={<FaUserShield />}
+      metrics={[
+        { label: "Total Admins", value: metrics.admins, icon: <FaUserShield />, tone: "blue" },
+      ]}
+    />
+    <MetricGroup
+      title="Colleges"
+      description="College partners by verification status."
+      icon={<FaBuilding />}
+      metrics={[
+        { label: "Total Colleges", value: metrics.total, icon: <FaBuilding />, tone: "blue" },
+        { label: "Pending Colleges", value: metrics.pending, icon: <FaClipboardList />, tone: "amber" },
+        { label: "Approved Colleges", value: metrics.approved, icon: <FaCheck />, tone: "green" },
+        { label: "Rejected Colleges", value: metrics.rejected, icon: <FaUserTimes />, tone: "rose" },
+      ]}
+    />
+    <MetricGroup
+      title="Mentors"
+      description="Mentor accounts and onboarding review status."
+      icon={<FaUsers />}
+      metrics={[
+        { label: "Total Mentors", value: metrics.mentors, icon: <FaUsers />, tone: "blue" },
+        { label: "Pending Review", value: metrics.pendingMentors, icon: <FaUserCheck />, tone: "amber" },
+        { label: "Approved Mentors", value: metrics.approvedMentors, icon: <FaCheck />, tone: "green" },
+        { label: "Rejected Mentors", value: metrics.rejectedMentors, icon: <FaUserTimes />, tone: "rose" },
+      ]}
+    />
+    <MetricGroup
+      title="Students"
+      description="Student accounts and active learning participation."
+      icon={<FaUserGraduate />}
+      metrics={[
+        { label: "Student Accounts", value: metrics.students, icon: <FaUserGraduate />, tone: "rose" },
+        { label: "Enrolled Students", value: metrics.enrolledStudents, icon: <FaGraduationCap />, tone: "green" },
+      ]}
+    />
+    <MetricGroup
+      title="Training Activity"
+      description="Current academy delivery activity."
+      icon={<FaLayerGroup />}
+      metrics={[
+        { label: "Active Batches", value: metrics.activeBatches, icon: <FaLayerGroup />, tone: "blue" },
+      ]}
+    />
+  </div>
 );
 
 const AdminDataPanel = ({ admins, onOpenAdmin }) => (

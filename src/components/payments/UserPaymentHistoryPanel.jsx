@@ -339,7 +339,7 @@ const UserPaymentHistoryPanel = ({ isCollege = false, currentUser = null }) => {
                           className="inline-flex items-center gap-1.5 rounded-lg border border-orange-200 bg-orange-50 px-3 py-1.5 text-xs font-bold text-orange-700 shadow-2xs hover:bg-orange-100 hover:text-orange-800 transition cursor-pointer"
                         >
                           <FaReceipt className="text-orange-500" />
-                          View Receipt
+                          View Invoice
                         </button>
                       </td>
                     </tr>
@@ -414,7 +414,7 @@ const UserPaymentHistoryPanel = ({ isCollege = false, currentUser = null }) => {
                       className="inline-flex items-center gap-1.5 rounded-xl border border-orange-200 bg-orange-50 px-3.5 py-2 text-xs font-bold text-orange-700 hover:bg-orange-100 transition shrink-0 cursor-pointer"
                     >
                       <FaReceipt className="text-orange-500" />
-                      Receipt
+                      Invoice
                     </button>
                   </div>
                 </div>

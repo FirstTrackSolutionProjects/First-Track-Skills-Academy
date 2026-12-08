@@ -332,7 +332,7 @@ const UserCourseHistoryPanel = ({
                           className="inline-flex items-center gap-1 text-xs font-bold text-orange-600 hover:text-orange-700 underline cursor-pointer"
                         >
                           <FaReceipt className="text-orange-500" />
-                          View Receipt
+                          View Invoice
                         </button>
                       </div>
                     ) : isCohort ? (

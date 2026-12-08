@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { createPortal } from "react-dom";
 import {
   FaTimes,
   FaPrint,
@@ -92,7 +93,7 @@ const TaxInvoiceModal = ({ receipt, currentUser, onClose, isOdisha: sameStateOve
     }
   };
 
-  return (
+  return createPortal(
     <div className="invoice-modal-overlay fixed inset-0 z-50 flex items-center justify-center bg-slate-900/70 p-2 sm:p-4 md:p-6 backdrop-blur-xs overflow-y-auto">
       {/* Print Stylesheet injection to ensure pixel-perfect print isolation */}
       <style>{`
@@ -124,7 +125,7 @@ const TaxInvoiceModal = ({ receipt, currentUser, onClose, isOdisha: sameStateOve
             max-height: none !important;
             overflow: visible !important;
             border: none !important;
-            box-shadow: none !important;+
+            box-shadow: none !important;
           }
           .invoice-modal-overlay {
             position: static !important;
@@ -458,7 +459,8 @@ const TaxInvoiceModal = ({ receipt, currentUser, onClose, isOdisha: sameStateOve
           </div>
         </div>
       </div>
-    </div>
+    </div>,
+    document.body
   );
 };
 
