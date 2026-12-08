@@ -76,7 +76,7 @@ const HRManagementCourse = () => {
     "POSH Policy Drafting & Case Studies",
     "HRMS Tools & Advanced Excel for HR",
     "Mock HR Interviews & Executive Resume Building",
-    "100% Placement Support with Top Recruiters",
+    "Placement Support with Top Recruiters",
   ];
 
   return (

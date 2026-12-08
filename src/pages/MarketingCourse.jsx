@@ -70,7 +70,7 @@ const MarketingCourse = () => {
     "Google Analytics 4 (GA4) & Tag Manager",
     "Social Media Growth Strategies & Copywriting",
     "5+ Real-World Budget Ad Campaigns",
-    "100% Placement Support & Agency Interview Prep",
+    "Placement Support & Agency Interview Prep",
   ];
 
   return (

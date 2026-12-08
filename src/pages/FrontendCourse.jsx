@@ -76,7 +76,7 @@ const FrontendCourse = () => {
     "REST API Integration & Async Programming",
     "6+ Real-World Interactive Web Projects",
     "Resume & Portfolio Website Building",
-    "100% Placement Assistance & Mock Interviews",
+    "Placement Assistance & Mock Interviews",
   ];
 
   return (

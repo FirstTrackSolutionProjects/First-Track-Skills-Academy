@@ -75,7 +75,7 @@ const BackendCourse = () => {
     "RESTful API Architecture & Postman Test Suites",
     "8+ Real-World Backend Services & APIs",
     "System Design, Caching & Cloud Deployments",
-    "100% Placement Support & Mock Technical Interviews",
+    "Placement Support & Mock Technical Interviews",
   ];
 
   return (
