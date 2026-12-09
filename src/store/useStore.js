@@ -25,6 +25,18 @@ let state = {
 
 const listeners = new Set();
 
+// Keep an open tab signed out when the same account logs out in another tab.
+if (typeof window !== "undefined") {
+  window.addEventListener("storage", (event) => {
+    if (event.key === "skillsacademy_auth" && event.newValue === null) {
+      state = { ...state, auth: null };
+      localStorage.removeItem("accessToken");
+      localStorage.removeItem("refreshToken");
+      emit();
+    }
+  });
+}
+
 const emit = () => {
   listeners.forEach((listener) => listener());
 };

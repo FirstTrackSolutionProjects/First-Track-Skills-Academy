@@ -15,14 +15,22 @@ export const refreshTokenApi = async (refreshToken) => {
 
 export const logoutUser = async () => {
   const refreshToken = storeActions.getRefreshToken();
+  const accessToken = storeActions.getAccessToken();
+
+  // End the local session immediately so the user must authenticate again,
+  // even if the server logout request is slow or unavailable.
+  storeActions.clearAuth();
+
   try {
     if (refreshToken) {
-      await axiosAuthInstance.post('/logout', { refresh_token: refreshToken });
+      await axiosAuthInstance.post(
+        '/logout',
+        { refresh_token: refreshToken },
+        accessToken ? { headers: { Authorization: `Bearer ${accessToken}` } } : undefined
+      );
     }
   } catch (err) {
     console.warn("Server logout notification failed:", err);
-  } finally {
-    storeActions.clearAuth();
   }
 };
 
