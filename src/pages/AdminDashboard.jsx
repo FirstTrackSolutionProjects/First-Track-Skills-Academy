@@ -151,6 +151,8 @@ const initialBatchForm = {
 const fullName = (user) =>
   [user?.first_name, user?.middle_name, user?.last_name].filter(Boolean).join(" ");
 
+const isActiveMentor = (mentor) => mentor?.is_active !== false && mentor?.user?.is_active !== false;
+
 const getAdminRows = (admin) => [
   { label: "Full Name", value: fullName(admin) || (admin?.role === "SUPERADMIN" ? "First Track Solution Technologies" : "Admin User") },
   { label: "Email Address", value: admin.email || "N/A" },
@@ -425,6 +427,7 @@ const AdminDashboard = () => {
   const [selectedDetail, setSelectedDetail] = useState(null);
   const [selectedBatchForMentors, setSelectedBatchForMentors] = useState(null);
   const [selectedBatchForRoster, setSelectedBatchForRoster] = useState(null);
+  const [batchDataNavigation, setBatchDataNavigation] = useState({ courseId: "", searchTerm: "" });
   const [selectedCourseForPricing, setSelectedCourseForPricing] = useState(null);
   const [selectedCourseForDuration, setSelectedCourseForDuration] = useState(null);
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
@@ -511,6 +514,8 @@ const AdminDashboard = () => {
     approved: dashboardStats?.colleges?.approved ?? null,
     rejected: dashboardStats?.colleges?.rejected ?? null,
     admins: dashboardStats?.admins?.total ?? null,
+    activeAdmins: dashboardStats?.admins?.active ?? null,
+    inactiveAdmins: dashboardStats?.admins?.inactive ?? null,
     mentors: dashboardStats?.mentors?.total ?? null,
     activeColleges: dashboardStats?.colleges?.active ?? null,
     activeMentors: dashboardStats?.mentors?.active ?? null,
@@ -579,6 +584,27 @@ const AdminDashboard = () => {
 
   const openDetail = (title, rows, target = null) => {
     setSelectedDetail({ title, rows, target });
+  };
+
+  const openBatchDetailsFromDashboard = (batch) => {
+    const courseId = batch.course_id ?? batch.course?.id;
+    setBatchDataNavigation({
+      courseId: courseId == null ? "" : String(courseId),
+      searchTerm: batch.batch_name || "",
+    });
+    setActiveMenu("Batch Data");
+    openDetail("Batch Details", getBatchRows(batch), {
+      type: "BATCH",
+      id: batch.id,
+      entity: batch,
+      is_active: batch.status !== "CANCELLED" && batch.status !== "INACTIVE",
+    });
+  };
+
+  const openCourseBatches = (courseId) => {
+    setBatchDataNavigation({ courseId: String(courseId), searchTerm: "" });
+    setActiveMenu("Batch Data");
+    setSelectedDetail(null);
   };
 
   const updateStudentFilter = (name, value) => {
@@ -967,7 +993,13 @@ const AdminDashboard = () => {
               {activeMenu === "Dashboard" && (
                 <>
                   <HeroPanel isSuperadmin={isSuperadmin} />
-                  <MetricSection metrics={metrics} />
+                  <MetricSection
+                    metrics={metrics}
+                    courses={courses}
+                    batches={batches}
+                    onOpenBatch={openBatchDetailsFromDashboard}
+                    onOpenCourse={openCourseBatches}
+                  />
                 </>
               )}
 
@@ -1020,6 +1052,8 @@ const AdminDashboard = () => {
                   batches={batches}
                   mentors={mentors}
                   courses={courses}
+                  initialFilterCourse={batchDataNavigation.courseId}
+                  initialSearchTerm={batchDataNavigation.searchTerm}
                   onManageMentors={(batch) => setSelectedBatchForMentors(batch)}
                   onViewRoster={(batch) => setSelectedBatchForRoster(batch)}
                   onOpenBatch={(batch) =>
@@ -1791,7 +1825,108 @@ const MetricGroup = ({ title, description, icon, metrics }) => (
   </Panel>
 );
 
-const MetricSection = ({ metrics }) => (
+const CoursesAndBatchesSection = ({ activeBatches, courses, batches, onOpenBatch, onOpenCourse }) => (
+  <Panel>
+    <div className="mb-6 flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
+      <div className="flex items-center gap-4">
+        <div className="flex h-12 w-12 items-center justify-center rounded-lg bg-slate-100 text-slate-700">
+          <FaLayerGroup />
+        </div>
+        <div>
+          <h3 className="text-xl font-bold">Courses and Batches</h3>
+          <p className="text-sm text-slate-500">Batches grouped by course, with student counts and mentor details.</p>
+        </div>
+      </div>
+      <div className="rounded-xl border border-blue-100 bg-blue-50 px-4 py-3 text-sm">
+        <span className="font-semibold text-blue-700">Active Batches</span>
+        <span className="ml-3 text-xl font-bold text-blue-900">{activeBatches ?? "—"}</span>
+      </div>
+    </div>
+
+    {courses.length ? (
+      <div className="space-y-6">
+        {courses.map((course) => {
+          const courseBatches = batches.filter((batch) =>
+            String(batch.course_id ?? batch.course?.id) === String(course.id)
+          );
+          return (
+            <section key={course.id} className="border-t border-slate-100 pt-5 first:border-0 first:pt-0">
+              <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
+                <div>
+                  <h4 className="text-lg font-bold text-slate-900">{course.title}</h4>
+                  <p className="text-xs text-slate-500">
+                    {course.category || "Course"} | {courseBatches.length} batches
+                  </p>
+                </div>
+                <button
+                  type="button"
+                  onClick={() => onOpenCourse(course.id)}
+                  className="rounded-lg border border-slate-200 bg-white px-3 py-1.5 text-xs font-bold text-slate-700 transition hover:border-orange-300 hover:bg-orange-50 hover:text-orange-700"
+                >
+                  View course batches
+                </button>
+              </div>
+              {courseBatches.length ? (
+                <div className="grid gap-3 md:grid-cols-2 xl:grid-cols-3">
+                  {courseBatches.map((batch) => (
+                    <button
+                      key={batch.id}
+                      type="button"
+                      onClick={() => onOpenBatch(batch)}
+                      className="rounded-xl border border-slate-200 bg-white p-4 text-left shadow-2xs transition hover:border-orange-300 hover:shadow-md focus:outline-hidden focus:ring-2 focus:ring-orange-200"
+                    >
+                      <div className="flex items-start justify-between gap-3">
+                        <div>
+                          <h5 className="font-bold text-slate-900">{batch.batch_name || "Unnamed batch"}</h5>
+                          <p className="mt-1 text-xs text-slate-500">{batch.batch_timing || "Timing not set"}</p>
+                        </div>
+                        <StatusBadge status={batch.status} />
+                      </div>
+                      <div className="mt-4 grid grid-cols-2 gap-3 border-t border-slate-100 pt-3 text-xs">
+                        <div>
+                          <p className="text-slate-400">Students</p>
+                          <p className="mt-0.5 font-bold text-slate-800">
+                            {Number(batch.student_count ?? batch.enrollment_count ?? batch.enrollments?.length ?? 0)}
+                          </p>
+                        </div>
+                        <div>
+                          <p className="text-slate-400">Mentor</p>
+                          <p
+                            className="mt-0.5 truncate font-bold text-slate-800"
+                            title={batch.mentor ? fullName(batch.mentor) || batch.mentor.email : undefined}
+                          >
+                            {batch.mentor ? fullName(batch.mentor) || batch.mentor.email : "Unassigned"}
+                          </p>
+                        </div>
+                        <div>
+                          <p className="text-slate-400">Start date</p>
+                          <p className="mt-0.5 font-semibold text-slate-700">
+                            {batch.start_date ? new Date(batch.start_date).toLocaleDateString() : "Not set"}
+                          </p>
+                        </div>
+                        <div>
+                          <p className="text-slate-400">Capacity</p>
+                          <p className="mt-0.5 font-semibold text-slate-700">{batch.max_capacity ?? 50} seats</p>
+                        </div>
+                      </div>
+                      <p className="mt-3 text-right text-xs font-bold text-orange-700">View batch details</p>
+                    </button>
+                  ))}
+                </div>
+              ) : (
+                <EmptyState text="No batches created for this course yet." />
+              )}
+            </section>
+          );
+        })}
+      </div>
+    ) : (
+      <EmptyState text="No courses found." />
+    )}
+  </Panel>
+);
+
+const MetricSection = ({ metrics, courses, batches, onOpenBatch, onOpenCourse }) => (
   <div className="space-y-6">
     <MetricGroup
       title="Admins"
@@ -1799,11 +1934,13 @@ const MetricSection = ({ metrics }) => (
       icon={<FaUserShield />}
       metrics={[
         { label: "Total Admins", value: metrics.admins, icon: <FaUserShield />, tone: "blue" },
+        { label: "Active Admins", value: metrics.activeAdmins, icon: <FaUserCheck />, tone: "green" },
+        { label: "Inactive Admins", value: metrics.inactiveAdmins, icon: <FaUserTimes />, tone: "rose" },
       ]}
     />
     <MetricGroup
       title="Colleges"
-      description="College partners by verification status."
+      description="Active colleges have at least one enrolled or in-progress cohort student; individual enrollments are excluded."
       icon={<FaBuilding />}
       metrics={[
         { label: "Total Colleges", value: metrics.total, icon: <FaBuilding />, tone: "blue" },
@@ -1832,13 +1969,12 @@ const MetricSection = ({ metrics }) => (
         { label: "Enrolled Students", value: metrics.enrolledStudents, icon: <FaGraduationCap />, tone: "green" },
       ]}
     />
-    <MetricGroup
-      title="Training Activity"
-      description="Current academy delivery activity."
-      icon={<FaLayerGroup />}
-      metrics={[
-        { label: "Active Batches", value: metrics.activeBatches, icon: <FaLayerGroup />, tone: "blue" },
-      ]}
+    <CoursesAndBatchesSection
+      activeBatches={metrics.activeBatches}
+      courses={courses}
+      batches={batches}
+      onOpenBatch={onOpenBatch}
+      onOpenCourse={onOpenCourse}
     />
   </div>
 );
@@ -1896,13 +2032,23 @@ const CourseDataPanel = ({ courses, onOpenCourse, isSuperadmin, onEditPricing, o
   </Panel>
 );
 
-const BatchDataPanel = ({ batches, mentors, courses, onManageMentors, onViewRoster, onOpenBatch, onRefresh }) => {
-  const [searchTerm, setSearchTerm] = useState("");
-  const [filterCourse, setFilterCourse] = useState("");
+const BatchDataPanel = ({
+  batches,
+  mentors,
+  courses,
+  initialFilterCourse = "",
+  initialSearchTerm = "",
+  onManageMentors,
+  onViewRoster,
+  onOpenBatch,
+  onRefresh,
+}) => {
+  const [searchTerm, setSearchTerm] = useState(initialSearchTerm);
+  const [filterCourse, setFilterCourse] = useState(initialFilterCourse);
 
   const filteredBatches = useMemo(() => {
     return batches.filter((b) => {
-      const matchesCourse = !filterCourse || b.course_id === filterCourse;
+      const matchesCourse = !filterCourse || String(b.course_id ?? b.course?.id) === filterCourse;
       const term = searchTerm.toLowerCase();
       const matchesSearch =
         !term ||
@@ -2075,7 +2221,7 @@ const BatchFormPanel = ({ form, errors, loading, courses, mentors, batches, onCh
         </SelectField>
         <SelectField label="Mentor" name="mentor_id" value={form.mentor_id} error={errors.mentor_id} onChange={onChange} required>
           <option value="">Select mentor</option>
-          {mentors.map((mentor) => (
+          {mentors.filter(isActiveMentor).map((mentor) => (
             <option key={mentor.id} value={mentor.id}>{fullName(mentor) || mentor.email}</option>
           ))}
         </SelectField>
@@ -2121,7 +2267,7 @@ const BatchTable = ({ batches, onManageMentors, onViewRoster, onOpenBatch }) =>
         <tbody className="divide-y divide-slate-100">
           {batches.map((batch) => {
             const activeSub = (batch.substitutes || []).find((s) => s.status === "ACTIVE") || batch.substitutes?.[0];
-            const studentCount = batch.enrollment_count ?? batch.enrollments?.length ?? 0;
+            const studentCount = batch.student_count ?? batch.enrollment_count ?? batch.enrollments?.length ?? 0;
 
             return (
               <tr key={batch.id} className="hover:bg-slate-50/70 transition">
@@ -2400,7 +2546,7 @@ const ManageMentorsModal = ({ batch, mentors, onClose, onSuccess }) => {
                 required
               >
                 <option value="">-- Choose Instructor --</option>
-                {mentors.map((m) => (
+                {mentors.filter(isActiveMentor).map((m) => (
                   <option key={m.id} value={m.id}>
                     {fullName(m) || m.email} ({m.email})
                   </option>
@@ -2449,7 +2595,7 @@ const ManageMentorsModal = ({ batch, mentors, onClose, onSuccess }) => {
               >
                 <option value="">-- Choose Substitute Mentor --</option>
                 {mentors
-                  .filter((m) => m.id !== batch.mentor_id)
+                  .filter((m) => isActiveMentor(m) && String(m.id) !== String(batch.mentor_id))
                   .map((m) => (
                     <option key={m.id} value={m.id}>
                       {fullName(m) || m.email} ({m.email})
@@ -4580,6 +4726,7 @@ const UserTable = ({ users, emptyText = "No admin users found.", onOpenUser }) =
             <th className="py-3 pr-4">NAME</th>
             <th className="py-3 pr-4">EMAIL</th>
             <th className="py-3 pr-4">ROLE</th>
+            <th className="py-3 pr-4">ACCOUNT STATUS</th>
             <th className="py-3 pr-4 text-right">ACTION</th>
           </tr>
         </thead>
@@ -4593,6 +4740,7 @@ const UserTable = ({ users, emptyText = "No admin users found.", onOpenUser }) =
               <td className="py-4 pr-4 font-semibold text-orange-600 hover:underline">{fullName(user) || "Unnamed User"}</td>
               <td className="py-4 pr-4 text-slate-600">{user.email}</td>
               <td className="py-4 pr-4"><StatusBadge status={user.role} /></td>
+              <td className="py-4 pr-4"><StatusBadge status={user.is_active === false ? "INACTIVE" : "ACTIVE"} /></td>
               <td className="py-4 pr-4 text-right">
                 <button
                   type="button"
