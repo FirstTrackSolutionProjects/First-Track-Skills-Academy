@@ -1,6 +1,4 @@
-import React from "react";
 import {
-  FaWhatsapp,
   FaEnvelope,
   FaGlobe,
   FaArrowRight,
@@ -69,20 +67,6 @@ const ContactCTA = () => {
 
             <div className="bg-[#FFF8F0] rounded-2xl p-5 hover:shadow-lg transition duration-300">
 
-              <FaWhatsapp className="text-3xl text-green-500 mb-4" />
-
-              <h4 className="font-bold text-lg">
-                WhatsApp
-              </h4>
-
-              <p className="text-gray-600 mt-2">
-                +91 9040170727
-              </p>
-
-            </div>
-
-            <div className="bg-[#FFF8F0] rounded-2xl p-5 hover:shadow-lg transition duration-300">
-
               <FaEnvelope className="text-3xl text-orange-500 mb-4" />
 
               <h4 className="font-bold text-lg">
@@ -90,12 +74,12 @@ const ContactCTA = () => {
               </h4>
 
               <p className="text-gray-600 mt-2 break-all">
-                info@firsttrackskillsacademy.com
+                contact@firsttrackskillsacademy.in
               </p>
 
             </div>
 
-            <div className="sm:col-span-2 bg-[#FFF8F0] rounded-2xl p-5 hover:shadow-lg transition duration-300">
+            <div className="bg-[#FFF8F0] rounded-2xl p-5 hover:shadow-lg transition duration-300">
 
               <FaGlobe className="text-3xl text-blue-500 mb-4" />
 

@@ -17,6 +17,7 @@ import {
 } from "react-icons/fa";
 import { toast } from "react-toastify";
 import { getAllPayments } from "../../service/paymentService";
+import TaxInvoiceModal from "./TaxInvoiceModal";
 
 const statusBadgeStyles = {
   SUCCESS: "bg-emerald-50 text-emerald-700 border-emerald-200",
@@ -30,6 +31,7 @@ const PaymentTransactionsPanel = () => {
   const [totalRevenue, setTotalRevenue] = useState(0);
   const [totalCount, setTotalCount] = useState(0);
   const [selectedTx, setSelectedTx] = useState(null);
+  const [selectedInvoice, setSelectedInvoice] = useState(null);
 
   // Filters
   const [search, setSearch] = useState("");
@@ -285,7 +287,11 @@ const PaymentTransactionsPanel = () => {
                       <td className="py-3.5 px-4 text-right">
                         <button
                           type="button"
-                          onClick={() => setSelectedTx(tx)}
+                          onClick={() =>
+                            tx.status === "SUCCESS"
+                              ? setSelectedInvoice(tx)
+                              : setSelectedTx(tx)
+                          }
                           className="inline-flex items-center gap-1 rounded-lg border border-orange-200 bg-orange-50 px-2.5 py-1 text-[11px] font-bold text-orange-700 shadow-2xs hover:bg-orange-100 transition cursor-pointer"
                         >
                           <FaEye className="text-xs" />
@@ -398,6 +404,12 @@ const PaymentTransactionsPanel = () => {
             </div>
           </div>
         </div>
+      )}
+      {selectedInvoice && (
+        <TaxInvoiceModal
+          receipt={selectedInvoice}
+          onClose={() => setSelectedInvoice(null)}
+        />
       )}
     </div>
   );

@@ -21,7 +21,7 @@ import getEnrollUploadUrls from "@/services/courses/get_enroll_upload_urls.cours
 import putObjectService from "@/services/putObjectService";
 import sendEnrollment from "@/services/courses/send_enrollment.courses.service";
 import useStore, { storeActions } from "../store/useStore";
-import { createStudent } from "../service/userService";
+import { createStudent, updateStudentResume } from "../service/userService";
 import { login } from "../service/authService";
 import { createPaymentOrder, verifyPayment } from "../service/paymentService";
 import { loadRazorpayScript } from "../utils/loadRazorpay";
@@ -190,12 +190,27 @@ const Enroll = () => {
       profileRef.current?.focus();
       return;
     }
+    if (!files.resume) {
+      toast.error("Upload your resume to continue with enrollment");
+      resumeRef.current?.focus();
+      return;
+    }
 
     try {
       setLoading(true);
 
       let profile_image = "";
       let resume = "";
+      const uploadUrlObject = await getEnrollUploadUrls([{
+        inputName: "resume",
+        filename: files.resume.name,
+        filetype: files.resume.type || "application/octet-stream",
+      }]);
+      if (!uploadUrlObject.resume?.uploadUrl || !uploadUrlObject.resume?.fileKey) {
+        throw new Error("AWS did not return a usable resume upload URL");
+      }
+      await putObjectService(uploadUrlObject.resume.uploadUrl, files.resume, files.resume.type || "application/octet-stream");
+      resume = uploadUrlObject.resume.fileKey;
 
       // 1. If not logged in, register student and auto-login
       if (!isLoggedIn) {
@@ -206,15 +221,6 @@ const Enroll = () => {
         }
 
         profile_image = await uploadProfileImage(files.profileImage);
-        if (files.resume) {
-          const uploadUrlObject = await getEnrollUploadUrls([{
-            inputName: "resume",
-            filename: files.resume.name,
-            filetype: files.resume.type,
-          }]);
-          await putObjectService(uploadUrlObject.resume.uploadUrl, files.resume, files.resume.type);
-          resume = uploadUrlObject.resume.fileKey;
-        }
 
         // Create student account
         await createStudent({
@@ -248,6 +254,8 @@ const Enroll = () => {
           token: authData.tokens.access_token,
           refreshToken: authData.tokens.refresh_token,
         });
+      } else {
+        await updateStudentResume(resume);
       }
 
       const fullName = isLoggedIn
@@ -734,7 +742,7 @@ const Enroll = () => {
                   </div>
 
                   <h2 className="text-2xl font-bold mt-10 mb-6">
-                    Profile Image Required / Resume Optional
+                    Profile Image & Required Resume
                   </h2>
 
                   <div className="grid md:grid-cols-2 gap-6">
@@ -761,13 +769,14 @@ const Enroll = () => {
 
                     <div>
                       <label className="block font-semibold mb-2 text-sm text-gray-700">
-                        Upload Resume
+                        Upload Resume *
                       </label>
                       <input
                         ref={resumeRef}
                         type="file"
                         name="resume"
                         accept=".pdf,.doc,.docx"
+                        required
                         onChange={handleChange}
                         className="w-full border rounded-xl px-4 py-3 file:bg-orange-500 file:text-white file:border-0 file:px-4 file:py-2 file:rounded-lg file:cursor-pointer text-sm"
                       />
@@ -779,6 +788,31 @@ const Enroll = () => {
                     </div>
                   </div>
                 </>
+              )}
+
+              {isLoggedIn && (
+                <div className="mt-8 rounded-xl border border-slate-200 bg-slate-50 p-5">
+                  <h2 className="text-xl font-bold mb-4">Required Resume</h2>
+                  <label className="block font-semibold mb-2 text-sm text-gray-700" htmlFor="enrollment-resume">
+                    Upload Resume *
+                  </label>
+                  <input
+                    id="enrollment-resume"
+                    ref={resumeRef}
+                    type="file"
+                    name="resume"
+                    accept=".pdf,.doc,.docx"
+                    required
+                    onChange={handleChange}
+                    className="w-full border rounded-xl px-4 py-3 file:bg-orange-500 file:text-white file:border-0 file:px-4 file:py-2 file:rounded-lg file:cursor-pointer text-sm"
+                  />
+                  {files.resume && (
+                    <p className="text-xs text-green-600 mt-2 font-medium">
+                      Selected: {files.resume.name}
+                    </p>
+                  )}
+                  <p className="text-xs text-gray-500 mt-1">PDF, DOC, or DOCX.</p>
+                </div>
               )}
 
               <h2 className={`text-2xl font-bold mb-6 ${isLoggedIn ? "mt-2" : "mt-10"}`}>

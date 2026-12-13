@@ -1,9 +1,4 @@
-import { formatCourseDuration } from "./courseDuration";
-
-/**
- * First Track Skills Academy / First Track Solution Technologies Pvt. Ltd.
- * Tax Invoice Generator & Downloader matching official layout specifications.
- */
+import { formatCourseDuration } from "./courseDuration.js";
 
 const COMPANY_INFO = {
   name: "First Track Skills Academy",
@@ -11,12 +6,11 @@ const COMPANY_INFO = {
   address: "Saheed Nagar, Bhubaneswar, Odisha, India - 751007",
   contactNo: "+91 9040170727",
   email: "contact@firsttrackskillsacademy.in",
-  supportEmail: "support@firsttracksolution.tech",
-  website: "https://skillsacademy.firsttracksolution.tech",
-  // Odisha State Code is 21 under Indian GST system
+  supportEmail: "support@firsttracksolution.in",
+  website: "https://skillsacademy.firsttracksolution.in",
   gstin: "21AAFCF2404H1ZA",
   pan: "AAFCF2404H",
-  sacCode: "999293", // Commercial Training & Coaching Services / Skill Education
+  sacCode: "999293",
 };
 
 const GST_STATE_CODES = {
@@ -217,10 +211,36 @@ export function numberToWordsINR(num) {
 /**
  * Calculates base value and the applicable GST split from a tax-inclusive amount.
  */
-export function calculateTaxBreakdown(grossAmount, isSameState = true) {
-  const total = Number(grossAmount) || 0;
-  const bv = Math.round((total / 1.18) * 100) / 100;
-  const tax = Math.round((total - bv) * 100) / 100;
+export function calculateTaxBreakdown(
+  grossAmount,
+  isSameState = true,
+  taxableAmount,
+  gstAmount
+) {
+  const total = Number(grossAmount);
+  if (!Number.isFinite(total) || total < 0) {
+    throw new Error("Invoice amount must be a non-negative number");
+  }
+  const recordedTaxableAmount = Number(taxableAmount);
+  const recordedGstAmount = Number(gstAmount);
+  const hasRecordedTaxableAmount =
+    taxableAmount !== null &&
+    taxableAmount !== undefined &&
+    taxableAmount !== "" &&
+    Number.isFinite(recordedTaxableAmount) &&
+    recordedTaxableAmount >= 0;
+  const hasRecordedGstAmount =
+    gstAmount !== null &&
+    gstAmount !== undefined &&
+    gstAmount !== "" &&
+    Number.isFinite(recordedGstAmount) &&
+    recordedGstAmount >= 0;
+  const bv = hasRecordedTaxableAmount
+    ? Math.round(recordedTaxableAmount * 100) / 100
+    : Math.round((total / 1.18) * 100) / 100;
+  const tax = hasRecordedGstAmount
+    ? Math.round(recordedGstAmount * 100) / 100
+    : Math.round((total - bv) * 100) / 100;
 
   if (isSameState) {
     const cgst = Math.round((tax / 2) * 100) / 100;
@@ -249,7 +269,9 @@ export function calculateTaxBreakdown(grossAmount, isSameState = true) {
  * Formats a date into DD-MM-YYYY or ISO format
  */
 export function formatInvoiceDate(dateInput) {
-  const d = dateInput ? new Date(dateInput) : new Date();
+  if (!dateInput) return "N/A";
+  const d = new Date(dateInput);
+  if (Number.isNaN(d.getTime())) return "N/A";
   const day = String(d.getDate()).padStart(2, "0");
   const month = String(d.getMonth() + 1).padStart(2, "0");
   const year = d.getFullYear();
@@ -260,8 +282,10 @@ export function formatInvoiceDate(dateInput) {
  * Generates official formatted Invoice Number
  */
 export function getInvoiceNumber(receipt) {
-  const idStr = String(receipt?.id || "1").padStart(5, "0");
-  const d = receipt?.created_at ? new Date(receipt.created_at) : new Date();
+  if (!receipt?.id || !receipt?.created_at) return "N/A";
+  const idStr = String(receipt.id).padStart(5, "0");
+  const d = new Date(receipt.created_at);
+  if (Number.isNaN(d.getTime())) return "N/A";
   const yr = String(d.getFullYear()).slice(-2);
   const mo = String(d.getMonth() + 1).padStart(2, "0");
   return `FTSTINV${yr}${mo}${idStr}`;
@@ -271,7 +295,10 @@ export function getInvoiceNumber(receipt) {
  * Builds the complete, self-contained HTML document for the invoice matching the uploaded layout.
  */
 export function generateInvoiceHTMLString(receipt = {}, currentUser = {}, options = {}) {
-  const amount = Number(receipt?.amount || 25000);
+  const amount = Number(receipt?.amount);
+  if (!Number.isFinite(amount) || amount <= 0) {
+    throw new Error("Invoice requires a valid transaction amount");
+  }
   const customerState = canonicalizeState(
     options.customerState || getInvoiceCustomerState(receipt, currentUser)
   );
@@ -279,7 +306,12 @@ export function generateInvoiceHTMLString(receipt = {}, currentUser = {}, option
     typeof options.isOdisha === "boolean"
       ? options.isOdisha
       : isSameStateAsSupplier(customerState);
-  const tax = calculateTaxBreakdown(amount, isSameState);
+  const tax = calculateTaxBreakdown(
+    amount,
+    isSameState,
+    receipt?.taxable_amount,
+    receipt?.gst_amount
+  );
   const invoiceNo = options.invoiceNo || getInvoiceNumber(receipt);
   const invoiceDate = formatInvoiceDate(receipt?.created_at);
 
@@ -288,22 +320,28 @@ export function generateInvoiceHTMLString(receipt = {}, currentUser = {}, option
       ? `${receipt.student.first_name || ""} ${receipt.student.last_name || ""}`
       : `${currentUser?.first_name || ""} ${currentUser?.last_name || ""}`) ||
     currentUser?.name ||
-    "STUDENT"
+    "Not provided"
   ).trim().toUpperCase();
 
   const studentEmail =
     receipt?.student?.email || currentUser?.email || "Not provided";
+  const studentProfile =
+    receipt?.student?.student_profile ||
+    receipt?.student_profile ||
+    currentUser?.student_profile ||
+    {};
   const studentPhone =
     receipt?.student?.phone_number ||
     receipt?.student?.phone ||
+    studentProfile.phone_number ||
     currentUser?.phone_number ||
     currentUser?.student_profile?.phone_number ||
     "Not provided";
 
   const studentAddress =
     receipt?.student?.address ||
-    (currentUser?.student_profile?.district
-      ? `${currentUser.student_profile.district}, ${currentUser.student_profile.state || "Odisha"}, India - ${currentUser.student_profile.pin || "751007"}`
+    (studentProfile.district
+      ? `${studentProfile.district}, ${studentProfile.state || "Odisha"}, India - ${studentProfile.pin || "751007"}`
       : `${customerState}, India`);
   const taxRows = `
             <tr>
@@ -320,17 +358,17 @@ export function generateInvoiceHTMLString(receipt = {}, currentUser = {}, option
             </tr>`;
 
   const courseTitle =
-    receipt?.course?.title || "Full Stack Web Development (MERN)";
-  const courseCategory = receipt?.course?.category || "Professional Certification";
+    receipt?.course?.title || "Course";
+  const courseCategory = receipt?.course?.category || "N/A";
   const durationLabel = formatCourseDuration(receipt?.course?.duration_weeks);
   const orderRef =
     receipt?.razorpay_payment_id ||
     receipt?.razorpay_order_id ||
-    "pay_live_948aBc123xyz";
+    "N/A";
 
-  const dateRaw = receipt?.created_at
+  const dateRaw = receipt?.created_at && !Number.isNaN(new Date(receipt.created_at).getTime())
     ? new Date(receipt.created_at).toISOString().replace("T", " ")
-    : new Date().toISOString().replace("T", " ");
+    : "N/A";
 
   const amountInWords = numberToWordsINR(amount);
 
@@ -459,7 +497,7 @@ export function generateInvoiceHTMLString(receipt = {}, currentUser = {}, option
       font-size: 11.5px;
     }
     .data-table thead tr {
-      background-color: #f4e7dc; /* Soft peach matching sample */
+      background-color: #f4e7dc;
       color: #33271e;
     }
     .data-table th {

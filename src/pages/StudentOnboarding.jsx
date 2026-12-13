@@ -46,6 +46,8 @@ const StudentOnboarding = () => {
     const { name, value, type, checked, files: inputFiles } = event.target;
     if (type === "file") {
       setFiles((prev) => ({ ...prev, [name]: inputFiles[0] || null }));
+      const errorField = name === "profileImage" ? "profile_image" : name;
+      setFieldErrors((prev) => ({ ...prev, [errorField]: "" }));
     } else if (type === "checkbox") {
       setForm((prev) => ({ ...prev, [name]: checked }));
     } else {
@@ -74,6 +76,12 @@ const StudentOnboarding = () => {
       toast.error("Upload a profile image to continue");
       return;
     }
+    if (!files.resume) {
+      setFieldErrors((previous) => ({ ...previous, resume: "A resume is required" }));
+      toast.error("Upload your resume to continue");
+      resumeRef.current?.focus();
+      return;
+    }
 
     try {
       setLoading(true);
@@ -81,15 +89,16 @@ const StudentOnboarding = () => {
       const profile_image = await uploadProfileImage(files.profileImage);
       let resume = "";
 
-      if (files.resume) {
-        const uploadUrlObject = await getEnrollUploadUrls([{
-          inputName: "resume",
-          filename: files.resume.name,
-          filetype: files.resume.type,
-        }]);
-        await putObjectService(uploadUrlObject.resume.uploadUrl, files.resume, files.resume.type);
-        resume = uploadUrlObject.resume.fileKey;
+      const uploadUrlObject = await getEnrollUploadUrls([{
+        inputName: "resume",
+        filename: files.resume.name,
+        filetype: files.resume.type || "application/octet-stream",
+      }]);
+      if (!uploadUrlObject.resume?.uploadUrl || !uploadUrlObject.resume?.fileKey) {
+        throw new Error("AWS did not return a usable resume upload URL");
       }
+      await putObjectService(uploadUrlObject.resume.uploadUrl, files.resume, files.resume.type || "application/octet-stream");
+      resume = uploadUrlObject.resume.fileKey;
 
       await createStudent({
         ...parsed.data,
@@ -270,12 +279,12 @@ const StudentOnboarding = () => {
           </div>
         </div>
 
-        {/* Upload Documents (Optional) */}
+        {/* Upload Documents */}
         <div>
           <h3 className="text-xl font-bold text-slate-900 mb-1">
-            Upload Documents <span className="text-sm font-normal text-slate-500">(Optional)</span>
+            Required Student Documents
           </h3>
-          <p className="text-xs text-slate-400 mb-4">You can upload these now or add them later in your profile.</p>
+          <p className="text-xs text-slate-400 mb-4">Upload a profile image and resume to create your student account.</p>
           <div className="grid md:grid-cols-2 gap-5">
             <div>
               <label className="block text-sm font-semibold text-slate-700 mb-2">
@@ -296,16 +305,20 @@ const StudentOnboarding = () => {
             </div>
 
             <div>
-              <label className="block text-sm font-semibold text-slate-700 mb-2">Upload Resume</label>
+              <label className="block text-sm font-semibold text-slate-700 mb-2">
+                Upload Resume <span className="text-red-500">*</span>
+              </label>
               <input
                 ref={resumeRef}
                 type="file"
                 name="resume"
                 accept=".pdf,.doc,.docx"
+                required
                 onChange={handleChange}
                 className="w-full border border-slate-200 rounded-xl px-4 py-2.5 bg-white text-xs file:mr-3 file:bg-orange-500 file:text-white file:border-0 file:px-3.5 file:py-1.5 file:rounded-lg file:cursor-pointer"
               />
               {files.resume && <p className="text-xs text-emerald-600 mt-1">Selected: {files.resume.name}</p>}
+              {fieldErrors.resume && <p className="mt-1 text-xs font-medium text-red-500">{fieldErrors.resume}</p>}
             </div>
           </div>
         </div>

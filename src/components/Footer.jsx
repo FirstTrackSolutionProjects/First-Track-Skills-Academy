@@ -6,7 +6,6 @@ import {
   FaLinkedinIn,
   FaYoutube,
   FaMapMarkerAlt,
-  FaPhoneAlt,
   FaEnvelope,
   FaArrowRight,
 } from "react-icons/fa";
@@ -172,18 +171,6 @@ const Footer = () => {
                   Saheed Nagar, Bhubaneswar,
                   <br />
                    Odisha, India
-                </p>
-
-              </div>
-
-              <div className="flex gap-4">
-
-                <div className="w-11 h-11 rounded-full bg-orange-500/20 flex items-center justify-center flex-shrink-0">
-                  <FaPhoneAlt className="text-orange-400" />
-                </div>
-
-                <p className="text-gray-300">
-                  +91 9040170727
                 </p>
 
               </div>

@@ -21,12 +21,12 @@ const uploadProfileImage = async (file, inputName = "profileImage") => {
     filetype: file.type,
   }]);
   const upload = uploads[inputName];
-  if (!upload?.uploadUrl || !upload.publicUrl) {
+  if (!upload?.uploadUrl || !upload.fileKey) {
     throw new Error("AWS did not return a usable profile image upload URL");
   }
 
   await putObjectService(upload.uploadUrl, file, file.type);
-  return upload.publicUrl;
+  return upload.fileKey;
 };
 
 export default uploadProfileImage;

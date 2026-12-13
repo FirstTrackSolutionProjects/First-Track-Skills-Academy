@@ -2,9 +2,7 @@ import React from "react";
 import { Link } from "react-router-dom";
 import {
   FaMapMarkerAlt,
-  FaPhoneAlt,
   FaEnvelope,
-  FaWhatsapp,
   FaClock,
   FaPaperPlane,
   FaSpinner,
@@ -72,7 +70,7 @@ const Contact = () => {
 
         {/* Contact Cards */}
 
-        <div className="grid md:grid-cols-2 lg:grid-cols-4 gap-6 mb-16">
+        <div className="grid md:grid-cols-2 lg:grid-cols-3 gap-6 mb-16">
 
           <div className="bg-white rounded-3xl shadow-lg p-8 text-center">
             <FaMapMarkerAlt className="text-4xl text-orange-500 mx-auto mb-4" />
@@ -85,19 +83,11 @@ const Contact = () => {
           </div>
 
           <div className="bg-white rounded-3xl shadow-lg p-8 text-center">
-            <FaPhoneAlt className="text-4xl text-orange-500 mx-auto mb-4" />
-            <h3 className="font-bold text-xl mb-2">Phone</h3>
-            <p className="text-gray-600">
-              +91 9040170727
-            </p>
-          </div>
-
-          <div className="bg-white rounded-3xl shadow-lg p-8 text-center">
             <FaEnvelope className="text-4xl text-orange-500 mx-auto mb-4" />
             <h3 className="font-bold text-xl mb-2">Email</h3>
-            <p className="text-gray-600 break-all">
+            <a href="mailto:contact@firsttrackskillsacademy.in" className="text-gray-600 break-all hover:text-orange-600">
               contact@firsttrackskillsacademy.in
-            </p>
+            </a>
           </div>
 
           <div className="bg-white rounded-3xl shadow-lg p-8 text-center">
@@ -211,15 +201,6 @@ const Contact = () => {
 
               </ul>
 
-              <a
-                href="https://wa.me/919040170727"
-                target="_blank"
-                rel="noreferrer"
-                className="mt-10 inline-flex items-center gap-3 bg-white text-orange-600 px-6 py-4 rounded-xl font-bold hover:scale-105 transition"
-              >
-                <FaWhatsapp />
-                Chat on WhatsApp
-              </a>
 
             </div>
             <div className="mt-5">

@@ -1014,8 +1014,22 @@ const ProfilePanel = ({ user, courses = [], batches = [], isStudent, onNavigate 
           <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3 mb-8">
             <InfoBox label="Highest Qualification" value={profile?.qualification || "Bachelor's / Pursuing Degree"} />
             <InfoBox label="College / University" value={profile?.college || "First Track Skills Academy"} />
-            <InfoBox label="Profile Image" value={profile?.profile_image ? "Uploaded" : "Not available"} />
-            <InfoBox label="Resume" value={profile?.resume ? "Uploaded Document" : "Optional / Not Attached"} />
+            <InfoBox
+              label="Profile Image"
+              value={profile?.profile_image ? (
+                <a href={profile.profile_image} target="_blank" rel="noreferrer" className="text-orange-600 hover:underline">
+                  View image
+                </a>
+              ) : "Not available"}
+            />
+            <InfoBox
+              label="Resume"
+              value={profile?.resume ? (
+                <a href={profile.resume} target="_blank" rel="noreferrer" className="text-orange-600 hover:underline">
+                  Open resume
+                </a>
+              ) : "Not attached"}
+            />
           </div>
 
           <h4 className="text-base font-bold text-slate-800 mb-4">Academic & Enrollment Overview</h4>

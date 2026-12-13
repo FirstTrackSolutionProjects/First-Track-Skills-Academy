@@ -218,8 +218,12 @@ const getStudentRows = (student) => {
     { label: "Enrollment Status", value: student.enrollment_status || "ENROLLED" },
     { label: "Enrollment ID", value: student.enrollment_id ? `#ENR-${student.enrollment_id}` : `#ENR-${student.id || "001"}` },
     { label: "Joined Date", value: student.joined_at ? new Date(student.joined_at).toLocaleString() : (student.created_at ? new Date(student.created_at).toLocaleString() : "N/A") },
-    ...(student.profile_image || profile.profile_image ? [{ label: "Profile Image File", value: student.profile_image || profile.profile_image }] : []),
-    ...(student.resume || profile.resume ? [{ label: "Resume File", value: student.resume || profile.resume }] : []),
+    ...(student.profile_image || profile.profile_image
+      ? [{ label: "Profile Image", value: "Open profile image", href: student.profile_image || profile.profile_image }]
+      : []),
+    ...(student.resume || profile.resume
+      ? [{ label: "Resume", value: "Open resume", href: student.resume || profile.resume }]
+      : []),
   ];
 };
 
@@ -508,9 +512,9 @@ const AdminDashboard = () => {
     rejected: dashboardStats?.colleges?.rejected ?? null,
     admins: dashboardStats?.admins?.total ?? null,
     mentors: dashboardStats?.mentors?.total ?? null,
-    pendingMentors: dashboardStats?.mentors?.pending ?? null,
-    approvedMentors: dashboardStats?.mentors?.approved ?? null,
-    rejectedMentors: dashboardStats?.mentors?.rejected ?? null,
+    activeColleges: dashboardStats?.colleges?.active ?? null,
+    activeMentors: dashboardStats?.mentors?.active ?? null,
+    inactiveMentors: dashboardStats?.mentors?.inactive ?? null,
     students: dashboardStats?.students?.total ?? null,
     enrolledStudents: dashboardStats?.students?.enrolled ?? null,
     activeBatches: dashboardStats?.batches?.active ?? null,
@@ -1402,7 +1406,18 @@ const DetailModal = ({ title, rows, target, onClose, onRefresh, currentUser, onE
               }`}
             >
               <p className="text-[11px] font-bold uppercase tracking-wider text-slate-400">{row.label}</p>
-              <p className="mt-1 break-words text-sm font-semibold text-slate-800">{row.value}</p>
+              {row.href ? (
+                <a
+                  href={row.href}
+                  target="_blank"
+                  rel="noreferrer"
+                  className="mt-1 inline-block break-all text-sm font-semibold text-orange-700 underline"
+                >
+                  {row.value}
+                </a>
+              ) : (
+                <p className="mt-1 break-words text-sm font-semibold text-slate-800">{row.value}</p>
+              )}
             </div>
           ))}
         </div>
@@ -1792,6 +1807,7 @@ const MetricSection = ({ metrics }) => (
       icon={<FaBuilding />}
       metrics={[
         { label: "Total Colleges", value: metrics.total, icon: <FaBuilding />, tone: "blue" },
+        { label: "Active Colleges", value: metrics.activeColleges, icon: <FaCheckCircle />, tone: "green" },
         { label: "Pending Colleges", value: metrics.pending, icon: <FaClipboardList />, tone: "amber" },
         { label: "Approved Colleges", value: metrics.approved, icon: <FaCheck />, tone: "green" },
         { label: "Rejected Colleges", value: metrics.rejected, icon: <FaUserTimes />, tone: "rose" },
@@ -1799,13 +1815,12 @@ const MetricSection = ({ metrics }) => (
     />
     <MetricGroup
       title="Mentors"
-      description="Mentor accounts and onboarding review status."
+      description="Mentor account activity across the academy."
       icon={<FaUsers />}
       metrics={[
         { label: "Total Mentors", value: metrics.mentors, icon: <FaUsers />, tone: "blue" },
-        { label: "Pending Review", value: metrics.pendingMentors, icon: <FaUserCheck />, tone: "amber" },
-        { label: "Approved Mentors", value: metrics.approvedMentors, icon: <FaCheck />, tone: "green" },
-        { label: "Rejected Mentors", value: metrics.rejectedMentors, icon: <FaUserTimes />, tone: "rose" },
+        { label: "Active Mentors", value: metrics.activeMentors, icon: <FaUserCheck />, tone: "green" },
+        { label: "Inactive Mentors", value: metrics.inactiveMentors, icon: <FaUserTimes />, tone: "rose" },
       ]}
     />
     <MetricGroup

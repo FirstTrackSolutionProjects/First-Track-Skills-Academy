@@ -24,51 +24,79 @@ const TaxInvoiceModal = ({ receipt, currentUser, onClose, isOdisha: sameStateOve
   const [downloadingPdf, setDownloadingPdf] = useState(false);
   if (!receipt) return null;
 
-  const amount = Number(receipt.amount || 25000);
+  const amount = Number(receipt.amount);
+  if (!Number.isFinite(amount) || amount <= 0) {
+    return createPortal(
+      <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/70 p-4">
+        <div className="w-full max-w-md rounded-2xl bg-white p-6 shadow-2xl">
+          <h2 className="text-lg font-bold text-slate-900">Invoice unavailable</h2>
+          <p className="mt-2 text-sm text-slate-600">This transaction does not contain a valid paid amount.</p>
+          <button type="button" onClick={onClose} className="mt-5 rounded-xl bg-slate-100 px-4 py-2 text-sm font-semibold text-slate-700">
+            Close
+          </button>
+        </div>
+      </div>,
+      document.body
+    );
+  }
+
   const customerState = getInvoiceCustomerState(receipt, currentUser);
   const isSameState =
     typeof sameStateOverride === "boolean"
       ? sameStateOverride
       : isSameStateAsSupplier(customerState);
-  const tax = calculateTaxBreakdown(amount, isSameState);
+  const tax = calculateTaxBreakdown(
+    amount,
+    isSameState,
+    receipt.taxable_amount,
+    receipt.gst_amount
+  );
   const invoiceNo = getInvoiceNumber(receipt);
   const invoiceDate = formatInvoiceDate(receipt.created_at);
 
-  const studentName = (
-    (receipt.student
-      ? `${receipt.student.first_name || ""} ${receipt.student.last_name || ""}`
-      : `${currentUser?.first_name || ""} ${currentUser?.last_name || ""}`) ||
-    currentUser?.name ||
-    "ANIKET KUMAR"
-  ).trim().toUpperCase();
+  const studentProfile =
+    receipt.student?.student_profile ||
+    receipt.student_profile ||
+    currentUser?.student_profile ||
+    {};
+  const studentName =
+    [
+      receipt.student?.first_name || currentUser?.first_name,
+      receipt.student?.last_name || currentUser?.last_name,
+    ]
+      .filter(Boolean)
+      .join(" ")
+      .trim()
+      .toUpperCase() || "Not provided";
 
   const studentEmail =
-    receipt.student?.email ||     currentUser?.email || "Not provided";
+    receipt.student?.email || currentUser?.email || "Not provided";
   const studentPhone =
     receipt.student?.phone_number ||
     receipt.student?.phone ||
+    studentProfile.phone_number ||
     currentUser?.phone_number ||
     currentUser?.student_profile?.phone_number ||
     "Not provided";
 
   const studentAddress =
     receipt.student?.address ||
-    (currentUser?.student_profile?.district
-      ? `${currentUser.student_profile.district}, ${currentUser.student_profile.state || "Odisha"}, India - ${currentUser.student_profile.pin || "751007"}`
+    (studentProfile.district
+      ? `${studentProfile.district}, ${studentProfile.state || "Odisha"}, India - ${studentProfile.pin || "751007"}`
       : `${customerState}, India`);
 
   const courseTitle =
-    receipt.course?.title || "Full Stack Web Development (MERN)";
-  const courseCategory = receipt.course?.category || "Professional Certification";
+    receipt.course?.title || "Course";
+  const courseCategory = receipt.course?.category || "N/A";
   const durationLabel = formatCourseDuration(receipt.course?.duration_weeks);
   const orderRef =
     receipt.razorpay_payment_id ||
     receipt.razorpay_order_id ||
-    "pay_live_948aBc123xyz";
+    "N/A";
 
-  const dateRaw = receipt.created_at
+  const dateRaw = receipt.created_at && !Number.isNaN(new Date(receipt.created_at).getTime())
     ? new Date(receipt.created_at).toISOString().replace("T", " ")
-    : new Date().toISOString().replace("T", " ");
+    : "N/A";
 
   const amountInWords = numberToWordsINR(amount);
 
@@ -414,8 +442,8 @@ const TaxInvoiceModal = ({ receipt, currentUser, onClose, isOdisha: sameStateOve
         <div className="no-print flex items-center justify-between border-t border-slate-200 bg-slate-50 px-6 py-3">
           <div className="text-xs text-slate-500">
             Need an official stamped copy? Reach out to{" "}
-            <a href="mailto:support@firsttracksolution.tech" className="text-orange-600 font-medium underline">
-              support@firsttracksolution.tech
+            <a href="mailto:support@firsttracksolution.in" className="text-orange-600 font-medium underline">
+              support@firsttracksolution.in
             </a>
           </div>
 

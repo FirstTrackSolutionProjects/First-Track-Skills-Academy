@@ -17,6 +17,8 @@ import { loginSchema } from "../validator/loginSchema";
 import { userRegistrationSchema } from "../validator/userSchema";
 import { mapZodIssuesToFieldErrors } from "../validator/validation";
 import uploadProfileImage from "../services/profileImageUpload";
+import getEnrollUploadUrls from "../services/courses/get_enroll_upload_urls.courses.service";
+import putObjectService from "../services/putObjectService";
 
 const INITIAL_FORM = {
   first_name: "",
@@ -34,6 +36,7 @@ const PartnerJoin = () => {
   const { auth } = useStore();
   const [form, setForm] = useState(INITIAL_FORM);
   const [profileImage, setProfileImage] = useState(null);
+  const [resumeFile, setResumeFile] = useState(null);
   const [loginForm, setLoginForm] = useState({ email: "", password: "" });
   const [fieldErrors, setFieldErrors] = useState({});
   const [loginFieldErrors, setLoginFieldErrors] = useState({});
@@ -99,6 +102,11 @@ const PartnerJoin = () => {
       toast.error("Upload a student profile image to continue");
       return;
     }
+    if (!resumeFile) {
+      setFieldErrors((previous) => ({ ...previous, resume: "A resume is required" }));
+      toast.error("Upload your resume to continue");
+      return;
+    }
 
     const accountPayload = {
       first_name: form.first_name,
@@ -132,7 +140,16 @@ const PartnerJoin = () => {
     try {
       setLoading(true);
       const profile_image = await uploadProfileImage(profileImage);
-      await createStudent({ ...parsed.data, profile_image });
+      const uploadUrlObject = await getEnrollUploadUrls([{
+        inputName: "resume",
+        filename: resumeFile.name,
+        filetype: resumeFile.type || "application/octet-stream",
+      }]);
+      if (!uploadUrlObject.resume?.uploadUrl || !uploadUrlObject.resume?.fileKey) {
+        throw new Error("AWS did not return a usable resume upload URL");
+      }
+      await putObjectService(uploadUrlObject.resume.uploadUrl, resumeFile, resumeFile.type || "application/octet-stream");
+      await createStudent({ ...parsed.data, profile_image, resume: uploadUrlObject.resume.fileKey });
 
       const authData = await login(loginPayload.data);
 
@@ -291,6 +308,23 @@ const PartnerJoin = () => {
           {profileImage && <p className="mt-1 text-xs text-emerald-600">Selected: {profileImage.name}</p>}
           <p className="mt-1 text-xs text-gray-500">JPEG, PNG, or WebP; up to 5 MB.</p>
           {fieldErrors.profile_image && <p className="mt-1.5 text-sm font-medium text-red-500">{fieldErrors.profile_image}</p>}
+        </label>
+
+        <label className="mt-6 block">
+          <span className="mb-2 block font-semibold">Resume <span className="text-red-500">*</span></span>
+          <input
+            type="file"
+            accept=".pdf,.doc,.docx"
+            required
+            onChange={(event) => {
+              setResumeFile(event.target.files?.[0] || null);
+              setFieldErrors((previous) => ({ ...previous, resume: "" }));
+            }}
+            className="w-full rounded-xl border border-gray-300 px-4 py-3 file:mr-3 file:rounded-lg file:border-0 file:bg-orange-500 file:px-4 file:py-2 file:text-white"
+          />
+          {resumeFile && <p className="mt-1 text-xs text-emerald-600">Selected: {resumeFile.name}</p>}
+          <p className="mt-1 text-xs text-gray-500">PDF, DOC, or DOCX.</p>
+          {fieldErrors.resume && <p className="mt-1.5 text-sm font-medium text-red-500">{fieldErrors.resume}</p>}
         </label>
 
         <button

@@ -226,16 +226,6 @@ const RefundCancel = () => {
                 <div className="flex gap-3 items-center">
 
                   <span>
-                    📞 +91 9040170727
-                  </span>
-
-                </div>
-
-
-
-                <div className="flex gap-3 items-center">
-
-                  <span>
                     📍 Saheed Nagar, Bhubaneswar, Odisha - 751007
                   </span>
 

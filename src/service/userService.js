@@ -5,6 +5,11 @@ export const createStudent = async (payload) => {
   return response.data.data;
 };
 
+export const updateStudentResume = async (resume) => {
+  const response = await axiosUserInstance.patch('/me/resume', { resume });
+  return response.data;
+};
+
 export const getUsers = async (_token, params = {}) => {
   const filteredParams = Object.fromEntries(
     Object.entries(params).filter(([, value]) => value !== undefined && value !== null)

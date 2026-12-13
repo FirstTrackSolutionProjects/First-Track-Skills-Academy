@@ -171,10 +171,6 @@ const PrivacyPolicy = () => {
                 </p>
 
                 <p>
-                  📞 +91 9040170727
-                </p>
-
-                <p>
                   📍 Saheed Nagar, Bhubaneswar, Odisha - 751007
                 </p>
 
