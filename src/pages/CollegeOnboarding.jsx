@@ -46,12 +46,6 @@ const CollegeOnboarding = () => {
   const handleSubmit = async (event) => {
     event.preventDefault();
 
-    if (!logoFile) {
-      setFieldErrors((previous) => ({ ...previous, logo_url: "A college logo is required" }));
-      toast.error("Upload your college logo to continue");
-      return;
-    }
-
     const parsed = collegeOnboardingSchema.safeParse(form);
 
     if (!parsed.success) {
@@ -73,8 +67,13 @@ const CollegeOnboarding = () => {
 
     try {
       setLoading(true);
-      const logo_url = await uploadProfileImage(logoFile, "collegeLogo");
-      await createCollege({ ...parsed.data, logo_url });
+      const logo_url = logoFile
+        ? await uploadProfileImage(logoFile, "collegeLogo")
+        : undefined;
+      await createCollege({
+        ...parsed.data,
+        ...(logo_url ? { logo_url } : {}),
+      });
       const authData = await login(loginPayload.data);
       storeActions.setAuth({
         user: authData.user,
@@ -134,24 +133,18 @@ const CollegeOnboarding = () => {
           </label>
           <label className="block md:col-span-2">
             <span className="mb-2 block font-semibold">
-              College Logo <span className="text-red-500">*</span>
+              College Logo <span className="text-sm font-normal text-slate-500">(Optional)</span>
             </span>
             <input
               type="file"
               accept="image/jpeg,image/png,image/webp"
-              required
               onChange={(event) => {
                 setLogoFile(event.target.files?.[0] || null);
-                setFieldErrors((previous) => ({ ...previous, logo_url: "" }));
               }}
-              className={`w-full rounded-xl border px-4 py-3 file:mr-3 file:rounded-lg file:border-0 file:bg-orange-500 file:px-4 file:py-2 file:text-white ${
-                fieldErrors.logo_url ? "border-red-400" : "border-gray-300"
-              }`}
-              aria-invalid={Boolean(fieldErrors.logo_url)}
+              className="w-full rounded-xl border border-gray-300 px-4 py-3 file:mr-3 file:rounded-lg file:border-0 file:bg-orange-500 file:px-4 file:py-2 file:text-white"
             />
             {logoFile && <p className="mt-1 text-xs text-emerald-600">Selected: {logoFile.name}</p>}
             <p className="mt-1 text-xs text-gray-500">JPEG, PNG, or WebP; up to 5 MB.</p>
-            {fieldErrors.logo_url && <p className="mt-1 text-sm font-medium text-red-500">{fieldErrors.logo_url}</p>}
           </label>
         </div>
 
