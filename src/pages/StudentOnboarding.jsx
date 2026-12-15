@@ -1,5 +1,5 @@
 ﻿import { useState, useRef } from "react";
-import { useNavigate, Link } from "react-router-dom";
+import { useNavigate, Link, useSearchParams } from "react-router-dom";
 import { toast } from "react-toastify";
 import { FaPaperPlane, FaSpinner } from "react-icons/fa";
 import AuthFormShell from "../components/forms/AuthFormShell";
@@ -29,12 +29,14 @@ const INITIAL_FORM = {
   qualification: "",
   college: "",
   role: "STUDENT",
+  referral_code: "",
   agree: false,
 };
 
 const StudentOnboarding = () => {
   const navigate = useNavigate();
-  const [form, setForm] = useState(INITIAL_FORM);
+  const [searchParams] = useSearchParams();
+  const [form, setForm] = useState(() => ({ ...INITIAL_FORM, referral_code: searchParams.get("ref") || undefined }));
   const [files, setFiles] = useState({ profileImage: null, resume: null });
   const [loading, setLoading] = useState(false);
   const [fieldErrors, setFieldErrors] = useState({});

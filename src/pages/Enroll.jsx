@@ -241,6 +241,7 @@ const Enroll = () => {
           profile_image,
           resume,
           role: "STUDENT",
+          referral_code: searchParams.get("ref") || undefined,
         });
 
         // Auto login

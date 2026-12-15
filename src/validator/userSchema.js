@@ -35,6 +35,8 @@ export const baseUserSchema = z.object({
     .toLowerCase()
     .email({ message: "Please enter a valid email address" }),
 
+  referral_code: z.string().trim().min(4).max(24).optional(),
+
   password: z
     .string({
       message: "Password is required",

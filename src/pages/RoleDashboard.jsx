@@ -12,6 +12,7 @@ import {
   FaHome,
   FaLayerGroup,
   FaReceipt,
+  FaShareAlt,
   FaSignOutAlt,
   FaSpinner,
   FaTimes,
@@ -26,6 +27,7 @@ import { logoutUser } from "../service/authService";
 import StudentAttendancePanel from "../components/attendance/StudentAttendancePanel";
 import UserCourseHistoryPanel from "../components/courses/UserCourseHistoryPanel";
 import UserPaymentHistoryPanel from "../components/payments/UserPaymentHistoryPanel";
+import ReferralWalletPanel from "../components/referrals/ReferralWalletPanel";
 import { formatCourseDuration } from "../utils/courseDuration";
 
 const roleCopy = {
@@ -89,6 +91,7 @@ const menuByRole = {
       icon: <FaReceipt />,
       items: [
         { name: "Payment History", icon: <FaCreditCard /> },
+        { name: "Referral Rewards", icon: <FaShareAlt /> },
       ],
     },
     {
@@ -509,6 +512,7 @@ const RoleDashboard = () => {
               {activeMenu === "Payment History" && (
                 <UserPaymentHistoryPanel currentUser={auth.user} />
               )}
+              {activeMenu === "Referral Rewards" && isStudent && <ReferralWalletPanel />}
               {activeMenu === "Batches" && <BatchPanel batches={batches} onOpenBatch={openBatch} />}
               {activeMenu === "Batch Details" && selectedBatch && (
                 <BatchDetails batch={selectedBatch} onBack={() => handleMenuClick("Batches")} />

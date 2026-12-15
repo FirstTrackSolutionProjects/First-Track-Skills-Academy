@@ -40,6 +40,7 @@ import {
 import MarkAttendancePanel from "../components/attendance/MarkAttendancePanel";
 import AttendanceSessionsPanel from "../components/attendance/AttendanceSessionsPanel";
 import PaymentTransactionsPanel from "../components/payments/PaymentTransactionsPanel";
+import ReferralWithdrawalsAdminPanel from "../components/referrals/ReferralWithdrawalsAdminPanel";
 import useStore, { storeActions } from "../store/useStore";
 import { logoutUser } from "../service/authService";
 import { createAdmin, getAdminDashboardStats } from "../service/adminService";
@@ -331,7 +332,10 @@ const menuSections = (role) =>
         {
           title: "Payments",
           icon: <FaCreditCard />,
-          items: [{ name: "Transactions", icon: <FaCreditCard /> }],
+          items: [
+            { name: "Transactions", icon: <FaCreditCard /> },
+            { name: "Referral Withdrawals", icon: <FaExchangeAlt /> },
+          ],
         },
         { title: "Account", icon: <FaUserShield />, items: [{ name: "Profile", icon: <FaUserShield /> }] },
       ]
@@ -379,7 +383,10 @@ const menuSections = (role) =>
         {
           title: "Payments",
           icon: <FaCreditCard />,
-          items: [{ name: "Transactions", icon: <FaCreditCard /> }],
+          items: [
+            { name: "Transactions", icon: <FaCreditCard /> },
+            { name: "Referral Withdrawals", icon: <FaExchangeAlt /> },
+          ],
         },
         { title: "Account", icon: <FaUserShield />, items: [{ name: "Profile", icon: <FaUserShield /> }] },
       ];
@@ -410,6 +417,7 @@ const AdminDashboard = () => {
     Students: false,
     College: false,
     Attendance: false,
+    Payments: false,
     Account: false,
   });
   const [attendancePreselection, setAttendancePreselection] = useState(null);
@@ -1203,6 +1211,10 @@ const AdminDashboard = () => {
 
               {activeMenu === "Transactions" && (
                 <PaymentTransactionsPanel />
+              )}
+
+              {activeMenu === "Referral Withdrawals" && (
+                <ReferralWithdrawalsAdminPanel />
               )}
 
               {activeMenu === "Profile" && (

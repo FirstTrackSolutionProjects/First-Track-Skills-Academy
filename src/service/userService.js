@@ -10,6 +10,16 @@ export const updateStudentResume = async (resume) => {
   return response.data;
 };
 
+export const getMyReferralSummary = async () => {
+  const response = await axiosUserInstance.get('/me/referrals');
+  return response.data.data;
+};
+
+export const requestReferralWithdrawal = async (payload) => {
+  const response = await axiosUserInstance.post('/me/referrals/withdrawals', payload);
+  return response.data.data;
+};
+
 export const getUsers = async (_token, params = {}) => {
   const filteredParams = Object.fromEntries(
     Object.entries(params).filter(([, value]) => value !== undefined && value !== null)
