@@ -2,6 +2,7 @@ import React from "react";
 import { useNavigate } from "react-router-dom";
 import useCoursePricing from "../hooks/useCoursePricing";
 import { formatCourseDuration } from "../utils/courseDuration";
+import { formatCoursePrice } from "../utils/coursePricing";
 import {
   FaUsers,
   FaUserTie,
@@ -18,7 +19,7 @@ import {
 
 const HRManagementCourse = () => {
   const navigate = useNavigate();
-  const { durationWeeks } = useCoursePricing("HR Management");
+  const { durationWeeks, effectivePrice } = useCoursePricing("HR Management");
 
   const skills = [
     {
@@ -226,7 +227,7 @@ const HRManagementCourse = () => {
 
                 <div className="flex justify-between text-2xl sm:text-3xl font-bold mt-6 sm:mt-8">
                   <span>Fees</span>
-                  <span>₹10,000 + 18% GST</span>
+                  <span>₹{formatCoursePrice(effectivePrice)} + 18% GST</span>
                 </div>
               </div>
             </div>
