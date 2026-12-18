@@ -1,11 +1,11 @@
 const GST_RATE = 0.18;
 
 const COURSE_PRICE_DEFAULTS = {
-  "frontend development": { price: 7999, legacyPrices: [9438.82, 25000, 25750] },
-  "backend development": { price: 15999, legacyPrices: [18878.82, 25000, 55750] },
-  "full stack development": { price: 22999, legacyPrices: [27138.82, 25000, 75750] },
-  "digital marketing": { price: 12750, legacyPrices: [] },
-  "hr management": { price: 10000, legacyPrices: [12750] },
+  "frontend development": { price: 12500, legacyPrices: [7999, 9438.82, 25000, 25750] },
+  "backend development": { price: 22500, legacyPrices: [15999, 18878.82, 25000, 55750] },
+  "full stack development": { price: 35500, legacyPrices: [22999, 27138.82, 25000, 75750] },
+  "digital marketing": { price: 12500, legacyPrices: [12750] },
+  "hr management": { price: 12500, legacyPrices: [10000, 12750] },
 };
 
 const normalizeCourseTitle = (title = "") =>

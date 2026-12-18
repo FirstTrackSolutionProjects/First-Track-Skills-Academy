@@ -1,6 +1,5 @@
 export const formatCourseDuration = (durationWeeks) => {
   const weeks = Number(durationWeeks);
-  return Number.isInteger(weeks) && weeks > 0
-    ? `${weeks} weeks`
-    : "Duration not available";
+  if (!Number.isInteger(weeks) || weeks <= 0) return "Duration not available";
+  return weeks % 4 === 0 ? `${weeks / 4} ${weeks === 4 ? "month" : "months"}` : `${weeks} weeks`;
 };
