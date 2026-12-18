@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useState } from 'react';
 import { toast } from 'react-toastify';
-import { FaCopy, FaShareAlt, FaWallet } from 'react-icons/fa';
+import { FaCopy, FaShareAlt, FaWallet, FaWhatsapp } from 'react-icons/fa';
 import { getMyReferralSummary, requestReferralWithdrawal } from '../../service/userService';
 
 const emptyForm = { amount: '', account_holder_name: '', bank_name: '', account_number: '', ifsc_code: '', upi_id: '' };
@@ -44,6 +44,8 @@ const ReferralWalletPanel = () => {
   if (loading) return <section className="rounded-2xl bg-white p-8 text-slate-600">Loading referral wallet…</section>;
   if (!summary) return <section className="rounded-2xl bg-white p-8 text-slate-600">Referral details are unavailable.</section>;
   const hasPending = summary.withdrawals?.some((item) => item.status === 'PENDING');
+  const referralMessage = `Join First Track Skills Academy using my referral link: ${summary.referral_link} (Referral code: ${summary.referral_code})`;
+  const whatsappShareUrl = `https://wa.me/?text=${encodeURIComponent(referralMessage)}`;
 
   return (
     <div className="space-y-6">
@@ -54,7 +56,7 @@ const ReferralWalletPanel = () => {
           <div className="rounded-xl bg-slate-50 p-4"><p className="text-xs font-bold uppercase text-slate-500">Available balance</p><strong className="mt-2 block text-2xl">{money(summary.wallet_balance)}</strong></div>
           <div className="rounded-xl bg-slate-50 p-4"><p className="text-xs font-bold uppercase text-slate-500">Referred students</p><strong className="mt-2 block text-2xl">{summary.referral_count}</strong></div>
         </div>
-        <div className="mt-4 flex flex-col gap-2 rounded-xl border border-slate-200 p-3 sm:flex-row"><input readOnly value={summary.referral_link} className="min-w-0 flex-1 bg-transparent text-sm text-slate-600 outline-none"/><button onClick={() => copy(summary.referral_link, 'Referral link')} className="inline-flex items-center justify-center gap-2 rounded-lg bg-orange-500 px-4 py-2 text-sm font-bold text-white"><FaCopy /> Copy link</button></div>
+        <div className="mt-4 flex flex-col gap-2 rounded-xl border border-slate-200 p-3 sm:flex-row"><input readOnly value={summary.referral_link} className="min-w-0 flex-1 bg-transparent text-sm text-slate-600 outline-none"/><button onClick={() => copy(summary.referral_link, 'Referral link')} className="inline-flex items-center justify-center gap-2 rounded-lg bg-orange-500 px-4 py-2 text-sm font-bold text-white"><FaCopy /> Copy link</button><a href={whatsappShareUrl} target="_blank" rel="noopener noreferrer" aria-label="Share referral link on WhatsApp" className="inline-flex items-center justify-center gap-2 rounded-lg bg-green-600 px-4 py-2 text-sm font-bold text-white hover:bg-green-700"><FaWhatsapp /> Share on WhatsApp</a></div>
       </section>
 
       <section className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm sm:p-7">
