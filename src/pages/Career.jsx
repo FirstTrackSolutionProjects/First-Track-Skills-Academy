@@ -3,6 +3,7 @@ import {
   FaChalkboardTeacher,
   FaUserGraduate,
   FaHandshake,
+  FaExternalLinkAlt,
 } from "react-icons/fa";
 
 const tracks = [
@@ -152,16 +153,10 @@ const ApplicationForm = ({ role, roles, onRoleChange }) => {
 
 // Har link ko ek baar click karke URL verify karein
 const SITE = "https://firsttracksolutiontechnologies.com";
-const siteLinks = [
-  ["Home", "/"],
-  ["Services", "/services"],
-  ["Consulting", "/consulting"],
-  ["Fintech", "/fintech"],
-  ["Partner", "/partner"],
-  ["Career", "/career"],
-  ["Contact us", "/contact"],
-  ["About", "/about"],
-  ["Employee login", "/login"],
+const linkGroups = [
+  { title: "Company", links: [["Home", "/"], ["About", "/about"], ["Contact us", "/contact"]] },
+  { title: "What we do", links: [["Services", "/services"], ["Consulting", "/consulting"], ["Fintech", "/fintech"]] },
+  { title: "Work with us", links: [["Partner", "/partner"], ["Career", "/career"], ["Employee login", "/login"]] },
 ];
 
 const Career = () => {
@@ -263,24 +258,54 @@ const Career = () => {
       <section ref={formRef} className="scroll-mt-28 max-w-6xl mx-auto px-6 pb-20">
         <ApplicationForm role={active.id} roles={tracks} onRoleChange={setActive} />
       </section>
-      {/* Company website links */}
-      <nav aria-label="First Track Solution Technologies" className="max-w-6xl mx-auto px-6 pb-20">
-        <h2 className="text-2xl font-black">First Track Solution Technologies</h2>
-        <ul className="mt-5 grid grid-cols-2 gap-3 sm:grid-cols-3">
-          {siteLinks.map(([label, path]) => (
-            <li key={label}>
-              <a
-                href={SITE + path}
-                target="_blank"
-                rel="noopener noreferrer"
-                className="block rounded-2xl border-2 border-orange-200 bg-white px-5 py-4 font-bold transition hover:border-orange-500 hover:bg-orange-500 focus-visible:ring-4 focus-visible:ring-orange-300"
-              >
-                {label}
-              </a>
-            </li>
-          ))}
-        </ul>
-      </nav>
+      {/* Parent company panel */}
+      <section className="max-w-6xl mx-auto px-6 pb-20">
+        <div className="rounded-3xl border-t-8 border-orange-500 bg-slate-900 p-8 sm:p-12 text-white">
+          <div className="flex flex-col gap-6 border-b border-white/15 pb-8 md:flex-row md:items-center md:justify-between">
+            <div>
+              <h2 className="text-2xl sm:text-3xl font-black">First Track Solution Technologies</h2>
+              <p className="mt-2 text-slate-300">
+                These links open the company website in a new tab.
+              </p>
+            </div>
+            <a
+              href={SITE}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="inline-flex shrink-0 items-center justify-center gap-3 rounded-full bg-orange-500 px-7 py-4 font-bold text-slate-900 transition hover:bg-orange-400 focus-visible:ring-4 focus-visible:ring-white"
+            >
+              Visit company website <FaExternalLinkAlt size={13} aria-hidden="true" />
+            </a>
+          </div>
+
+          <div className="mt-8 grid gap-8 sm:grid-cols-3">
+            {linkGroups.map((group) => (
+              <nav key={group.title} aria-label={group.title}>
+                <h3 className="font-bold text-orange-400">{group.title}</h3>
+                <ul className="mt-3">
+                  {group.links.map(([label, path]) => (
+                    <li key={label}>
+                      <a
+                        href={SITE + path}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className="group flex items-center justify-between border-b border-white/10 py-3 text-slate-200 transition hover:border-orange-500 hover:text-white focus-visible:ring-2 focus-visible:ring-orange-400"
+                      >
+                        {label}
+                        <FaExternalLinkAlt
+                          size={11}
+                          aria-hidden="true"
+                          className="text-slate-500 group-hover:text-orange-400"
+                        />
+                      </a>
+                    </li>
+                  ))}
+                </ul>
+              </nav>
+            ))}
+          </div>
+        </div>
+      </section>
     </div>
   );
 };
