@@ -1,38 +1,32 @@
 import React, { useRef, useState } from "react";
 import {
-  FaChalkboardTeacher,
-  FaUserGraduate,
+  FaUsers,
+  FaLaptopCode,
   FaHandshake,
   FaExternalLinkAlt,
 } from "react-icons/fa";
 
 const tracks = [
   {
-    id: "instructor",
-    icon: FaChalkboardTeacher,
-    title: "Teach as an instructor",
-    short: "Share your skills with learners",
-    detail:
-      "For working professionals and trainers who can explain real-world skills clearly and guide students through practice.",
-    keep: ["Updated resume", "Subjects you can teach", "Teaching or industry experience"],
-  },
-  {
-    id: "intern",
-    icon: FaUserGraduate,
-    title: "Join as an intern",
-    short: "Learn by doing real work",
-    detail:
-      "For students and freshers who want hands-on experience and are ready to learn every day.",
-    keep: ["Resume", "College and course details", "Projects or skills you have"],
-  },
-  {
-    id: "partner",
+    id: "sales",
     icon: FaHandshake,
-    title: "Partner for training",
-    short: "Upskill your team or college",
-    detail:
-      "For companies and colleges that want training programs for their employees or students.",
-    keep: ["Organisation name", "Number of learners", "Skills you want covered"],
+    title: "Sales and relationship",
+    short: "Work with clients and customers",
+    jobs: ["Sales Co-ordinator", "Relationship Officer", "Relationship Manager", "Tele Caller", "Client Relationship Manager [CRM]", "Corporate Relationship Manager [CRM]", "Digital Marketing Executive"],
+  },
+  {
+    id: "hr",
+    icon: FaUsers,
+    title: "HR and admin",
+    short: "Hire and support the team",
+    jobs: ["Human Resource Executive (HRE)", "HR Executive", "HR Operation Manager", "HR Intern", "Admin Executive"],
+  },
+  {
+    id: "tech",
+    icon: FaLaptopCode,
+    title: "Tech and design",
+    short: "Build and design products",
+    jobs: ["Frontend Developer", "Backend Developer", "Full Stack Developer", "React Native Developer", "UI/UX Developer", "Graphic Designer", "IT Intern", "UI Intern"],
   },
 ];
 
@@ -41,16 +35,50 @@ const SUBMIT_URL = "";
 const OLD_FORM = "https://firsttracksolutiontechnologies.com/career";
 
 const input =
-  "mt-2 w-full rounded-xl border-2 border-slate-200 bg-slate-50 px-4 py-3 text-slate-900 outline-none transition focus:border-orange-500 focus:bg-white focus:ring-4 focus:ring-orange-100";
+  "mt-2 w-full rounded-xl border-2 border-slate-200 bg-slate-50 px-4 py-3 font-normal text-slate-900 outline-none transition focus:border-orange-500 focus:bg-white focus:ring-4 focus:ring-orange-100";
+
+const Star = () => <span className="text-red-600"> *</span>;
 
 const Field = ({ label, className = "", ...props }) => (
-  <label className={`block font-bold text-sm ${className}`}>
+  <label className={`block text-sm font-bold ${className}`}>
     {label}
+    <Star />
     <input required className={input} {...props} />
   </label>
 );
 
-const ApplicationForm = ({ role, roles, onRoleChange }) => {
+const Select = ({ label, name, options }) => (
+  <label className="block text-sm font-bold">
+    {label}
+    <Star />
+    <select required name={name} className={input}>
+      {options.map((o) => (
+        <option key={o}>{o}</option>
+      ))}
+    </select>
+  </label>
+);
+
+const Choices = ({ legend, name, options }) => (
+  <fieldset className="sm:col-span-4">
+    <legend className="mb-3 text-sm font-bold">
+      {legend}
+      <Star />
+    </legend>
+    <div className="flex flex-wrap gap-3">
+      {options.map((o) => (
+        <label key={o} className="cursor-pointer">
+          <input type="radio" name={name} value={o} required className="peer sr-only" />
+          <span className="block rounded-full border-2 border-slate-200 px-4 py-2 text-sm font-bold peer-checked:border-orange-500 peer-checked:bg-orange-500 peer-focus-visible:ring-4 peer-focus-visible:ring-orange-200">
+            {o}
+          </span>
+        </label>
+      ))}
+    </div>
+  </fieldset>
+);
+
+const ApplicationForm = () => {
   const [status, setStatus] = useState("idle");
   const [file, setFile] = useState("");
 
@@ -71,56 +99,42 @@ const ApplicationForm = ({ role, roles, onRoleChange }) => {
   };
 
   return (
-    <div className="grid overflow-hidden rounded-3xl bg-white shadow-2xl lg:grid-cols-3">
-      <aside className="bg-slate-900 p-8 sm:p-10 text-white">
+    <div className="overflow-hidden rounded-3xl bg-white shadow-2xl">
+      <div className="border-b-8 border-orange-500 bg-slate-900 p-8 sm:px-10 text-white">
         <h2 className="text-3xl font-black">Apply to First Track</h2>
-        <p className="mt-4 text-slate-300">
-          Fill in your details and attach your resume.
-        </p>
-        <div aria-hidden="true" className="mt-10 space-y-3">
-          <div className="h-3 w-full rounded-full bg-orange-500" />
-          <div className="h-3 w-4/5 rounded-full bg-orange-500/70" />
-          <div className="h-3 w-3/5 rounded-full bg-orange-500/40" />
-        </div>
-      </aside>
+        <p className="mt-2 text-slate-300">Fields marked * are required.</p>
+      </div>
 
-      <form onSubmit={handleSubmit} className="grid gap-5 p-6 sm:grid-cols-2 sm:p-10 lg:col-span-2">
-        <fieldset className="sm:col-span-2">
-          <legend className="mb-2 text-sm font-bold">Applying for</legend>
-          <div className="flex flex-wrap gap-3">
-            {roles.map((r) => (
-              <label key={r.id} className="cursor-pointer">
-                <input
-                  type="radio"
-                  name="role"
-                  value={r.id}
-                  checked={role === r.id}
-                  onChange={() => onRoleChange(r)}
-                  className="peer sr-only"
-                />
-                <span className="block rounded-full border-2 border-slate-200 px-5 py-2 text-sm font-bold peer-checked:border-orange-500 peer-checked:bg-orange-500 peer-focus-visible:ring-4 peer-focus-visible:ring-orange-200">
-                  {r.title}
-                </span>
-              </label>
-            ))}
-          </div>
-        </fieldset>
-
-        <Field label="First name" name="firstName" autoComplete="given-name" />
-        <Field label="Last name" name="lastName" autoComplete="family-name" />
+      <form onSubmit={handleSubmit} className="grid gap-5 p-6 sm:grid-cols-4 sm:p-10">
+        <Field label="First name" name="firstName" autoComplete="given-name" className="sm:col-span-2" />
+        <Field label="Last name" name="lastName" autoComplete="family-name" className="sm:col-span-2" />
         <Field label="Email" name="email" type="email" autoComplete="email" />
         <Field label="Phone" name="phone" type="tel" autoComplete="tel" pattern="[0-9+ ]{10,15}" />
+        <Field label="Date of birth" name="dob" type="date" />
+        <Select label="Gender" name="gender" options={["Male", "Female", "Other"]} />
+        <Field label="Street address" name="address" autoComplete="street-address" className="sm:col-span-4" />
+        <Field label="City" name="city" autoComplete="address-level2" />
+        <Field label="State" name="state" autoComplete="address-level1" />
+        <Field label="Postal code" name="postalCode" autoComplete="postal-code" />
+        <Select label="Country" name="country" options={["India"]} />
 
-        <label className="block text-sm font-bold sm:col-span-2">
-          About you
-          <textarea name="message" rows="4" className={input} />
+        <label className="block text-sm font-bold sm:col-span-4">
+          Description
+          <textarea name="description" rows="4" placeholder="Your message here" className={input} />
         </label>
 
-        <label className="block cursor-pointer rounded-2xl border-2 border-dashed border-orange-300 bg-orange-50 p-6 text-center font-bold sm:col-span-2 focus-within:ring-4 focus-within:ring-orange-200">
-          {file || "Choose your resume (PDF or Word)"}
+        <Choices
+          legend="Highest qualification"
+          name="qualification"
+          options={["Post Graduation/Master's", "Graduation", "BTech"]}
+        />
+        <Choices legend="Job applied" name="job" options={tracks.flatMap((t) => t.jobs)} />
+
+        <label className="block cursor-pointer rounded-2xl border-2 border-dashed border-orange-300 bg-orange-50 p-6 text-center font-bold sm:col-span-4 focus-within:ring-4 focus-within:ring-orange-200">
+          {file || "Upload CV (PDF or Word) *"}
           <input
             type="file"
-            name="resume"
+            name="cv"
             accept=".pdf,.doc,.docx"
             required
             onChange={(e) => setFile(e.target.files[0]?.name || "")}
@@ -130,12 +144,12 @@ const ApplicationForm = ({ role, roles, onRoleChange }) => {
 
         <button
           disabled={status === "sending"}
-          className="rounded-full bg-orange-500 py-4 font-black text-slate-900 shadow-lg transition hover:bg-orange-400 disabled:opacity-60 sm:col-span-2"
+          className="rounded-full bg-orange-500 py-4 font-black text-slate-900 shadow-lg transition hover:bg-orange-400 disabled:opacity-60 sm:col-span-4"
         >
           {status === "sending" ? "Sending application…" : "Send application"}
         </button>
 
-        <p role="status" className="text-center font-bold sm:col-span-2">
+        <p role="status" className="text-center font-bold sm:col-span-4">
           {status === "sent" && "Application sent."}
           {status === "error" && (
             <>
@@ -151,8 +165,6 @@ const ApplicationForm = ({ role, roles, onRoleChange }) => {
   );
 };
 
-// Har link ko ek baar click karke URL verify karein
-const SITE = "https://firsttracksolutiontechnologies.com";
 const linkGroups = [
   { title: "Company", links: [["Home", "/"], ["About", "/about"], ["Contact us", "/contact"]] },
   { title: "What we do", links: [["Services", "/services"], ["Consulting", "/consulting"], ["Fintech", "/fintech"]] },
@@ -197,7 +209,7 @@ const Career = () => {
               Pick your track. Start running.
             </h1>
             <p className="mt-5 text-lg text-slate-300">
-              Teach, intern or partner with First Track Skills Academy.
+              Openings in sales, HR, admin, tech and design.
             </p>
             <button
               onClick={openForm}
@@ -238,10 +250,9 @@ const Career = () => {
         >
           <Icon size={44} aria-hidden="true" />
           <h2 className="mt-5 text-3xl font-black">{active.title}</h2>
-          <p className="mt-3 text-lg">{active.detail}</p>
-          <h3 className="mt-8 font-bold">Keep these ready</h3>
+                    <h3 className="mt-8 font-bold">Open positions</h3>
           <ul className="mt-3 space-y-2 list-disc pl-5">
-            {active.keep.map((item) => (
+            {active.jobs.map((item) => (
               <li key={item}>{item}</li>
             ))}
           </ul>
@@ -256,7 +267,7 @@ const Career = () => {
 
       {/* Application form */}
       <section ref={formRef} className="scroll-mt-28 max-w-6xl mx-auto px-6 pb-20">
-        <ApplicationForm role={active.id} roles={tracks} onRoleChange={setActive} />
+        <ApplicationForm />
       </section>
       {/* Parent company panel */}
       <section className="max-w-6xl mx-auto px-6 pb-20">
