@@ -56,11 +56,11 @@ const Field = ({ label, className = "", ...props }) => (
   </label>
 );
 
-const Select = ({ label, name, options, defaultValue }) => (
+const Select = ({ label, name, options }) => (
   <label className="block text-sm font-bold">
     {label}
     <Star />
-    <select required name={name} defaultValue={defaultValue} className={input}>
+    <select required name={name} className={input}>
       {options.map((o) => (
         <option key={o}>{o}</option>
       ))}
@@ -87,9 +87,108 @@ const Choices = ({ legend, name, options }) => (
   </fieldset>
 );
 
+const CountrySelect = () => {
+  const [value, setValue] = useState("India");
+  const [open, setOpen] = useState(false);
+  const [query, setQuery] = useState("");
+  const [index, setIndex] = useState(0);
+
+  const matches = countries.filter((c) => c.toLowerCase().includes(query.trim().toLowerCase()));
+
+  const show = () => {
+    setQuery("");
+    setIndex(countries.indexOf(value));
+    setOpen(true);
+  };
+
+  const pick = (country) => {
+    setValue(country);
+    setOpen(false);
+  };
+
+  const onKeyDown = (e) => {
+    if (e.key === "ArrowDown" || e.key === "ArrowUp") {
+      e.preventDefault();
+      if (!open) return show();
+      const step = e.key === "ArrowDown" ? 1 : -1;
+      setIndex((i) => Math.max(0, Math.min(matches.length - 1, i + step)));
+    } else if (e.key === "Enter" && open) {
+      e.preventDefault();
+      if (matches[index]) pick(matches[index]);
+    } else if (e.key === "Escape") {
+      setOpen(false);
+    }
+  };
+
+  // Highlighted country ko list mein dikhta rakhta hai
+  const scrollToActive = (el) => el?.scrollIntoView({ block: "nearest" });
+
+  return (
+    <div className="relative text-sm font-bold">
+      <label htmlFor="country">
+        Country
+        <Star />
+      </label>
+      <input
+        id="country"
+        role="combobox"
+        aria-expanded={open}
+        aria-controls="country-list"
+        aria-activedescendant={open && matches[index] ? `country-${index}` : undefined}
+        autoComplete="off"
+        placeholder={open ? "Search country" : ""}
+        value={open ? query : value}
+        onClick={() => !open && show()}
+        onChange={(e) => {
+          setQuery(e.target.value);
+          setIndex(0);
+          setOpen(true);
+        }}
+        onKeyDown={onKeyDown}
+        onBlur={() => setOpen(false)}
+        className={`${input} cursor-pointer pr-10`}
+      />
+      <span aria-hidden="true" className="pointer-events-none absolute right-4 bottom-4 text-slate-500">
+        ▾
+      </span>
+      <input type="hidden" name="country" value={value} />
+
+      {open && (
+        <ul
+          id="country-list"
+          role="listbox"
+          className="absolute left-0 right-0 top-full z-20 mt-2 max-h-64 overflow-y-auto rounded-2xl border-2 border-orange-200 bg-white p-2 shadow-2xl"
+        >
+          {matches.map((c, i) => (
+            <li
+              key={c}
+              id={`country-${i}`}
+              role="option"
+              aria-selected={c === value}
+              ref={i === index ? scrollToActive : null}
+              onMouseDown={(e) => {
+                e.preventDefault();
+                pick(c);
+              }}
+              onMouseEnter={() => setIndex(i)}
+              className={`cursor-pointer rounded-xl px-3 py-2 ${
+                i === index ? "bg-orange-500 text-slate-900" : "font-normal"
+              }`}
+            >
+              {c}
+            </li>
+          ))}
+          {matches.length === 0 && <li className="px-3 py-2 font-normal text-slate-500">No country found</li>}
+        </ul>
+      )}
+    </div>
+  );
+};
+
 const ApplicationForm = () => {
   const [status, setStatus] = useState("idle");
   const [file, setFile] = useState("");
+  const [formKey, setFormKey] = useState(0);
 
   const handleSubmit = async (e) => {
     e.preventDefault();
@@ -100,6 +199,7 @@ const ApplicationForm = () => {
       const res = await fetch(SUBMIT_URL, { method: "POST", body: new FormData(form) });
       if (!res.ok) throw new Error("Request failed");
       form.reset();
+      setFormKey((k) => k + 1);
       setFile("");
       setStatus("sent");
     } catch {
@@ -108,8 +208,8 @@ const ApplicationForm = () => {
   };
 
   return (
-    <div className="overflow-hidden rounded-3xl bg-white shadow-2xl">
-      <div className="border-b-8 border-orange-500 bg-slate-900 p-8 sm:px-10 text-white">
+    <div className="rounded-3xl bg-white shadow-2xl">
+      <div className="rounded-t-3xl border-b-8 border-orange-500 bg-slate-900 p-8 sm:px-10 text-white">
         <h2 className="text-3xl font-black">Apply to First Track</h2>
         <p className="mt-2 text-slate-300">Fields marked * are required.</p>
       </div>
@@ -125,7 +225,7 @@ const ApplicationForm = () => {
         <Field label="City" name="city" autoComplete="address-level2" />
         <Field label="State" name="state" autoComplete="address-level1" />
         <Field label="Postal code" name="postalCode" autoComplete="postal-code" />
-        <Select label="Country" name="country" options={countries} defaultValue="India" />
+        <CountrySelect key={formKey} />
 
         <label className="block text-sm font-bold sm:col-span-4">
           Description
