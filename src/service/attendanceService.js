@@ -58,3 +58,39 @@ export const getStudentAttendanceDetails = async (studentId) => {
     throw new Error(extractError(error, "Failed to load student attendance details"));
   }
 };
+
+export const getMyLiveSessions = async () => {
+  const res = await axiosAttendanceInstance.get("/my-live-sessions");
+  return res.data.data;
+};
+
+export const scheduleLiveSession = async (payload) => {
+  const res = await axiosAttendanceInstance.post("/live-sessions", payload);
+  return res.data.data;
+};
+
+export const createAttendanceSelfieUploadUrl = async (contentType) => {
+  const res = await axiosAttendanceInstance.post("/selfie-upload-url", { content_type: contentType });
+  return res.data.data;
+};
+
+export const checkInLiveSession = async (sessionId, selfieKey) => {
+  const res = await axiosAttendanceInstance.post(`/live-sessions/${sessionId}/check-in`, { selfie_key: selfieKey });
+  return res.data.data;
+};
+
+export const checkOutLiveSession = async (sessionId, selfieKey) => {
+  const res = await axiosAttendanceInstance.post(`/live-sessions/${sessionId}/check-out`, { selfie_key: selfieKey });
+  return res.data.data;
+};
+
+export const uploadAttendanceSelfie = async (file) => {
+  const { upload_url: uploadUrl, selfie_key: selfieKey } = await createAttendanceSelfieUploadUrl(file.type);
+  const response = await fetch(uploadUrl, {
+    method: "PUT",
+    headers: { "Content-Type": file.type },
+    body: file,
+  });
+  if (!response.ok) throw new Error("Could not securely upload the selfie. Please try again.");
+  return selfieKey;
+};

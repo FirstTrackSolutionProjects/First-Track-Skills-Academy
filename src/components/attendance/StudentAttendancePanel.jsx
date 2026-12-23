@@ -16,6 +16,7 @@ import {
   FaGraduationCap,
 } from "react-icons/fa";
 import { getMyAttendance } from "../../service/attendanceService";
+import StudentLiveSessionsPanel from "./StudentLiveSessionsPanel";
 
 const StudentAttendancePanel = () => {
   const [data, setData] = useState(null);
@@ -63,6 +64,7 @@ const StudentAttendancePanel = () => {
 
   return (
     <div className="space-y-6">
+      <StudentLiveSessionsPanel />
       {/* Overview Cards */}
       <div className="grid grid-cols-2 sm:grid-cols-4 gap-4">
         <div className="rounded-2xl border border-slate-200 bg-white p-5 shadow-xs">

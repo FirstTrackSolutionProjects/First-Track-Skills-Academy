@@ -39,6 +39,7 @@ import {
 } from "react-icons/fa";
 import MarkAttendancePanel from "../components/attendance/MarkAttendancePanel";
 import AttendanceSessionsPanel from "../components/attendance/AttendanceSessionsPanel";
+import ScheduleLiveSessionPanel from "../components/attendance/ScheduleLiveSessionPanel";
 import PaymentTransactionsPanel from "../components/payments/PaymentTransactionsPanel";
 import ReferralWithdrawalsAdminPanel from "../components/referrals/ReferralWithdrawalsAdminPanel";
 import useStore, { storeActions } from "../store/useStore";
@@ -327,6 +328,7 @@ const menuSections = (role) =>
           items: [
             { name: "Mark Attendance", icon: <FaCalendarCheck /> },
             { name: "Attendance Sessions", icon: <FaHistory /> },
+            { name: "Schedule Live Class", icon: <FaCalendarCheck /> },
           ],
         },
         {
@@ -378,6 +380,7 @@ const menuSections = (role) =>
           items: [
             { name: "Mark Attendance", icon: <FaCalendarCheck /> },
             { name: "Attendance Sessions", icon: <FaHistory /> },
+            { name: "Schedule Live Class", icon: <FaCalendarCheck /> },
           ],
         },
         {
@@ -1208,6 +1211,8 @@ const AdminDashboard = () => {
                   }}
                 />
               )}
+
+              {activeMenu === "Schedule Live Class" && <ScheduleLiveSessionPanel batches={batches} />}
 
               {activeMenu === "Transactions" && (
                 <PaymentTransactionsPanel />
