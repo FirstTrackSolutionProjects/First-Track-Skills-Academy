@@ -150,6 +150,20 @@ const ApplicationForm = ({ role, roles, onRoleChange }) => {
   );
 };
 
+// Har link ko ek baar click karke URL verify karein
+const SITE = "https://firsttracksolutiontechnologies.com";
+const siteLinks = [
+  ["Home", "/"],
+  ["Services", "/services"],
+  ["Consulting", "/consulting"],
+  ["Fintech", "/fintech"],
+  ["Partner", "/partner"],
+  ["Career", "/career"],
+  ["Contact us", "/contact"],
+  ["About", "/about"],
+  ["Employee login", "/login"],
+];
+
 const Career = () => {
   const [active, setActive] = useState(tracks[0]);
   const formRef = useRef(null);
@@ -249,6 +263,24 @@ const Career = () => {
       <section ref={formRef} className="scroll-mt-28 max-w-6xl mx-auto px-6 pb-20">
         <ApplicationForm role={active.id} roles={tracks} onRoleChange={setActive} />
       </section>
+      {/* Company website links */}
+      <nav aria-label="First Track Solution Technologies" className="max-w-6xl mx-auto px-6 pb-20">
+        <h2 className="text-2xl font-black">First Track Solution Technologies</h2>
+        <ul className="mt-5 grid grid-cols-2 gap-3 sm:grid-cols-3">
+          {siteLinks.map(([label, path]) => (
+            <li key={label}>
+              <a
+                href={SITE + path}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="block rounded-2xl border-2 border-orange-200 bg-white px-5 py-4 font-bold transition hover:border-orange-500 hover:bg-orange-500 focus-visible:ring-4 focus-visible:ring-orange-300"
+              >
+                {label}
+              </a>
+            </li>
+          ))}
+        </ul>
+      </nav>
     </div>
   );
 };
