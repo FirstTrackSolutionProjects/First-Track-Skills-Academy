@@ -33,6 +33,7 @@ const tracks = [
 // Yahan apni form API ka URL daalein
 const SUBMIT_URL = "";
 const OLD_FORM = "https://firsttracksolutiontechnologies.com/career";
+const SITE = "https://firsttracksolutiontechnologies.com";
 
 const input =
   "mt-2 w-full rounded-xl border-2 border-slate-200 bg-slate-50 px-4 py-3 font-normal text-slate-900 outline-none transition focus:border-orange-500 focus:bg-white focus:ring-4 focus:ring-orange-100";
