@@ -1212,7 +1212,7 @@ const AdminDashboard = () => {
                 />
               )}
 
-              {activeMenu === "Schedule Live Class" && <ScheduleLiveSessionPanel batches={batches} />}
+              {activeMenu === "Schedule Live Class" && <ScheduleLiveSessionPanel batches={batches} courses={courses} />}
 
               {activeMenu === "Transactions" && (
                 <PaymentTransactionsPanel />
