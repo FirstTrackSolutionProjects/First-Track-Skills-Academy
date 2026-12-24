@@ -1,8 +1,8 @@
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { toast } from "react-toastify";
 import {
   FaUser, FaPhoneAlt, FaGraduationCap, FaFileAlt, FaCamera,
-  FaCloudUploadAlt, FaCheckCircle, FaLock,
+  FaCloudUploadAlt, FaCheckCircle, FaLock, FaTimes,
 } from "react-icons/fa";
 import { getMyStudentProfile, updateMyStudentProfile } from "../../service/userService";
 import uploadProfileImage from "../../services/profileImageUpload";
@@ -48,6 +48,15 @@ const StudentProfilePanel = ({ auth }) => {
   const [resumeFile, setResumeFile] = useState(null);
   const [saving, setSaving] = useState(false);
   const [openingResume, setOpeningResume] = useState(false);
+  const [zoomed, setZoomed] = useState(false);
+
+  // Esc dabane par badi photo band ho jati hai
+  useEffect(() => {
+    if (!zoomed) return;
+    const close = (e) => e.key === "Escape" && setZoomed(false);
+    window.addEventListener("keydown", close);
+    return () => window.removeEventListener("keydown", close);
+  }, [zoomed]);
 
   const completion = useMemo(() => {
     const fields = [form.first_name, form.last_name, user.email, form.phone_number, form.gender, form.dob,
@@ -137,25 +146,27 @@ const StudentProfilePanel = ({ auth }) => {
       <section className="relative overflow-hidden rounded-3xl bg-slate-900 p-6 text-white shadow-xl sm:p-10">
         <div aria-hidden="true" className="absolute -right-20 -top-24 h-72 w-72 rounded-full border-[26px] border-orange-500/70" />
         <div className="relative flex flex-col items-center gap-6 text-center md:flex-row md:text-left">
-          <label className="relative shrink-0 cursor-pointer rounded-full focus-within:ring-4 focus-within:ring-white">
+          <div className="relative shrink-0">
             {shownImage ? (
-              <img src={shownImage} alt="Student profile" className="h-32 w-32 rounded-full border-4 border-orange-500 object-cover" />
+              <button type="button" onClick={() => setZoomed(true)} aria-label="View profile photo" className="block cursor-zoom-in rounded-full focus-visible:ring-4 focus-visible:ring-white">
+                <img src={shownImage} alt="Student profile" className="h-32 w-32 rounded-full border-4 border-orange-500 object-cover transition hover:scale-105" />
+              </button>
             ) : (
               <span className="flex h-32 w-32 items-center justify-center rounded-full bg-orange-500 text-5xl font-black text-slate-900">
                 {form.first_name?.[0]?.toUpperCase() || "S"}
               </span>
             )}
-            <span className="absolute bottom-1 right-1 flex h-10 w-10 items-center justify-center rounded-full bg-white text-slate-900 shadow-lg">
+            <label title="Change photo" className="absolute bottom-1 right-1 flex h-10 w-10 cursor-pointer items-center justify-center rounded-full bg-white text-slate-900 shadow-lg hover:bg-orange-100 focus-within:ring-4 focus-within:ring-orange-400">
               <FaCamera />
-            </span>
-            <input
-              type="file"
-              aria-label="Change profile photo (JPEG, PNG or WebP, maximum 5 MB)"
-              accept="image/jpeg,image/png,image/webp"
-              className="sr-only"
-              onChange={(e) => setPhotoFile(e.target.files?.[0] || null)}
-            />
-          </label>
+              <input
+                type="file"
+                aria-label="Change profile photo (JPEG, PNG or WebP, maximum 5 MB)"
+                accept="image/jpeg,image/png,image/webp"
+                className="sr-only"
+                onChange={(e) => setPhotoFile(e.target.files?.[0] || null)}
+              />
+            </label>
+          </div>
           <div className="min-w-0 flex-1">
             <h2 className="text-3xl font-black capitalize">{name || "Your profile"}</h2>
             <p className="mt-1 break-all text-slate-300">{user.email || "Email unavailable"}</p>
@@ -222,6 +233,16 @@ const StudentProfilePanel = ({ auth }) => {
           </button>
         )}
       </Card>
+
+      {/* Badi photo */}
+      {zoomed && shownImage && (
+        <div role="dialog" aria-modal="true" aria-label="Profile photo" onClick={() => setZoomed(false)} className="fixed inset-0 z-[100] flex items-center justify-center bg-slate-950/90 p-6">
+          <button type="button" autoFocus aria-label="Close photo" onClick={() => setZoomed(false)} className="absolute right-5 top-5 flex h-11 w-11 items-center justify-center rounded-full bg-white text-slate-900 hover:bg-orange-500">
+            <FaTimes />
+          </button>
+          <img src={shownImage} alt={name || "Student profile"} onClick={(e) => e.stopPropagation()} className="max-h-[85vh] w-[min(90vw,36rem)] rounded-3xl object-contain shadow-2xl" />
+        </div>
+      )}
 
       {/* Save bar */}
       <div className="sticky bottom-4 z-10 flex flex-wrap items-center justify-between gap-3 rounded-2xl bg-slate-900 p-4 text-white shadow-2xl sm:px-6">
