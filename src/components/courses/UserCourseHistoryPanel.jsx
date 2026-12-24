@@ -1,382 +1,202 @@
 import React, { useState, useMemo } from "react";
 import { Link, useNavigate } from "react-router-dom";
-import {
-  FaBookOpen,
-  FaCalendarAlt,
-  FaCheckCircle,
-  FaClock,
-  FaGraduationCap,
-  FaLayerGroup,
-  FaReceipt,
-  FaSearch,
-  FaShieldAlt,
-  FaTimes,
-  FaPrint,
-  FaUserTie,
-  FaBuilding,
-  FaArrowRight,
-  FaInfoCircle,
-} from "react-icons/fa";
+import { FaBookOpen, FaCheckCircle, FaReceipt, FaSearch, FaBuilding, FaArrowRight } from "react-icons/fa";
 import TaxInvoiceModal from "../payments/TaxInvoiceModal";
 import { formatCourseDuration } from "../../utils/courseDuration";
 
-const statusBadgeStyles = {
-  BATCH_ACTIVE: "bg-emerald-50 text-emerald-700 border-emerald-200",
-  ENROLLED: "bg-amber-50 text-amber-700 border-amber-200",
-  APPLIED: "bg-purple-50 text-purple-700 border-purple-200",
-  COMPLETED: "bg-blue-50 text-blue-700 border-blue-200",
+const statusStyles = {
+  BATCH_ACTIVE: { label: "Batch Active", badge: "bg-emerald-100 text-emerald-800", bar: "bg-emerald-500" },
+  ENROLLED: { label: "Batch Pending", badge: "bg-amber-100 text-amber-800", bar: "bg-amber-500" },
+  APPLIED: { label: "Applied", badge: "bg-purple-100 text-purple-800", bar: "bg-purple-500" },
+  COMPLETED: { label: "Completed", badge: "bg-blue-100 text-blue-800", bar: "bg-blue-500" },
 };
 
-const UserCourseHistoryPanel = ({
-  courses = [],
-  currentUser = null,
-  onSelectCourse = null,
-  onViewPayments = null,
-}) => {
+const filters = [
+  ["ALL", "All"], ["BATCH_ACTIVE", "Active"], ["ENROLLED", "Awaiting batch"], ["APPLIED", "Applied"], ["COMPLETED", "Completed"],
+];
+
+const getStatus = (course) =>
+  course.enrollment_status === "COMPLETED" ? "COMPLETED"
+    : course.is_allocated ? "BATCH_ACTIVE"
+    : course.enrollment_status === "APPLIED" ? "APPLIED"
+    : "ENROLLED";
+
+const UserCourseHistoryPanel = ({ courses = [], currentUser = null, onSelectCourse = null }) => {
   const navigate = useNavigate();
   const [search, setSearch] = useState("");
   const [statusFilter, setStatusFilter] = useState("ALL");
   const [selectedReceipt, setSelectedReceipt] = useState(null);
 
   const filteredCourses = useMemo(() => {
+    const term = search.toLowerCase().trim();
     return courses.filter((course) => {
-      let statusKey = "ENROLLED";
-      if (course.enrollment_status === "COMPLETED") statusKey = "COMPLETED";
-      else if (course.is_allocated) statusKey = "BATCH_ACTIVE";
-      else if (course.enrollment_status === "APPLIED") statusKey = "APPLIED";
-
-      const matchesStatus =
-        statusFilter === "ALL" || statusKey === statusFilter;
-
-      const term = search.toLowerCase().trim();
-      if (!term) return matchesStatus;
-
-      const title = course.title?.toLowerCase() || "";
-      const category = course.category?.toLowerCase() || "";
-      const mentor = course.mentor_name?.toLowerCase() || "";
-      const college = course.college_name?.toLowerCase() || "";
-      const batchName = course.batch_name?.toLowerCase() || "";
-
-      const matchesSearch =
-        title.includes(term) ||
-        category.includes(term) ||
-        mentor.includes(term) ||
-        college.includes(term) ||
-        batchName.includes(term);
-
-      return matchesStatus && matchesSearch;
+      if (statusFilter !== "ALL" && getStatus(course) !== statusFilter) return false;
+      if (!term) return true;
+      return [course.title, course.category, course.mentor_name, course.college_name, course.batch_name]
+        .some((text) => text?.toLowerCase().includes(term));
     });
   }, [courses, statusFilter, search]);
 
-  const metrics = useMemo(() => {
-    const totalEnrolled = courses.length;
-    const activeBatches = courses.filter((c) => c.is_allocated).length;
-    const appliedCount = courses.filter(
-      (c) => c.enrollment_status === "APPLIED"
-    ).length;
-    const totalWeeks = courses.reduce(
-      (sum, c) => sum + (Number(c.duration_weeks) || 0),
-      0
-    );
-
-    return { totalEnrolled, activeBatches, appliedCount, totalWeeks };
-  }, [courses]);
+  const activeBatches = courses.filter((c) => c.is_allocated).length;
+  const totalWeeks = courses.reduce((sum, c) => sum + (Number(c.duration_weeks) || 0), 0);
+  const stats = [
+    ["Active batches", activeBatches, "bg-emerald-400"],
+    ["Pending allocation", courses.length - activeBatches, "bg-amber-400"],
+    ["Weeks of training", totalWeeks, "bg-orange-500"],
+  ];
 
   return (
     <div className="space-y-6">
-      {/* Banner & Metric Header */}
-      <div className="rounded-2xl border border-orange-200 bg-gradient-to-r from-orange-50 via-amber-50/60 to-orange-50 p-6 shadow-xs">
-        <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
-          <div className="flex items-center gap-4">
-            <div className="flex h-13 w-13 shrink-0 items-center justify-center rounded-2xl bg-orange-500 text-white text-2xl shadow-md">
-              <FaGraduationCap />
-            </div>
-            <div>
-              <h2 className="text-xl sm:text-2xl font-black text-slate-900">
-                Course &amp; Enrollment History
-              </h2>
-              <p className="text-xs sm:text-sm text-slate-600 mt-0.5">
-                Full chronological record of your academy admissions, batch allocations, and live classes.
-              </p>
-            </div>
+      {/* Summary hero */}
+      <section className="rounded-3xl bg-slate-900 p-6 text-white shadow-xl sm:p-10">
+        <div className="flex flex-wrap items-start justify-between gap-4">
+          <div>
+            <h2 className="text-sm font-bold text-slate-300">Total courses enrolled</h2>
+            <p className="mt-1 text-4xl font-black sm:text-6xl">{courses.length}</p>
           </div>
-
-          <Link
-            to="/courses"
-            className="inline-flex items-center justify-center gap-2 rounded-xl bg-orange-500 px-4 py-2.5 text-xs font-bold text-white shadow-xs hover:bg-orange-600 transition hover:scale-105 shrink-0"
-          >
-            <FaBookOpen />
-            Browse New Courses
+          <Link to="/courses" className="inline-flex items-center gap-2 rounded-full bg-orange-500 px-5 py-3 text-sm font-bold text-slate-900 hover:bg-orange-400">
+            <FaBookOpen /> Browse new courses
           </Link>
         </div>
-
-        {/* Metrics Row */}
-        <div className="mt-6 grid grid-cols-2 gap-3 sm:grid-cols-4">
-          <div className="rounded-xl border border-orange-100 bg-white/80 p-3.5 backdrop-blur-xs">
-            <span className="text-[11px] font-bold uppercase tracking-wider text-slate-500">
-              Total Enrolled
-            </span>
-            <p className="mt-1 text-lg sm:text-xl font-black text-slate-900">
-              {metrics.totalEnrolled}
-            </p>
-          </div>
-          <div className="rounded-xl border border-emerald-100 bg-white/80 p-3.5 backdrop-blur-xs">
-            <span className="text-[11px] font-bold uppercase tracking-wider text-emerald-700">
-              Active Batches
-            </span>
-            <p className="mt-1 text-lg sm:text-xl font-black text-emerald-600">
-              {metrics.activeBatches}
-            </p>
-          </div>
-          <div className="rounded-xl border border-amber-100 bg-white/80 p-3.5 backdrop-blur-xs">
-            <span className="text-[11px] font-bold uppercase tracking-wider text-amber-700">
-              Pending Allocation
-            </span>
-            <p className="mt-1 text-lg sm:text-xl font-black text-amber-600">
-              {metrics.totalEnrolled - metrics.activeBatches}
-            </p>
-          </div>
-          <div className="rounded-xl border border-slate-200 bg-white/80 p-3.5 backdrop-blur-xs">
-            <span className="text-[11px] font-bold uppercase tracking-wider text-slate-500">
-              Curriculum Training
-            </span>
-            <p className="mt-1 text-lg sm:text-xl font-black text-slate-700">
-              {metrics.totalWeeks} Weeks
-            </p>
-          </div>
+        <div className="mt-8 grid grid-cols-3 gap-3">
+          {stats.map(([label, value, bar]) => (
+            <div key={label} className="rounded-2xl bg-white/10 p-4">
+              <div className={`mb-3 h-1.5 w-8 rounded-full ${bar}`} />
+              <p className="text-3xl font-black">{value}</p>
+              <p className="text-xs font-bold text-slate-300">{label}</p>
+            </div>
+          ))}
         </div>
-      </div>
+      </section>
 
-      {/* Search and Status Filters */}
-      <div className="flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-3">
-        <div className="relative flex-1 max-w-md">
-          <FaSearch className="absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-400 text-sm" />
+      {/* Search and filter */}
+      <div className="flex flex-col gap-3">
+        <label className="relative block w-full max-w-md">
+          <FaSearch className="absolute left-5 top-1/2 -translate-y-1/2 text-slate-400" />
           <input
-            type="text"
-            placeholder="Search enrolled courses by title, mentor, college..."
+            type="search"
+            aria-label="Search enrolled courses"
+            placeholder="Search by title, mentor or college"
             value={search}
             onChange={(e) => setSearch(e.target.value)}
-            className="w-full rounded-xl border border-slate-200 bg-white pl-9 pr-4 py-2.5 text-xs sm:text-sm font-medium text-slate-800 placeholder-slate-400 shadow-2xs focus:border-orange-500 focus:outline-none focus:ring-1 focus:ring-orange-500"
+            className="w-full rounded-full bg-white py-3 pl-12 pr-4 text-sm shadow-md outline-none focus:ring-2 focus:ring-orange-500"
           />
-        </div>
-
-        <div className="flex items-center gap-2">
-          <span className="text-xs font-bold text-slate-500 hidden sm:inline">Filter:</span>
-          <select
-            value={statusFilter}
-            onChange={(e) => setStatusFilter(e.target.value)}
-            className="rounded-xl border border-slate-200 bg-white px-3 py-2 text-xs font-bold text-slate-700 shadow-2xs focus:border-orange-500 focus:outline-none"
-          >
-            <option value="ALL">All Statuses</option>
-            <option value="BATCH_ACTIVE">Active Batches Only</option>
-            <option value="ENROLLED">Enrolled (Awaiting Batch)</option>
-            <option value="APPLIED">Applied Only</option>
-            <option value="COMPLETED">Completed</option>
-          </select>
+        </label>
+        <div className="flex flex-wrap gap-2">
+          {filters.map(([value, label]) => (
+            <button
+              key={value}
+              type="button"
+              aria-pressed={statusFilter === value}
+              onClick={() => setStatusFilter(value)}
+              className={`rounded-full px-5 py-2.5 text-sm font-bold transition ${
+                statusFilter === value ? "bg-slate-900 text-white" : "bg-white text-slate-700 shadow-sm hover:bg-orange-50"
+              }`}
+            >
+              {label}
+            </button>
+          ))}
         </div>
       </div>
 
-      {/* Courses List */}
-      {filteredCourses.length === 0 ? (
-        <div className="rounded-2xl border border-dashed border-slate-300 bg-white p-10 text-center">
-          <div className="mx-auto flex h-14 w-14 items-center justify-center rounded-2xl bg-orange-50 text-orange-500 text-2xl shadow-inner mb-4">
-            <FaBookOpen />
-          </div>
-          <h3 className="text-base font-bold text-slate-800">No courses in history</h3>
-          <p className="mt-1 text-xs sm:text-sm text-slate-500 max-w-md mx-auto">
+      {!filteredCourses.length ? (
+        <div className="rounded-3xl border-2 border-dashed border-orange-300 bg-orange-50 p-10 text-center">
+          <FaBookOpen className="mx-auto mb-3 text-4xl text-orange-500" />
+          <h3 className="font-bold text-slate-900">No courses in history</h3>
+          <p className="mx-auto mt-1 max-w-md text-sm text-slate-600">
             {search || statusFilter !== "ALL"
-              ? "No enrolled courses match your current search or filter."
-              : "You have not enrolled in any programs yet. Start learning today with our industry-led modules."}
+              ? "No enrolled courses match your search or filter."
+              : "You have not enrolled in any programs yet. Start learning with our industry-led modules."}
           </p>
-          <div className="mt-6 flex items-center justify-center gap-3">
-            <Link
-              to="/courses"
-              className="inline-flex items-center gap-2 rounded-xl bg-orange-500 px-5 py-2.5 text-xs font-bold text-white shadow-sm hover:bg-orange-600 transition hover:scale-105"
-            >
-              Explore Programs
-            </Link>
-          </div>
+          <Link to="/courses" className="mt-6 inline-block rounded-full bg-orange-500 px-6 py-3 text-sm font-bold text-slate-900 hover:bg-orange-400">
+            Explore programs
+          </Link>
         </div>
       ) : (
-        <div className="space-y-4">
+        <ul className="space-y-4">
           {filteredCourses.map((course) => {
-            const isAllocated = Boolean(course.is_allocated);
-            const statusKey =
-              course.enrollment_status === "COMPLETED"
-                ? "COMPLETED"
-                : isAllocated
-                ? "BATCH_ACTIVE"
-                : course.enrollment_status === "APPLIED"
-                ? "APPLIED"
-                : "ENROLLED";
-
-            const statusBadgeClass =
-              statusBadgeStyles[statusKey] || statusBadgeStyles.ENROLLED;
-
+            const { label, badge, bar } = statusStyles[getStatus(course)];
             const isCohort =
               course.enrollment_type === "COLLEGE_COHORT" ||
               (course.college_name && course.college_name !== "Individual");
+            const details = [
+              ["Batch timing", course.batch_timing ? `${course.batch_timing} BATCH` : "Standard Batch"],
+              ["Admission type", isCohort ? `College: ${course.college_name}` : "Individual"],
+              ["Instructor", course.mentor_name || "Allocation in progress"],
+              ["Batch", course.batch_name || "Pending assignment"],
+            ];
 
             return (
-              <div
-                key={course.enrollment_id || course.id}
-                className="rounded-2xl border border-slate-200 bg-white p-5 sm:p-6 shadow-xs hover:border-orange-300 transition space-y-4"
-              >
-                {/* Header row: Category, Title & Badges */}
-                <div className="flex flex-col sm:flex-row sm:items-start sm:justify-between gap-3">
-                  <div>
-                    <div className="flex items-center gap-2 flex-wrap">
-                      <span className="rounded-md bg-orange-50 border border-orange-200 px-2.5 py-0.5 text-[11px] font-black uppercase tracking-wider text-orange-700">
+              <li key={course.enrollment_id || course.id} className="flex overflow-hidden rounded-3xl bg-white shadow-lg">
+                <div aria-hidden="true" className={`w-2 shrink-0 ${bar}`} />
+                <div className="min-w-0 flex-1 p-5 sm:p-6">
+                  <div className="flex flex-wrap items-start justify-between gap-3">
+                    <div>
+                      <p className="text-xs font-bold text-orange-600">
                         {course.category || "TECHNOLOGY"}
-                      </span>
-                      {course.duration_weeks && (
-                        <span className="text-xs font-semibold text-slate-400">
-                          &bull; {formatCourseDuration(course.duration_weeks)}
+                        {course.duration_weeks ? ` • ${formatCourseDuration(course.duration_weeks)}` : ""}
+                        {course.enrollment_id ? ` • #ENR-${course.enrollment_id}` : ""}
+                      </p>
+                      <h3 className="mt-1 text-xl font-black text-slate-900">{course.title}</h3>
+                      <p className="mt-1 text-xs text-slate-500">
+                        Enrolled:{" "}
+                        {course.joined_at
+                          ? new Date(course.joined_at).toLocaleDateString("en-IN", { day: "numeric", month: "short", year: "numeric" })
+                          : "N/A"}
+                      </p>
+                    </div>
+                    <span className={`rounded-full px-4 py-1.5 text-xs font-bold ${badge}`}>{label}</span>
+                  </div>
+
+                  <dl className="mt-4 grid gap-3 rounded-2xl bg-slate-50 p-4 sm:grid-cols-2 lg:grid-cols-4">
+                    {details.map(([term, value]) => (
+                      <div key={term}>
+                        <dt className="text-xs text-slate-500">{term}</dt>
+                        <dd className="text-sm font-bold text-slate-800">{value}</dd>
+                      </div>
+                    ))}
+                  </dl>
+
+                  <div className="mt-4 flex flex-wrap items-center justify-between gap-3">
+                    <div className="flex flex-wrap items-center gap-3 text-sm font-bold">
+                      {course.payment ? (
+                        <>
+                          <span className="inline-flex items-center gap-1.5 text-emerald-700">
+                            <FaCheckCircle /> Fee paid: ₹{Number(course.payment.amount || 0).toLocaleString("en-IN")}
+                          </span>
+                          <button type="button" onClick={() => setSelectedReceipt(course.payment)} className="inline-flex items-center gap-1.5 text-orange-600 underline">
+                            <FaReceipt /> View invoice
+                          </button>
+                        </>
+                      ) : isCohort ? (
+                        <span className="inline-flex items-center gap-1.5 text-blue-700">
+                          <FaBuilding /> Institution sponsored admission
                         </span>
-                      )}
-                      {course.enrollment_id && (
-                        <span className="font-mono text-[11px] text-slate-400 bg-slate-100 px-2 py-0.5 rounded-md">
-                          #ENR-{course.enrollment_id}
-                        </span>
+                      ) : (
+                        <span className="text-slate-500">Admission active</span>
                       )}
                     </div>
-                    <h3 className="mt-2 text-lg sm:text-xl font-black text-slate-900 leading-tight">
-                      {course.title}
-                    </h3>
-                  </div>
-
-                  <div className="flex items-center gap-2 flex-wrap sm:flex-col sm:items-end">
-                    <span
-                      className={`inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-bold border ${statusBadgeClass}`}
-                    >
-                      <span
-                        className={`h-2 w-2 rounded-full ${
-                          isAllocated
-                            ? "bg-emerald-500 animate-pulse"
-                            : "bg-amber-500"
-                        }`}
-                      />
-                      {isAllocated
-                        ? "Batch Active"
-                        : course.enrollment_status === "APPLIED"
-                        ? "Applied"
-                        : "Batch Pending"}
-                    </span>
-                    <span className="text-[11px] font-semibold text-slate-500">
-                      Enrolled:{" "}
-                      {course.joined_at
-                        ? new Date(course.joined_at).toLocaleDateString("en-IN", {
-                            day: "numeric",
-                            month: "short",
-                            year: "numeric",
-                          })
-                        : "N/A"}
-                    </span>
-                  </div>
-                </div>
-
-                {/* Enrollment & Batch Details Grid */}
-                <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4 rounded-xl bg-slate-50 p-4 border border-slate-100 text-xs">
-                  <div>
-                    <span className="text-slate-400 block font-semibold text-[11px] uppercase tracking-wider">
-                      Batch Timing
-                    </span>
-                    <span className="font-bold text-slate-800 mt-0.5 block">
-                      {course.batch_timing
-                        ? `${course.batch_timing} BATCH`
-                        : "Standard Batch"}
-                    </span>
-                  </div>
-
-                  <div>
-                    <span className="text-slate-400 block font-semibold text-[11px] uppercase tracking-wider">
-                      Admission Type
-                    </span>
-                    <span className="font-bold text-slate-800 mt-0.5 block">
-                      {isCohort ? `College: ${course.college_name}` : "Individual Admission"}
-                    </span>
-                  </div>
-
-                  <div>
-                    <span className="text-slate-400 block font-semibold text-[11px] uppercase tracking-wider">
-                      Assigned Instructor
-                    </span>
-                    <span className="font-bold text-slate-800 mt-0.5 block flex items-center gap-1">
-                      <FaUserTie className="text-orange-500 text-xs shrink-0" />
-                      {course.mentor_name || "Allocation in progress"}
-                    </span>
-                  </div>
-
-                  <div>
-                    <span className="text-slate-400 block font-semibold text-[11px] uppercase tracking-wider">
-                      Batch Schedule
-                    </span>
-                    <span className="font-bold text-slate-800 mt-0.5 block">
-                      {course.batch_name || "Pending batch assignment"}
-                    </span>
-                  </div>
-                </div>
-
-                {/* Footer Row: Payment Info & Classroom Action */}
-                <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 pt-2 border-t border-slate-100">
-                  <div className="flex items-center gap-2 flex-wrap">
-                    {course.payment ? (
-                      <div className="flex items-center gap-2">
-                        <span className="inline-flex items-center gap-1.5 rounded-full bg-emerald-50 border border-emerald-200 px-3 py-1 text-xs font-bold text-emerald-700">
-                          <FaCheckCircle className="text-emerald-500" />
-                          Fee Paid: ₹{Number(course.payment.amount || 0).toLocaleString("en-IN")}
-                        </span>
-                        <button
-                          type="button"
-                          onClick={() => setSelectedReceipt(course.payment)}
-                          className="inline-flex items-center gap-1 text-xs font-bold text-orange-600 hover:text-orange-700 underline cursor-pointer"
-                        >
-                          <FaReceipt className="text-orange-500" />
-                          View Invoice
-                        </button>
-                      </div>
-                    ) : isCohort ? (
-                      <span className="inline-flex items-center gap-1.5 rounded-full bg-blue-50 border border-blue-200 px-3 py-1 text-xs font-bold text-blue-700">
-                        <FaBuilding className="text-blue-500" />
-                        Institution Sponsored Admission
-                      </span>
-                    ) : (
-                      <span className="inline-flex items-center gap-1.5 rounded-full bg-slate-100 border border-slate-200 px-3 py-1 text-xs font-bold text-slate-600">
-                        Admission Active
-                      </span>
-                    )}
-                  </div>
-
-                  <div className="flex items-center gap-2.5">
                     <button
                       type="button"
                       onClick={() => {
-                        if (onSelectCourse) {
-                          onSelectCourse(course.course_id || course.id);
-                        } else {
-                          navigate(`/course/${course.course_id || course.id}/classes`);
-                        }
+                        const id = course.course_id || course.id;
+                        if (onSelectCourse) onSelectCourse(id);
+                        else navigate(`/course/${id}/classes`);
                       }}
-                      className="inline-flex items-center gap-2 rounded-xl bg-orange-500 hover:bg-orange-600 px-4 py-2 text-xs font-bold text-white shadow-2xs transition hover:scale-105 cursor-pointer"
+                      className="inline-flex items-center gap-2 rounded-full bg-slate-900 px-5 py-2.5 text-sm font-bold text-white hover:bg-slate-700"
                     >
-                      <span>Enter Classroom</span>
-                      <FaArrowRight className="text-[11px]" />
+                      Enter classroom <FaArrowRight size={11} />
                     </button>
                   </div>
                 </div>
-              </div>
+              </li>
             );
           })}
-        </div>
+        </ul>
       )}
 
-      {/* Official Tax Invoice Modal */}
       {selectedReceipt && (
-        <TaxInvoiceModal
-          receipt={selectedReceipt}
-          currentUser={currentUser}
-          onClose={() => setSelectedReceipt(null)}
-        />
+        <TaxInvoiceModal receipt={selectedReceipt} currentUser={currentUser} onClose={() => setSelectedReceipt(null)} />
       )}
     </div>
   );

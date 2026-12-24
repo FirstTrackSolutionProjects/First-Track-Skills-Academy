@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { Link, Navigate, useNavigate } from "react-router-dom";
 import { toast } from "react-toastify";
 import {
@@ -399,42 +399,8 @@ const RoleDashboard = () => {
               </div>
             </div>
 
-            {/* Right: Mobile Section Pill & Actions (< lg) / Desktop Quick Links (lg+) */}
-            <div className="flex items-center gap-1.5 sm:gap-2.5 shrink-0">
-              {/* Mobile Right Controls (< lg) */}
-              <div className="lg:hidden flex items-center gap-1.5 sm:gap-2">
-                <span className="inline-flex items-center px-2 sm:px-2.5 py-1 rounded-full text-[11px] sm:text-xs font-bold bg-orange-100 text-orange-800 border border-orange-200/80 truncate max-w-[90px] xs:max-w-[120px] sm:max-w-[160px] shadow-2xs">
-                  {activeMenu}
-                </span>
-                <Link
-                  to="/"
-                  className="flex h-9 w-9 items-center justify-center rounded-xl border border-orange-200 bg-orange-50 text-orange-700 hover:bg-orange-100 hover:text-orange-800 transition shadow-2xs shrink-0"
-                  title="Return to Website Homepage"
-                >
-                  <FaHome className="text-sm text-orange-600" />
-                </Link>
-                <button
-                  type="button"
-                  onClick={logoutUser}
-                  className="flex h-9 w-9 items-center justify-center rounded-xl border border-red-200 bg-red-50 text-red-600 hover:bg-red-100 hover:text-red-700 transition shadow-2xs shrink-0 cursor-pointer"
-                  title="Logout"
-                  aria-label="Logout"
-                >
-                  <FaSignOutAlt className="text-sm" />
-                </button>
-                <span className="hidden sm:inline-flex items-center rounded-full border border-orange-200 bg-orange-50/70 px-2.5 py-1 text-xs font-bold text-orange-700">
-                  {role}
-                </span>
-              </div>
-
-              {/* Desktop user chip */}
-              <div className="hidden lg:flex items-center gap-3 rounded-full bg-slate-900 py-1.5 pl-1.5 pr-5 text-white">
-                <span className="flex h-9 w-9 items-center justify-center rounded-full bg-orange-500 font-black text-slate-900">
-                  {(auth.user.first_name || auth.user.name || "U")[0].toUpperCase()}
-                </span>
-                <span className="text-sm font-bold">{auth.user.first_name || auth.user.name || "User"}</span>
-              </div>
-            </div>
+            {/* Right: Profile menu */}
+            <ProfileMenu user={auth.user} onProfile={() => handleMenuClick("Profile")} />
           </div>
         </header>
 
@@ -505,6 +471,85 @@ const RoleDashboard = () => {
           )}
         </main>
       </section>
+    </div>
+  );
+};
+
+const ProfileMenu = ({ user, onProfile }) => {
+  const [open, setOpen] = useState(false);
+  const [imageFailed, setImageFailed] = useState(false);
+  const menuRef = useRef(null);
+  const image = user.student_profile?.profile_image || user.mentor_profile?.profile_image;
+  const name = user.first_name || user.name || "User";
+
+  useEffect(() => setImageFailed(false), [image]);
+
+  useEffect(() => {
+    if (!open) return;
+    const close = (e) => {
+      if (e.key === "Escape" || (e.type === "mousedown" && !menuRef.current?.contains(e.target))) setOpen(false);
+    };
+    document.addEventListener("mousedown", close);
+    document.addEventListener("keydown", close);
+    return () => {
+      document.removeEventListener("mousedown", close);
+      document.removeEventListener("keydown", close);
+    };
+  }, [open]);
+
+  const avatar = (size) =>
+    image && !imageFailed ? (
+      <img src={image} alt="" onError={() => setImageFailed(true)} className={size + " shrink-0 rounded-full border-2 border-orange-500 object-cover"} />
+    ) : (
+      <span className={size + " flex shrink-0 items-center justify-center rounded-full bg-orange-500 font-black text-slate-900"}>
+        {name[0].toUpperCase()}
+      </span>
+    );
+
+  return (
+    <div ref={menuRef} className="relative shrink-0">
+      <button
+        type="button"
+        onClick={() => setOpen((value) => !value)}
+        aria-expanded={open}
+        aria-label="Open account menu"
+        className="flex cursor-pointer items-center gap-3 rounded-full bg-slate-900 p-1.5 text-white transition hover:bg-slate-700 sm:pr-4"
+      >
+        {avatar("h-9 w-9")}
+        <span className="hidden text-sm font-bold sm:block">{name}</span>
+        <FaChevronDown className={"mr-1.5 text-xs transition sm:mr-0 " + (open ? "rotate-180" : "")} />
+      </button>
+
+      {open && (
+        <div className="absolute right-0 top-full z-50 mt-3 w-64 overflow-hidden rounded-2xl border border-slate-100 bg-white shadow-2xl">
+          <div className="flex items-center gap-3 border-b border-slate-100 bg-orange-50 p-4">
+            {avatar("h-12 w-12")}
+            <div className="min-w-0">
+              <p className="truncate font-black text-slate-900">{name}</p>
+              <p className="truncate text-xs text-slate-500">{user.email}</p>
+            </div>
+          </div>
+          <div className="p-2">
+            <button
+              type="button"
+              onClick={() => {
+                setOpen(false);
+                onProfile();
+              }}
+              className="flex w-full cursor-pointer items-center gap-3 rounded-xl px-3 py-3 text-sm font-bold text-slate-700 hover:bg-orange-50 hover:text-orange-600"
+            >
+              <FaUserGraduate /> My profile
+            </button>
+            <button
+              type="button"
+              onClick={logoutUser}
+              className="flex w-full cursor-pointer items-center gap-3 rounded-xl px-3 py-3 text-sm font-bold text-red-600 hover:bg-red-50"
+            >
+              <FaSignOutAlt /> Logout
+            </button>
+          </div>
+        </div>
+      )}
     </div>
   );
 };
@@ -580,118 +625,82 @@ const MiniMetric = ({ label, value, onClick }) => (
 );
 
 const CoursePanel = ({ courses, isStudent, onSelectCourse, onNavigate }) => (
-  <Panel
-    icon={<FaBookOpen />}
-    title={isStudent ? "My Enrolled Courses" : "Courses"}
-    action={
-      isStudent && courses.length > 0 ? (
-        <button
-          type="button"
-          onClick={() => onNavigate?.("Course History")}
-          className="text-xs font-bold text-orange-600 hover:text-orange-700 underline cursor-pointer"
-        >
-          View Full History &rarr;
+  <div className="space-y-5">
+    <div className="flex flex-wrap items-center justify-between gap-3">
+      <div>
+        <h2 className="text-2xl font-black text-slate-900">{isStudent ? "My Enrolled Courses" : "Courses"}</h2>
+        <p className="text-sm text-slate-500">
+          {courses.length} {courses.length === 1 ? "course" : "courses"}
+        </p>
+      </div>
+      {isStudent && courses.length > 0 && (
+        <button type="button" onClick={() => onNavigate?.("Course History")} className="cursor-pointer rounded-full bg-slate-900 px-5 py-2.5 text-sm font-bold text-white hover:bg-slate-700">
+          View full history &rarr;
         </button>
-      ) : null
-    }
-  >
+      )}
+    </div>
+
     {courses.length ? (
-      <div className="grid gap-5 md:grid-cols-2 xl:grid-cols-3">
-        {courses.map((course) => (
-          <div
-            key={course.enrollment_id || course.id}
-            onClick={() => isStudent && onSelectCourse?.(course.course_id || course.id)}
-            className={`rounded-2xl border border-slate-200 bg-white p-5 shadow-sm transition flex flex-col justify-between ${
-              isStudent ? "cursor-pointer hover:border-orange-400 hover:shadow-lg hover:-translate-y-1 group" : ""
-            }`}
-          >
-            <div>
-              <div className="flex items-center justify-between">
-                <span className="rounded-md bg-orange-50 border border-orange-100 px-2.5 py-1 text-xs font-bold text-orange-700">
-                  {course.category || "DEVOPS"}
-                </span>
-                {course.batch_timing && (
-                  <span className="rounded-full bg-orange-50 px-2.5 py-0.5 text-xs font-bold text-orange-600 border border-orange-100">
-                    {course.batch_timing} BATCH
-                  </span>
-                )}
-              </div>
-              <h3 className="mt-3 text-xl font-bold text-slate-900 group-hover:text-orange-600 transition">
-                {course.title}
-              </h3>
-              <p className="mt-2 text-sm text-slate-500 line-clamp-2">
-                {course.description || `Practical training & deployment. Duration: ${formatCourseDuration(course.duration_weeks)}.`}
-              </p>
-            </div>
+      <div className="grid gap-6 md:grid-cols-2 xl:grid-cols-3">
+        {courses.map((course) => {
+          const status =
+            course.enrollment_status === "APPLIED" ? "Applied" : course.is_allocated ? "Batch Active" : "Enrolled";
 
-            {isStudent ? (
-              <div className="mt-5 pt-4 border-t border-slate-100 flex flex-col gap-2.5">
-                <div className="flex items-center justify-between">
-                  {course.enrollment_status === "APPLIED" ? (
-                    <span className="text-xs font-bold text-purple-700 bg-purple-50 border border-purple-200 rounded-full px-2.5 py-1 flex items-center gap-1.5">
-                      <span className="h-2 w-2 rounded-full bg-purple-500 inline-block animate-pulse" />
-                      Applied
-                    </span>
-                  ) : course.is_allocated ? (
-                    <span className="text-xs font-bold text-emerald-700 bg-emerald-50 border border-emerald-200 rounded-full px-2.5 py-1 flex items-center gap-1.5">
-                      <span className="h-2 w-2 rounded-full bg-emerald-500 inline-block animate-pulse" />
-                      Batch Active
-                    </span>
-                  ) : (
-                    <span className="text-xs font-bold text-amber-700 bg-amber-50 border border-amber-200 rounded-full px-2.5 py-1 flex items-center gap-1.5">
-                      <span className="h-2 w-2 rounded-full bg-amber-500 inline-block animate-pulse" />
-                      Enrolled
-                    </span>
-                  )}
-                  <span className="inline-flex items-center gap-1 text-xs font-bold text-orange-600 group-hover:translate-x-1 transition">
-                    View Classes &rarr;
-                  </span>
+          return (
+            <div
+              key={course.enrollment_id || course.id}
+              onClick={() => isStudent && onSelectCourse?.(course.course_id || course.id)}
+              className={"group flex flex-col overflow-hidden rounded-3xl bg-white shadow-lg transition " + (isStudent ? "cursor-pointer hover:-translate-y-1 hover:shadow-2xl" : "")}
+            >
+              <div className="relative overflow-hidden bg-slate-900 p-6 text-white">
+                <div aria-hidden="true" className="absolute -right-10 -top-12 h-36 w-36 rounded-full border-[14px] border-orange-500/70" />
+                <p className="relative text-xs font-bold text-orange-400">{course.category || "DEVOPS"}</p>
+                <h3 className="relative mt-2 pr-10 text-xl font-black">{course.title}</h3>
+              </div>
+              <div className="flex flex-1 flex-col p-6">
+                <p className="line-clamp-2 text-sm text-slate-600">
+                  {course.description || `Practical training & deployment. Duration: ${formatCourseDuration(course.duration_weeks)}.`}
+                </p>
+                <div className="mt-4 flex flex-wrap gap-2 text-xs font-bold">
+                  {isStudent && <span className="rounded-full bg-orange-100 px-3 py-1 text-orange-800">{status}</span>}
+                  {course.batch_timing && <span className="rounded-full bg-slate-100 px-3 py-1 text-slate-700">{course.batch_timing} BATCH</span>}
+                  {!isStudent && <span className="rounded-full bg-slate-100 px-3 py-1 text-slate-700">{formatCourseDuration(course.duration_weeks)}</span>}
                 </div>
-
-                {course.is_allocated && (
-                  <div className="grid grid-cols-2 gap-2 text-xs bg-slate-50 rounded-lg p-2.5 border border-slate-100">
-                    <div>
-                      <span className="text-slate-400 block font-medium">Batch:</span>
-                      <span className="font-bold text-slate-800">{course.batch_name || "Assigned Batch"}</span>
-                    </div>
-                    <div>
-                      <span className="text-slate-400 block font-medium">Instructor:</span>
-                      <span className="font-bold text-slate-800">{course.mentor_name || "Instructor"}</span>
-                    </div>
-                  </div>
+                {isStudent && course.is_allocated && (
+                  <p className="mt-3 text-xs text-slate-500">
+                    {course.batch_name || "Assigned Batch"} • {course.mentor_name || "Instructor"}
+                  </p>
+                )}
+                {isStudent && (
+                  <button type="button" className="mt-auto w-full rounded-full bg-orange-500 py-3 text-sm font-black text-slate-900 group-hover:bg-orange-400">
+                    View classes &rarr;
+                  </button>
                 )}
               </div>
-            ) : (
-              <p className="mt-4 pt-3 border-t border-slate-100 text-xs font-semibold text-slate-400">
-                Duration: {formatCourseDuration(course.duration_weeks)}
-              </p>
-            )}
-          </div>
-        ))}
+            </div>
+          );
+        })}
       </div>
     ) : (
-      <div className="rounded-2xl border-2 border-dashed border-orange-300 bg-orange-50 p-10 text-center">
-        <p className="font-semibold text-slate-700 text-base">
-          {isStudent
-            ? "You have not enrolled in any courses yet."
-            : "No courses found."}
+      <div className="relative overflow-hidden rounded-3xl bg-slate-900 p-10 text-center text-white shadow-xl sm:p-16">
+        <div aria-hidden="true" className="absolute -right-16 -top-20 h-60 w-60 rounded-full border-[22px] border-orange-500/70" />
+        <FaBookOpen className="relative mx-auto text-5xl text-orange-500" />
+        <p className="relative mt-4 text-2xl font-black">
+          {isStudent ? "You have not enrolled in any courses yet" : "No courses found"}
         </p>
-        <p className="mt-1 text-sm text-slate-500">
+        <p className="relative mx-auto mt-2 max-w-md text-slate-300">
           {isStudent
             ? "Explore our career-oriented programs and enroll to access live classrooms and projects."
             : "Courses will appear here once configured."}
         </p>
         {isStudent && (
-          <Link
-            to="/courses"
-            className="mt-5 inline-flex items-center gap-2 rounded-xl bg-orange-500 hover:bg-orange-600 px-6 py-3 text-sm font-bold text-white transition shadow-md hover:scale-105"
-          >
+          <Link to="/courses" className="relative mt-6 inline-block rounded-full bg-orange-500 px-8 py-3 font-black text-slate-900 hover:bg-orange-400">
             Explore Courses
           </Link>
         )}
       </div>
     )}
-  </Panel>
+  </div>
 );
 
 const BatchPanel = ({ batches, onOpenBatch }) => (
