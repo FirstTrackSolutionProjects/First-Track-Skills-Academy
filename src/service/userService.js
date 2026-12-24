@@ -10,6 +10,11 @@ export const updateStudentResume = async (resume) => {
   return response.data;
 };
 
+export const updateMyStudentProfile = async (payload) => {
+  const response = await axiosUserInstance.patch('/me/profile', payload);
+  return response.data.data;
+};
+
 export const getMyReferralSummary = async () => {
   const response = await axiosUserInstance.get('/me/referrals');
   return response.data.data;

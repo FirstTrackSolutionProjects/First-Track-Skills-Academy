@@ -28,6 +28,7 @@ import StudentAttendancePanel from "../components/attendance/StudentAttendancePa
 import UserCourseHistoryPanel from "../components/courses/UserCourseHistoryPanel";
 import UserPaymentHistoryPanel from "../components/payments/UserPaymentHistoryPanel";
 import ReferralWalletPanel from "../components/referrals/ReferralWalletPanel";
+import StudentProfilePanel from "../components/profile/StudentProfilePanel";
 import { formatCourseDuration } from "../utils/courseDuration";
 
 const roleCopy = {
@@ -492,11 +493,11 @@ const RoleDashboard = () => {
                 <StudentAttendancePanel />
               )}
               {activeMenu === "Profile" && (
-                <ProfilePanel
+                isStudent ? <StudentProfilePanel auth={auth} /> : <ProfilePanel
                   user={auth.user}
                   courses={courses}
                   batches={batches}
-                  isStudent={isStudent}
+                  isStudent={false}
                   onNavigate={handleMenuClick}
                 />
               )}
