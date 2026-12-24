@@ -319,7 +319,7 @@ const RoleDashboard = () => {
         </div>
 
         {/* Scrollable Middle: Navigation Menu */}
-        <div className="flex-1 min-h-0 overflow-y-auto px-4 sm:px-5 py-4">
+        <div className="flex-1 min-h-0 overflow-y-auto px-4 sm:px-5 py-4 [scrollbar-width:thin] [scrollbar-color:#334155_transparent]">
           <nav className="space-y-3">
             {sections.map((section) => (
               <SidebarSection

@@ -1,22 +1,31 @@
 ﻿import React, { useState, useEffect } from "react";
 import { toast } from "react-toastify";
-import {
-  FaCalendarCheck,
-  FaCalendarAlt,
-  FaClock,
-  FaCheckCircle,
-  FaTimesCircle,
-  FaExclamationCircle,
-  FaExternalLinkAlt,
-  FaChalkboardTeacher,
-  FaBookOpen,
-  FaLayerGroup,
-  FaSpinner,
-  FaInfoCircle,
-  FaGraduationCap,
-} from "react-icons/fa";
+import { FaExternalLinkAlt, FaBookOpen, FaSpinner, FaChevronDown } from "react-icons/fa";
 import { getMyAttendance } from "../../service/attendanceService";
 import StudentLiveSessionsPanel from "./StudentLiveSessionsPanel";
+
+const statusBadges = {
+  PRESENT: "bg-emerald-100 text-emerald-800",
+  ABSENT: "bg-rose-100 text-rose-800",
+  LATE: "bg-amber-100 text-amber-800",
+  EXCUSED: "bg-blue-100 text-blue-800",
+};
+
+const tone = (pct, total) =>
+  !total ? "text-slate-400" : pct >= 75 ? "text-emerald-500" : pct >= 50 ? "text-amber-500" : "text-rose-500";
+
+const Ring = ({ pct, total, size, textClass }) => (
+  <div className={`relative shrink-0 ${size}`}>
+    <svg viewBox="0 0 36 36" className={`h-full w-full -rotate-90 ${tone(pct, total)}`} aria-hidden="true">
+      <circle cx="18" cy="18" r="15.9" fill="none" stroke="currentColor" strokeWidth="3.5" opacity="0.2" />
+      <circle
+        cx="18" cy="18" r="15.9" fill="none" stroke="currentColor" strokeWidth="3.5" pathLength="100"
+        strokeDasharray={`${Math.min(pct, 100)} 100`}
+      />
+    </svg>
+    <span className={`absolute inset-0 flex items-center justify-center font-black ${textClass}`}>{pct}%</span>
+  </div>
+);
 
 const StudentAttendancePanel = () => {
   const [data, setData] = useState(null);
@@ -28,10 +37,7 @@ const StudentAttendancePanel = () => {
       setLoading(true);
       const res = await getMyAttendance();
       setData(res);
-      // Auto expand first course if present
-      if (res?.courses?.length) {
-        setExpandedCourseId(res.courses[0].course_id);
-      }
+      if (res?.courses?.length) setExpandedCourseId(res.courses[0].course_id);
     } catch (error) {
       toast.error(error.message || "Failed to load your attendance record");
       setData(null);
@@ -50,236 +56,138 @@ const StudentAttendancePanel = () => {
     absent_sessions: 0,
     overall_percentage: 0,
   };
-
-  const isHealthyOverall = overall.overall_percentage >= 75;
+  const total = overall.total_sessions;
+  const pct = overall.overall_percentage;
 
   if (loading) {
     return (
-      <div className="flex min-h-[360px] items-center justify-center gap-3 font-semibold text-blue-700">
+      <div className="flex min-h-[360px] items-center justify-center gap-3 font-semibold text-slate-700">
         <FaSpinner className="animate-spin text-xl text-orange-500" />
         Loading your attendance records...
       </div>
     );
   }
 
+  const stats = [
+    ["Total lectures", overall.total_sessions, "bg-orange-500"],
+    ["Attended", overall.attended_sessions, "bg-emerald-400"],
+    ["Missed", overall.absent_sessions, "bg-rose-400"],
+  ];
+
   return (
     <div className="space-y-6">
+      {/* Summary hero */}
+      <section className="rounded-3xl bg-slate-900 p-6 text-white shadow-xl sm:p-10">
+        <div className="flex flex-col items-center gap-8 md:flex-row">
+          <Ring pct={pct} total={total} size="h-44 w-44" textClass="text-4xl" />
+          <div className="w-full flex-1">
+            <h2 className="text-2xl font-black sm:text-3xl">
+              {!total ? "No lectures recorded yet" : pct >= 75 ? "You are in good standing" : "Your attendance is below 75%"}
+            </h2>
+            <p className="mt-2 text-slate-300">
+              Keep at least 75% attendance in each course to be eligible for certification, placement opportunities and hackathons.
+            </p>
+            <div className="mt-6 grid grid-cols-3 gap-3">
+              {stats.map(([label, value, bar]) => (
+                <div key={label} className="rounded-2xl bg-white/10 p-4">
+                  <div className={`mb-3 h-1.5 w-8 rounded-full ${bar}`} />
+                  <p className="text-3xl font-black">{value}</p>
+                  <p className="text-xs font-bold text-slate-300">{label}</p>
+                </div>
+              ))}
+            </div>
+          </div>
+        </div>
+      </section>
+
       <StudentLiveSessionsPanel />
-      {/* Overview Cards */}
-      <div className="grid grid-cols-2 sm:grid-cols-4 gap-4">
-        <div className="rounded-2xl border border-slate-200 bg-white p-5 shadow-xs">
-          <p className="text-xs font-bold uppercase tracking-wider text-slate-500">Overall Attendance</p>
-          <div className="flex items-baseline gap-2 mt-2">
-            <span
-              className={`text-3xl font-black ${
-                isHealthyOverall ? "text-emerald-600" : overall.overall_percentage >= 50 ? "text-amber-500" : "text-rose-600"
-              }`}
-            >
-              {overall.overall_percentage}%
-            </span>
-            <span className="text-xs font-semibold text-slate-400">
-              {isHealthyOverall ? "Good Standing" : "Below 75%"}
-            </span>
-          </div>
-          <div className="mt-3 h-2 w-full rounded-full bg-slate-100 overflow-hidden">
-            <div
-              className={`h-full rounded-full transition-all duration-500 ${
-                isHealthyOverall ? "bg-emerald-500" : overall.overall_percentage >= 50 ? "bg-amber-500" : "bg-rose-500"
-              }`}
-              style={{ width: `${Math.min(overall.overall_percentage, 100)}%` }}
-            />
-          </div>
-        </div>
 
-        <div className="rounded-2xl border border-blue-200 bg-blue-50/50 p-5 shadow-xs">
-          <p className="text-xs font-bold uppercase tracking-wider text-blue-700">Total Lectures</p>
-          <p className="text-3xl font-black text-blue-800 mt-2">{overall.total_sessions}</p>
-          <p className="text-xs text-blue-600 mt-1">Conducted so far</p>
-        </div>
-
-        <div className="rounded-2xl border border-emerald-200 bg-emerald-50/50 p-5 shadow-xs">
-          <p className="text-xs font-bold uppercase tracking-wider text-emerald-700">Attended</p>
-          <p className="text-3xl font-black text-emerald-700 mt-2">{overall.attended_sessions}</p>
-          <p className="text-xs text-emerald-600 mt-1">Present &amp; On-Time</p>
-        </div>
-
-        <div className="rounded-2xl border border-rose-200 bg-rose-50/50 p-5 shadow-xs">
-          <p className="text-xs font-bold uppercase tracking-wider text-rose-700">Missed</p>
-          <p className="text-3xl font-black text-rose-700 mt-2">{overall.absent_sessions}</p>
-          <p className="text-xs text-rose-600 mt-1">Unattended sessions</p>
-        </div>
-      </div>
-
-      {/* Minimum Attendance Policy Alert */}
-      <div className="flex items-start gap-3 rounded-2xl border border-blue-200 bg-blue-50 p-4 text-xs text-blue-800">
-        <FaInfoCircle className="mt-0.5 text-base text-blue-600 shrink-0" />
-        <div>
-          <p className="font-bold">Academy Attendance Requirement</p>
-          <p className="mt-0.5 text-blue-700 leading-relaxed">
-            Students are required to maintain a minimum of <span className="font-bold">75% attendance</span> in each enrolled course to be eligible for certification, company placement opportunities, and hackathons.
-          </p>
-        </div>
-      </div>
-
-      {/* Courses Attendance Breakdown */}
+      {/* Course wise breakdown */}
       <div className="space-y-4">
-        <h3 className="text-lg font-bold text-slate-900">Enrolled Courses &amp; Lecture Logs</h3>
+        <h3 className="text-xl font-black text-slate-900">Your courses and lecture logs</h3>
 
-        {!data?.courses || !data.courses.length ? (
-          <div className="rounded-2xl border border-slate-200 bg-white p-12 text-center text-slate-500 shadow-sm">
-            <FaBookOpen className="mx-auto text-4xl text-slate-300 mb-3" />
-            <p className="font-bold text-slate-700">No course enrollments found</p>
-            <p className="text-xs text-slate-400 mt-1">
-              Enroll in a course from the Courses tab to start tracking your classroom attendance.
+        {!data?.courses?.length ? (
+          <div className="rounded-3xl border-2 border-dashed border-orange-300 bg-orange-50 p-10 text-center">
+            <FaBookOpen className="mx-auto mb-3 text-4xl text-orange-500" />
+            <p className="font-bold text-slate-900">No course enrollments found</p>
+            <p className="mt-1 text-sm text-slate-600">
+              Enroll in a course from the Courses tab to start tracking your attendance.
             </p>
           </div>
         ) : (
           data.courses.map((course) => {
             const isExpanded = expandedCourseId === course.course_id;
-            const coursePct = course.attendance_percentage || 0;
-            const isCourseHealthy = coursePct >= 75;
 
             return (
-              <div
-                key={course.course_id}
-                className="rounded-2xl border border-slate-200 bg-white shadow-sm overflow-hidden"
-              >
-                {/* Course Header Bar */}
-                <div className="p-5 flex flex-col md:flex-row md:items-center justify-between gap-4 bg-white">
-                  <div className="flex items-start gap-3.5">
-                    <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-orange-100 text-orange-600 text-lg shadow-xs">
-                      <FaBookOpen />
-                    </div>
-                    <div>
-                      <div className="flex items-center gap-2 flex-wrap">
-                        <h4 className="text-base font-bold text-slate-900">{course.course_title}</h4>
-                        {course.course_category && (
-                          <span className="rounded-full bg-slate-100 text-slate-600 px-2.5 py-0.5 text-[11px] font-bold">
-                            {course.course_category}
-                          </span>
-                        )}
-                      </div>
-                      <div className="flex items-center gap-3 text-xs text-slate-500 mt-1 flex-wrap">
-                        {course.batch_name && (
-                          <span>
-                            Batch: <span className="font-semibold text-slate-700">{course.batch_name}</span> ({course.batch_timing})
-                          </span>
-                        )}
-                        {course.mentor_name && (
-                          <span>
-                            Instructor: <span className="font-semibold text-slate-700">{course.mentor_name}</span>
-                          </span>
-                        )}
-                      </div>
+              <div key={course.course_id} className="overflow-hidden rounded-3xl bg-white shadow-lg">
+                <div className="flex flex-col gap-4 p-5 sm:p-6 md:flex-row md:items-center">
+                  <Ring pct={course.attendance_percentage || 0} total={course.total_sessions} size="h-20 w-20" textClass="text-base" />
+                  <div className="min-w-0 flex-1">
+                    <h4 className="text-lg font-black text-slate-900">{course.course_title}</h4>
+                    <div className="mt-1 flex flex-wrap gap-x-4 gap-y-1 text-sm text-slate-600">
+                      {course.course_category && <span className="font-bold text-orange-600">{course.course_category}</span>}
+                      {course.batch_name && <span>Batch: {course.batch_name} ({course.batch_timing})</span>}
+                      {course.mentor_name && <span>Instructor: {course.mentor_name}</span>}
+                      <span>{course.attended_sessions} of {course.total_sessions} lectures attended</span>
                     </div>
                   </div>
-
-                  <div className="flex items-center gap-4">
-                    {/* Classroom Link Launch */}
+                  <div className="flex flex-wrap gap-2">
                     {course.google_classroom_link && (
                       <a
                         href={course.google_classroom_link}
                         target="_blank"
                         rel="noreferrer"
-                        className="inline-flex items-center gap-1.5 rounded-xl border border-blue-200 bg-blue-50 hover:bg-blue-100 text-blue-700 px-3.5 py-2 text-xs font-bold transition shadow-xs"
+                        className="inline-flex items-center gap-2 rounded-full bg-orange-500 px-5 py-2.5 text-sm font-bold text-slate-900 hover:bg-orange-400"
                       >
-                        <span>Classroom</span>
-                        <FaExternalLinkAlt className="text-[10px]" />
+                        Classroom <FaExternalLinkAlt size={11} />
                       </a>
                     )}
-
-                    {/* Percentage Indicator */}
-                    <div className="text-right">
-                      <div className="flex items-center justify-end gap-1.5">
-                        <span
-                          className={`text-xl font-black ${
-                            isCourseHealthy ? "text-emerald-600" : coursePct >= 50 ? "text-amber-500" : "text-rose-600"
-                          }`}
-                        >
-                          {coursePct}%
-                        </span>
-                      </div>
-                      <p className="text-[11px] text-slate-400">
-                        {course.attended_sessions} / {course.total_sessions} Lectures
-                      </p>
-                    </div>
-
                     <button
                       type="button"
+                      aria-expanded={isExpanded}
                       onClick={() => setExpandedCourseId(isExpanded ? null : course.course_id)}
-                      className="rounded-xl border border-slate-200 bg-slate-50 hover:bg-slate-100 text-slate-700 px-3 py-2 text-xs font-bold transition"
+                      className="inline-flex items-center gap-2 rounded-full bg-slate-900 px-5 py-2.5 text-sm font-bold text-white hover:bg-slate-700"
                     >
-                      {isExpanded ? "Hide Logs" : "View Logs"}
+                      {isExpanded ? "Hide logs" : "View logs"}
+                      <FaChevronDown size={11} className={isExpanded ? "rotate-180" : ""} />
                     </button>
                   </div>
                 </div>
 
-                {/* Progress bar below header */}
-                <div className="h-1.5 w-full bg-slate-100 overflow-hidden">
-                  <div
-                    className={`h-full transition-all duration-500 ${
-                      isCourseHealthy ? "bg-emerald-500" : coursePct >= 50 ? "bg-amber-500" : "bg-rose-500"
-                    }`}
-                    style={{ width: `${Math.min(coursePct, 100)}%` }}
-                  />
-                </div>
-
-                {/* Expandable Session Log Table */}
                 {isExpanded && (
-                  <div className="border-t border-slate-100 bg-slate-50/60 p-4 sm:p-5">
-                    <h5 className="text-xs font-bold uppercase tracking-wider text-slate-500 mb-3">
-                      Lecture Attendance History
-                    </h5>
-
-                    {!course.sessions || !course.sessions.length ? (
-                      <p className="text-xs text-slate-400 text-center py-6">
-                        No individual class sessions recorded yet for this batch.
+                  <div className="border-t border-slate-100 p-4 sm:p-6">
+                    {!course.sessions?.length ? (
+                      <p className="py-4 text-center text-sm text-slate-500">
+                        No class sessions recorded yet for this batch.
                       </p>
                     ) : (
-                      <div className="overflow-x-auto rounded-xl border border-slate-200 bg-white">
-                        <table className="w-full text-left text-xs">
-                          <thead className="bg-slate-50 text-[11px] font-bold uppercase tracking-wider text-slate-500 border-b border-slate-200">
+                      <div className="overflow-x-auto">
+                        <table className="w-full text-left text-sm">
+                          <thead className="bg-orange-50 text-xs font-bold text-slate-600">
                             <tr>
-                              <th className="py-2.5 px-3">Session #</th>
-                              <th className="py-2.5 px-3">Date</th>
-                              <th className="py-2.5 px-3">Topic / Subject</th>
-                              <th className="py-2.5 px-3 text-center">Status</th>
-                              <th className="py-2.5 px-3">Remarks</th>
+                              {["Session", "Date", "Topic", "Status", "Remarks"].map((h) => (
+                                <th key={h} className="px-3 py-3">{h}</th>
+                              ))}
                             </tr>
                           </thead>
                           <tbody className="divide-y divide-slate-100">
-                            {course.sessions.map((sess, idx) => {
-                              const statusBadges = {
-                                PRESENT: "bg-emerald-50 text-emerald-700 border-emerald-200",
-                                ABSENT: "bg-rose-50 text-rose-700 border-rose-200",
-                                LATE: "bg-amber-50 text-amber-700 border-amber-200",
-                                EXCUSED: "bg-blue-50 text-blue-700 border-blue-200",
-                              };
-
-                              return (
-                                <tr key={sess.session_id || idx} className="hover:bg-slate-50/70 transition">
-                                  <td className="py-2.5 px-3 font-bold text-slate-500">#{idx + 1}</td>
-                                  <td className="py-2.5 px-3 font-semibold text-slate-800 whitespace-nowrap">
-                                    {sess.session_date ? new Date(sess.session_date).toLocaleDateString() : "N/A"}
-                                  </td>
-                                  <td className="py-2.5 px-3 font-medium text-slate-700 max-w-[200px] truncate">
-                                    {sess.session_title || "Standard Lecture"}
-                                  </td>
-                                  <td className="py-2.5 px-3 text-center">
-                                    <span
-                                      className={`inline-block px-2.5 py-0.5 rounded-full font-extrabold text-[10px] border uppercase tracking-wider ${
-                                        statusBadges[sess.status] || "bg-slate-100 text-slate-600"
-                                      }`}
-                                    >
-                                      {sess.status}
-                                    </span>
-                                  </td>
-                                  <td className="py-2.5 px-3 text-slate-500">
-                                    {sess.remarks || "—"}
-                                  </td>
-                                </tr>
-                              );
-                            })}
+                            {course.sessions.map((sess, idx) => (
+                              <tr key={sess.session_id || idx} className="hover:bg-slate-50">
+                                <td className="px-3 py-3 font-bold text-slate-500">#{idx + 1}</td>
+                                <td className="whitespace-nowrap px-3 py-3 font-semibold text-slate-800">
+                                  {sess.session_date ? new Date(sess.session_date).toLocaleDateString() : "N/A"}
+                                </td>
+                                <td className="max-w-[200px] truncate px-3 py-3 text-slate-700">
+                                  {sess.session_title || "Standard Lecture"}
+                                </td>
+                                <td className="px-3 py-3">
+                                  <span className={`rounded-full px-3 py-1 text-xs font-bold ${statusBadges[sess.status] || "bg-slate-100 text-slate-600"}`}>
+                                    {sess.status}
+                                  </span>
+                                </td>
+                                <td className="px-3 py-3 text-slate-500">{sess.remarks || "—"}</td>
+                              </tr>
+                            ))}
                           </tbody>
                         </table>
                       </div>
