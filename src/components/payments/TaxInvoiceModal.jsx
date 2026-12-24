@@ -94,10 +94,6 @@ const TaxInvoiceModal = ({ receipt, currentUser, onClose, isOdisha: sameStateOve
     receipt.razorpay_order_id ||
     "N/A";
 
-  const dateRaw = receipt.created_at && !Number.isNaN(new Date(receipt.created_at).getTime())
-    ? new Date(receipt.created_at).toISOString().replace("T", " ")
-    : "N/A";
-
   const amountInWords = numberToWordsINR(amount);
 
   const handlePrint = () => {
@@ -122,7 +118,7 @@ const TaxInvoiceModal = ({ receipt, currentUser, onClose, isOdisha: sameStateOve
   };
 
   return createPortal(
-    <div className="invoice-modal-overlay fixed inset-0 z-50 flex items-center justify-center bg-slate-900/70 p-2 sm:p-4 md:p-6 backdrop-blur-xs overflow-y-auto">
+    <div className="invoice-modal-overlay fixed inset-0 z-50 flex items-center justify-center bg-slate-950/80 p-2 sm:p-4 backdrop-blur-sm">
       {/* Print Stylesheet injection to ensure pixel-perfect print isolation */}
       <style>{`
         @media print {
@@ -177,66 +173,48 @@ const TaxInvoiceModal = ({ receipt, currentUser, onClose, isOdisha: sameStateOve
         }
       `}</style>
 
-      <div className="invoice-modal-container relative w-full max-w-4xl rounded-2xl bg-white shadow-2xl border border-slate-200 my-auto overflow-hidden">
-        {/* Top Control Bar (Hidden during Print) */}
-        <div className="no-print flex items-center justify-between border-b border-slate-200 bg-slate-50 px-4 py-3 sm:px-6">
-          <div className="flex items-center gap-2 text-slate-800 font-bold text-sm sm:text-base">
-            <FaFileInvoice className="text-orange-500 text-lg" />
-            <span>Tax Invoice / Merchant Bill Preview</span>
-            <span className="hidden sm:inline-block ml-2 text-xs font-semibold text-emerald-700 bg-emerald-50 border border-emerald-200 px-2 py-0.5 rounded-full">
-              GST Compliant (SAC: {COMPANY_INFO.sacCode})
-            </span>
-            <span className={`hidden sm:inline-block ml-1 text-xs font-semibold border px-2 py-0.5 rounded-full ${
-              isSameState
-                ? "text-emerald-700 bg-emerald-50 border-emerald-200"
-                : "text-blue-700 bg-blue-50 border-blue-200"
-            }`}>
-              {isSameState ? "CGST + SGST" : "IGST"}
-            </span>
+      <div className="invoice-modal-container relative flex max-h-[94vh] w-full max-w-4xl flex-col overflow-hidden rounded-3xl bg-white shadow-2xl">
+        {/* Header (print mein nahi aata) */}
+        <div className="no-print shrink-0">
+          <div className="flex flex-wrap items-center justify-between gap-3 bg-slate-900 px-4 py-4 text-white sm:px-6">
+            <div className="flex items-center gap-3">
+              <span className="flex h-11 w-11 items-center justify-center rounded-2xl bg-orange-500 text-lg text-slate-900">
+                <FaFileInvoice />
+              </span>
+              <div>
+                <h2 className="text-base font-black sm:text-lg">Tax Invoice</h2>
+                <p className="text-xs text-slate-300">
+                  {invoiceNo} • SAC {COMPANY_INFO.sacCode} • {isSameState ? "CGST + SGST" : "IGST"}
+                </p>
+              </div>
+            </div>
+            <div className="flex flex-wrap items-center gap-2">
+              <button type="button" onClick={handleDownloadPDF} disabled={downloadingPdf} className="inline-flex cursor-pointer items-center gap-2 rounded-full bg-orange-500 px-5 py-2.5 text-sm font-bold text-slate-900 hover:bg-orange-400 disabled:opacity-60">
+                {downloadingPdf ? <FaSpinner className="animate-spin" /> : <FaDownload />} PDF
+              </button>
+              <button type="button" onClick={handleDownloadFile} className="inline-flex cursor-pointer items-center gap-2 rounded-full bg-white/10 px-4 py-2.5 text-sm font-bold hover:bg-white/20">
+                <FaDownload /> HTML
+              </button>
+              <button type="button" onClick={handlePrint} className="inline-flex cursor-pointer items-center gap-2 rounded-full bg-white/10 px-4 py-2.5 text-sm font-bold hover:bg-white/20">
+                <FaPrint /> Print
+              </button>
+              <button type="button" onClick={onClose} aria-label="Close invoice" className="flex h-10 w-10 cursor-pointer items-center justify-center rounded-full bg-white/10 hover:bg-red-500">
+                <FaTimes />
+              </button>
+            </div>
           </div>
-
-          <div className="flex items-center gap-2">
-            <button
-              type="button"
-              onClick={handleDownloadPDF}
-              disabled={downloadingPdf}
-              className="inline-flex items-center gap-1.5 rounded-xl bg-orange-500 hover:bg-orange-600 px-3.5 py-1.5 text-xs font-bold text-white shadow-xs transition cursor-pointer disabled:opacity-70"
-              title="Download official PDF invoice"
-            >
-              {downloadingPdf ? (
-                <FaSpinner className="animate-spin text-xs" />
-              ) : (
-                <FaDownload className="text-white text-xs" />
-              )}
-              <span>Download PDF</span>
-            </button>
-
-            <button
-              type="button"
-              onClick={handlePrint}
-              className="inline-flex items-center gap-1.5 rounded-xl border border-slate-300 bg-white hover:bg-slate-50 px-3 py-1.5 text-xs font-bold text-slate-700 shadow-2xs transition cursor-pointer"
-              title="Print or Save as PDF"
-            >
-              <FaPrint />
-              <span className="hidden sm:inline">Print</span>
-            </button>
-
-            <button
-              type="button"
-              onClick={onClose}
-              className="rounded-xl p-2 text-slate-400 hover:bg-slate-200 hover:text-slate-700 transition"
-              title="Close modal"
-            >
-              <FaTimes className="text-base" />
-            </button>
-          </div>
+          {receipt.status && receipt.status.toUpperCase() !== "SUCCESS" && (
+            <p className="bg-amber-100 px-4 py-2 text-sm font-bold text-amber-900 sm:px-6">
+              Payment status: {receipt.status.toUpperCase()}. This payment is not confirmed as received.
+            </p>
+          )}
         </div>
 
         {/* Scrollable Printable Invoice Container */}
-        <div className="invoice-preview-viewport max-h-[82vh] overflow-y-auto p-4 sm:p-8 bg-slate-100 flex justify-center">
+        <div className="invoice-preview-viewport flex min-h-0 flex-1 items-start justify-center overflow-auto bg-slate-200 p-3 sm:p-8">
           <div
             id="print-invoice-sheet"
-            className="w-full max-w-[820px] min-h-[297mm] bg-white p-6 sm:p-10 shadow-sm border border-slate-200 text-slate-800 text-[12px] sm:text-[13px] leading-relaxed"
+            className="h-max w-full max-w-[820px] min-h-[297mm] bg-white p-6 sm:p-10 shadow-xl border-t-8 border-orange-500 text-slate-800 text-[12px] sm:text-[13px] leading-relaxed"
           >
             {/* Header Section */}
             <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
@@ -278,8 +256,8 @@ const TaxInvoiceModal = ({ receipt, currentUser, onClose, isOdisha: sameStateOve
             {/* From & To Section */}
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-6 sm:gap-10 text-[11.5px] text-slate-600 leading-normal my-4">
               {/* From Column */}
-              <div className="space-y-0.5">
-                <div className="text-xs font-black text-slate-900 uppercase tracking-wider mb-1.5">
+              <div className="space-y-0.5 rounded-xl bg-slate-50 p-4">
+                <div className="text-xs font-black text-orange-600 uppercase tracking-wider mb-1.5">
                   From
                 </div>
                 <div className="font-bold text-slate-900">{COMPANY_INFO.legalEntity}</div>
@@ -295,8 +273,8 @@ const TaxInvoiceModal = ({ receipt, currentUser, onClose, isOdisha: sameStateOve
               </div>
 
               {/* To Column */}
-              <div className="space-y-0.5 sm:pl-4">
-                <div className="text-xs font-black text-slate-900 uppercase tracking-wider mb-1.5">
+              <div className="space-y-0.5 rounded-xl bg-slate-50 p-4">
+                <div className="text-xs font-black text-orange-600 uppercase tracking-wider mb-1.5">
                   To
                 </div>
                 <div className="font-bold text-slate-900">{studentName}</div>
@@ -317,26 +295,26 @@ const TaxInvoiceModal = ({ receipt, currentUser, onClose, isOdisha: sameStateOve
             <div className="overflow-x-auto mt-6 mb-4">
               <table className="w-full border-collapse text-[11px] sm:text-xs">
                 <thead>
-                  <tr className="bg-[#f4e7dc] text-slate-900 font-bold border border-[#ebd9cb]">
-                    <th className="py-2.5 px-2 text-center border-r border-[#ebd9cb] w-[5%]">
+                  <tr className="bg-slate-900 text-white font-bold">
+                    <th className="py-2.5 px-2 text-center border-r border-slate-700 w-[5%]">
                       S.L
                     </th>
-                    <th className="py-2.5 px-2 text-center border-r border-[#ebd9cb] w-[18%]">
+                    <th className="py-2.5 px-2 text-center border-r border-slate-700 w-[18%]">
                       Date
                     </th>
-                    <th className="py-2.5 px-3 text-left border-r border-[#ebd9cb] w-[32%]">
+                    <th className="py-2.5 px-3 text-left border-r border-slate-700 w-[32%]">
                       Order ID / Consignment
                     </th>
-                    <th className="py-2.5 px-2 text-center border-r border-[#ebd9cb] w-[6%]">
+                    <th className="py-2.5 px-2 text-center border-r border-slate-700 w-[6%]">
                       Qty
                     </th>
-                    <th className="py-2.5 px-2 text-center border-r border-[#ebd9cb] w-[13%]">
+                    <th className="py-2.5 px-2 text-center border-r border-slate-700 w-[13%]">
                       Course Fee (Rs)
                     </th>
-                    <th className="py-2.5 px-2 text-center border-r border-[#ebd9cb] w-[13%]">
+                    <th className="py-2.5 px-2 text-center border-r border-slate-700 w-[13%]">
                       Dispute Charge (Rs)
                     </th>
-                    <th className="py-2.5 px-2 text-center border-r border-[#ebd9cb] w-[13%]">
+                    <th className="py-2.5 px-2 text-center border-r border-slate-700 w-[13%]">
                       Extra Charge (Rs)
                     </th>
                     <th className="py-2.5 px-2 text-center w-[14%]">
@@ -348,7 +326,7 @@ const TaxInvoiceModal = ({ receipt, currentUser, onClose, isOdisha: sameStateOve
                   <tr className="border-b border-slate-200">
                     <td className="py-3 px-2 text-center font-semibold text-slate-700">1</td>
                     <td className="py-3 px-2 text-center font-mono text-[10px] sm:text-[11px] text-slate-600">
-                      {dateRaw}
+                      {invoiceDate}
                     </td>
                     <td className="py-3 px-3 text-left">
                       <div className="font-bold text-slate-900">{courseTitle}</div>
@@ -415,11 +393,11 @@ const TaxInvoiceModal = ({ receipt, currentUser, onClose, isOdisha: sameStateOve
                         Rs. {tax.igst.toFixed(2)}
                       </td>
                     </tr>
-                    <tr className="border-t border-slate-300 font-bold text-slate-900">
-                      <td className="pt-2 text-xs uppercase tracking-wide">
+                    <tr className="border-t-2 border-orange-500 bg-orange-50 font-bold text-slate-900">
+                      <td className="px-2 py-3 text-xs uppercase tracking-wide">
                         Total Amount (With Tax)
                       </td>
-                      <td className="pt-2 text-right font-mono text-sm font-black">
+                      <td className="px-2 py-3 text-right font-mono text-sm font-black">
                         Rs. {tax.total.toFixed(2)}
                       </td>
                     </tr>
@@ -438,53 +416,11 @@ const TaxInvoiceModal = ({ receipt, currentUser, onClose, isOdisha: sameStateOve
           </div>
         </div>
 
-        {/* Bottom Modal Actions (Hidden during print) */}
-        <div className="no-print flex items-center justify-between border-t border-slate-200 bg-slate-50 px-6 py-3">
-          <div className="text-xs text-slate-500">
-            Need an official stamped copy? Reach out to{" "}
-            <a href="mailto:support@firsttracksolution.in" className="text-orange-600 font-medium underline">
-              support@firsttracksolution.in
-            </a>
-          </div>
-
-          <div className="flex items-center gap-3">
-            <button
-              type="button"
-              onClick={handleDownloadFile}
-              className="inline-flex items-center gap-1.5 rounded-xl border border-slate-300 bg-white px-3.5 py-2 text-xs font-bold text-slate-700 hover:bg-slate-100 transition cursor-pointer"
-            >
-              <FaDownload className="text-slate-500" />
-              Download HTML
-            </button>
-            <button
-              type="button"
-              onClick={handleDownloadPDF}
-              disabled={downloadingPdf}
-              className="inline-flex items-center gap-1.5 rounded-xl bg-orange-500 hover:bg-orange-600 px-5 py-2 text-xs font-bold text-white shadow-md transition cursor-pointer disabled:opacity-70"
-            >
-              {downloadingPdf ? (
-                <FaSpinner className="animate-spin text-xs" />
-              ) : (
-                <FaDownload className="text-white text-xs" />
-              )}
-              Download PDF
-            </button>
-            <button
-              type="button"
-              onClick={handlePrint}
-              className="inline-flex items-center gap-1.5 rounded-xl border border-slate-300 bg-white px-4 py-2 text-xs font-bold text-slate-700 hover:bg-slate-100 transition cursor-pointer"
-            >
-              <FaPrint />
-              Print
-            </button>
-            <button
-              type="button"
-              onClick={onClose}
-              className="rounded-xl border border-slate-200 bg-white px-4 py-2 text-xs font-bold text-slate-700 hover:bg-slate-100 transition cursor-pointer"
-            >
-              Close
-            </button>
-          </div>
+        <div className="no-print shrink-0 border-t border-slate-200 bg-white px-4 py-3 text-center text-xs text-slate-500">
+          Need an official stamped copy? Reach out to{" "}
+          <a href="mailto:support@firsttracksolution.in" className="font-bold text-orange-600 underline">
+            support@firsttracksolution.in
+          </a>
         </div>
       </div>
     </div>,
