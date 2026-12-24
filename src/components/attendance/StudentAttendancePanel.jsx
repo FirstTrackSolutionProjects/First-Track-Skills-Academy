@@ -1,6 +1,7 @@
 ﻿import React, { useState, useEffect } from "react";
 import { toast } from "react-toastify";
-import { FaExternalLinkAlt, FaBookOpen, FaSpinner, FaChevronDown } from "react-icons/fa";
+import { useMemo } from "react";
+import { FaExternalLinkAlt, FaBookOpen, FaSpinner, FaChevronDown, FaChevronLeft, FaChevronRight, FaCalendarAlt } from "react-icons/fa";
 import { getMyAttendance } from "../../service/attendanceService";
 import StudentLiveSessionsPanel from "./StudentLiveSessionsPanel";
 
@@ -13,6 +14,38 @@ const statusBadges = {
 
 const tone = (pct, total) =>
   !total ? "text-slate-400" : pct >= 75 ? "text-emerald-500" : pct >= 50 ? "text-amber-500" : "text-rose-500";
+
+const dayKey = (value) => {
+  if (!value) return "";
+  const raw = String(value).slice(0, 10);
+  if (/^\d{4}-\d{2}-\d{2}$/.test(raw)) return raw;
+  const parsed = new Date(value);
+  return Number.isNaN(parsed.getTime()) ? "" : `${parsed.getFullYear()}-${String(parsed.getMonth() + 1).padStart(2, "0")}-${String(parsed.getDate()).padStart(2, "0")}`;
+};
+
+const localDayKey = (date) => `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, "0")}-${String(date.getDate()).padStart(2, "0")}`;
+
+const calendarStatus = (sessions, dateKey, todayKey) => {
+  if (!sessions?.length) return "NO_CLASS";
+  if (dateKey > todayKey) return "UPCOMING";
+  if (sessions.some((session) => session.status === "PRESENT")) return "PRESENT";
+  if (sessions.some((session) => session.status === "LATE")) return "LATE";
+  if (sessions.every((session) => session.status === "EXCUSED")) return "EXCUSED";
+  if (sessions.some((session) => session.status === "ABSENT")) return "ABSENT";
+  return "SCHEDULED";
+};
+
+const calendarStyles = {
+  PRESENT: "border-emerald-200 bg-emerald-50 text-emerald-800",
+  LATE: "border-amber-200 bg-amber-50 text-amber-800",
+  ABSENT: "border-rose-200 bg-rose-50 text-rose-800",
+  EXCUSED: "border-blue-200 bg-blue-50 text-blue-800",
+  UPCOMING: "border-slate-200 bg-slate-50 text-slate-500",
+  SCHEDULED: "border-orange-200 bg-orange-50 text-orange-800",
+  NO_CLASS: "border-slate-100 bg-white text-slate-500",
+};
+
+const calendarLabels = { PRESENT: "Present", LATE: "Late", ABSENT: "Absent", EXCUSED: "Excused", UPCOMING: "Upcoming", SCHEDULED: "Scheduled", NO_CLASS: "No class" };
 
 const Ring = ({ pct, total, size, textClass }) => (
   <div className={`relative shrink-0 ${size}`}>
@@ -31,6 +64,11 @@ const StudentAttendancePanel = () => {
   const [data, setData] = useState(null);
   const [loading, setLoading] = useState(true);
   const [expandedCourseId, setExpandedCourseId] = useState(null);
+  const [calendarMonth, setCalendarMonth] = useState(() => {
+    const now = new Date();
+    return new Date(now.getFullYear(), now.getMonth(), 1);
+  });
+  const [selectedDay, setSelectedDay] = useState("");
 
   const fetchAttendance = async () => {
     try {
@@ -58,6 +96,33 @@ const StudentAttendancePanel = () => {
   };
   const total = overall.total_sessions;
   const pct = overall.overall_percentage;
+
+  const sessionDays = useMemo(() => {
+    const grouped = new Map();
+    for (const course of data?.courses || []) {
+      for (const session of course.sessions || []) {
+        const key = dayKey(session.session_date);
+        if (!key) continue;
+        grouped.set(key, [...(grouped.get(key) || []), { ...session, course_title: course.course_title }]);
+      }
+    }
+    return grouped;
+  }, [data]);
+
+  const monthDays = useMemo(() => {
+    const year = calendarMonth.getFullYear();
+    const month = calendarMonth.getMonth();
+    const firstWeekday = new Date(year, month, 1).getDay();
+    const dayCount = new Date(year, month + 1, 0).getDate();
+    return [...Array(firstWeekday).fill(null), ...Array.from({ length: dayCount }, (_, index) => new Date(year, month, index + 1))];
+  }, [calendarMonth]);
+
+  const todayKey = localDayKey(new Date());
+  const monthPrefix = `${calendarMonth.getFullYear()}-${String(calendarMonth.getMonth() + 1).padStart(2, "0")}`;
+  const monthSessions = [...sessionDays.entries()].filter(([key]) => key.startsWith(monthPrefix)).flatMap(([, sessions]) => sessions);
+  const monthAttended = monthSessions.filter((session) => ["PRESENT", "LATE"].includes(session.status)).length;
+  const monthAbsent = monthSessions.filter((session) => session.status === "ABSENT").length;
+  const selectedSessions = selectedDay ? sessionDays.get(selectedDay) || [] : [];
 
   if (loading) {
     return (
@@ -101,6 +166,47 @@ const StudentAttendancePanel = () => {
       </section>
 
       <StudentLiveSessionsPanel />
+
+      <section className="rounded-3xl border border-slate-200 bg-white p-5 shadow-sm sm:p-7">
+        <div className="flex flex-wrap items-center justify-between gap-4">
+          <div className="flex items-center gap-3">
+            <span className="rounded-xl bg-orange-100 p-3 text-orange-600"><FaCalendarAlt /></span>
+            <div><h3 className="text-xl font-black text-slate-900">Attendance calendar</h3><p className="text-sm text-slate-500">Lecture attendance by date for your enrolled courses.</p></div>
+          </div>
+          <div className="flex items-center gap-2">
+            <button type="button" aria-label="Previous month" onClick={() => setCalendarMonth((value) => new Date(value.getFullYear(), value.getMonth() - 1, 1))} className="rounded-lg border border-slate-200 p-2.5 text-slate-700 hover:bg-slate-50"><FaChevronLeft /></button>
+            <span className="min-w-36 text-center font-bold text-slate-900">{calendarMonth.toLocaleDateString([], { month: "long", year: "numeric" })}</span>
+            <button type="button" aria-label="Next month" onClick={() => setCalendarMonth((value) => new Date(value.getFullYear(), value.getMonth() + 1, 1))} className="rounded-lg border border-slate-200 p-2.5 text-slate-700 hover:bg-slate-50"><FaChevronRight /></button>
+          </div>
+        </div>
+
+        <div className="mt-5 grid gap-3 sm:grid-cols-3">
+          <div className="rounded-xl bg-slate-50 p-3"><p className="text-xs font-bold uppercase text-slate-500">Lectures this month</p><p className="mt-1 text-xl font-black text-slate-900">{monthSessions.length}</p></div>
+          <div className="rounded-xl bg-emerald-50 p-3"><p className="text-xs font-bold uppercase text-emerald-700">Attended</p><p className="mt-1 text-xl font-black text-emerald-800">{monthAttended}</p></div>
+          <div className="rounded-xl bg-rose-50 p-3"><p className="text-xs font-bold uppercase text-rose-700">Missed</p><p className="mt-1 text-xl font-black text-rose-800">{monthAbsent}</p></div>
+        </div>
+
+        <div className="mt-5 grid grid-cols-7 gap-1.5 sm:gap-2">
+          {["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"].map((day) => <div key={day} className="py-2 text-center text-[11px] font-black uppercase tracking-wide text-slate-500 sm:text-xs">{day}</div>)}
+          {monthDays.map((date, index) => {
+            if (!date) return <div key={`blank-${index}`} aria-hidden="true" />;
+            const key = localDayKey(date);
+            const sessions = sessionDays.get(key) || [];
+            const status = calendarStatus(sessions, key, todayKey);
+            const isSelected = selectedDay === key;
+            return <button key={key} type="button" onClick={() => setSelectedDay(isSelected ? "" : key)} aria-pressed={isSelected} className={`min-h-[76px] rounded-xl border p-2 text-left transition hover:-translate-y-0.5 hover:shadow-sm sm:min-h-[94px] sm:p-3 ${calendarStyles[status]} ${isSelected ? "ring-2 ring-orange-500 ring-offset-1" : ""}`}>
+              <span className="text-sm font-black">{date.getDate()}</span>
+              <span className="mt-2 block truncate rounded-full bg-white/80 px-1.5 py-1 text-center text-[10px] font-bold sm:text-xs">{calendarLabels[status]}</span>
+              {sessions.length > 1 && <span className="mt-1 block text-center text-[10px] opacity-75">{sessions.length} lectures</span>}
+            </button>;
+          })}
+        </div>
+
+        <div className="mt-4 flex flex-wrap gap-x-4 gap-y-2 text-xs font-semibold text-slate-600">
+          {["PRESENT", "LATE", "ABSENT", "EXCUSED", "UPCOMING", "NO_CLASS"].map((status) => <span key={status} className="inline-flex items-center gap-1.5"><i className={`h-2.5 w-2.5 rounded-full border ${calendarStyles[status].split(" ").slice(0, 2).join(" ")}`} />{calendarLabels[status]}</span>)}
+        </div>
+        {selectedDay && <div className="mt-5 rounded-2xl border border-slate-200 bg-slate-50 p-4"><h4 className="font-bold text-slate-900">{new Date(`${selectedDay}T12:00:00`).toLocaleDateString([], { weekday: "long", day: "numeric", month: "long", year: "numeric" })}</h4>{selectedSessions.length ? <div className="mt-3 space-y-2">{selectedSessions.map((session, index) => <div key={session.session_id || `${session.course_title}-${index}`} className="flex flex-wrap items-center justify-between gap-2 rounded-xl bg-white p-3 text-sm"><span><strong>{session.course_title}</strong><span className="text-slate-500"> · {session.session_title || "Class session"}</span></span><span className={`rounded-full px-2.5 py-1 text-xs font-bold ${statusBadges[session.status] || "bg-slate-100 text-slate-600"}`}>{session.status}</span></div>)}</div> : <p className="mt-2 text-sm text-slate-500">No recorded class for this date.</p>}</div>}
+      </section>
 
       {/* Course wise breakdown */}
       <div className="space-y-4">
