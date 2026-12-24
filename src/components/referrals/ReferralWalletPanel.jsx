@@ -1,14 +1,22 @@
 import { useCallback, useEffect, useState } from 'react';
 import { toast } from 'react-toastify';
-import { FaCopy, FaShareAlt, FaWallet, FaWhatsapp } from 'react-icons/fa';
+import { FaCopy, FaWallet, FaWhatsapp, FaSpinner, FaMobileAlt, FaUniversity } from 'react-icons/fa';
 import { getMyReferralSummary, requestReferralWithdrawal } from '../../service/userService';
 
 const emptyForm = { amount: '', account_holder_name: '', bank_name: '', account_number: '', ifsc_code: '', upi_id: '' };
 const money = (value) => `₹${Number(value || 0).toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
+const statusClass = {
+  CREDITED: 'bg-emerald-100 text-emerald-800',
+  APPROVED: 'bg-emerald-100 text-emerald-800',
+  PENDING: 'bg-amber-100 text-amber-800',
+  REJECTED: 'bg-rose-100 text-rose-800',
+};
+const inputClass = 'mt-2 w-full rounded-xl border-2 border-slate-100 bg-slate-50 px-4 py-3 text-sm font-medium text-slate-900 outline-none transition focus:border-orange-500 focus:bg-white focus:ring-4 focus:ring-orange-100';
 
 const ReferralWalletPanel = () => {
   const [summary, setSummary] = useState(null);
   const [form, setForm] = useState(emptyForm);
+  const [method, setMethod] = useState('UPI');
   const [loading, setLoading] = useState(true);
   const [submitting, setSubmitting] = useState(false);
 
@@ -27,13 +35,20 @@ const ReferralWalletPanel = () => {
 
   const submit = async (event) => {
     event.preventDefault();
-    if (Boolean(form.upi_id.trim()) === Boolean(form.bank_name.trim() && form.account_number.trim() && form.ifsc_code.trim())) {
-      toast.error('Enter either a UPI ID or all bank details');
+    // Sirf chune hue tareeke ki details bhejte hain
+    const payload = method === 'UPI'
+      ? { ...form, bank_name: '', account_number: '', ifsc_code: '' }
+      : { ...form, upi_id: '' };
+    const complete = method === 'UPI'
+      ? payload.upi_id.trim()
+      : payload.bank_name.trim() && payload.account_number.trim() && payload.ifsc_code.trim();
+    if (!complete) {
+      toast.error(method === 'UPI' ? 'Enter your UPI ID' : 'Enter all bank details');
       return;
     }
     setSubmitting(true);
     try {
-      await requestReferralWithdrawal({ ...form, amount: Number(form.amount) });
+      await requestReferralWithdrawal({ ...payload, amount: Number(form.amount) });
       toast.success('Withdrawal request submitted');
       setForm(emptyForm);
       await refresh();
@@ -41,44 +56,122 @@ const ReferralWalletPanel = () => {
     finally { setSubmitting(false); }
   };
 
-  if (loading) return <section className="rounded-2xl bg-white p-8 text-slate-600">Loading referral wallet…</section>;
-  if (!summary) return <section className="rounded-2xl bg-white p-8 text-slate-600">Referral details are unavailable.</section>;
+  if (loading) {
+    return (
+      <div className="flex min-h-[300px] items-center justify-center gap-3 font-semibold text-slate-700">
+        <FaSpinner className="animate-spin text-orange-500" /> Loading referral wallet…
+      </div>
+    );
+  }
+  if (!summary) return <section className="rounded-3xl bg-white p-8 text-slate-600 shadow-lg">Referral details are unavailable.</section>;
+
   const hasPending = summary.withdrawals?.some((item) => item.status === 'PENDING');
+  const balance = Number(summary.wallet_balance);
   const referralMessage = `Join First Track Skills Academy using my referral link: ${summary.referral_link} (Referral code: ${summary.referral_code})`;
-  const whatsappShareUrl = `https://wa.me/?text=${encodeURIComponent(referralMessage)}`;
+  const activity = [
+    ...(summary.rewards || []).map((item) => ({
+      ...item,
+      key: `reward-${item.id}`,
+      activity: item.referred_user ? `Referral: ${[item.referred_user.first_name, item.referred_user.last_name].filter(Boolean).join(' ')}` : 'Referral reward',
+      amount: item.reward_amount,
+      status: 'CREDITED',
+    })),
+    ...(summary.withdrawals || []).map((item) => ({ ...item, key: `withdrawal-${item.id}`, activity: 'Withdrawal request' })),
+  ];
+  const field = (key, label, props = {}) => (
+    <label className="block text-sm font-bold text-slate-700">
+      {label}
+      <input required className={inputClass} value={form[key]} onChange={(e) => setForm({ ...form, [key]: e.target.value })} {...props} />
+    </label>
+  );
 
   return (
     <div className="space-y-6">
-      <section className="rounded-2xl border border-orange-100 bg-white p-5 shadow-sm sm:p-7">
-        <div className="flex items-center gap-3"><span className="rounded-xl bg-orange-100 p-3 text-orange-600"><FaShareAlt /></span><div><h2 className="text-xl font-bold text-slate-900">Refer a Friend</h2><p className="text-sm text-slate-500">Earn 10% of the course basic fee after your referral completes payment (GST excluded).</p></div></div>
-        <div className="mt-5 grid gap-4 sm:grid-cols-3">
-          <div className="rounded-xl bg-slate-50 p-4"><p className="text-xs font-bold uppercase text-slate-500">Referral code</p><div className="mt-2 flex items-center justify-between gap-2"><strong className="break-all text-lg">{summary.referral_code}</strong><button aria-label="Copy referral code" onClick={() => copy(summary.referral_code, 'Referral code')} className="text-orange-600"><FaCopy /></button></div></div>
-          <div className="rounded-xl bg-slate-50 p-4"><p className="text-xs font-bold uppercase text-slate-500">Available balance</p><strong className="mt-2 block text-2xl">{money(summary.wallet_balance)}</strong></div>
-          <div className="rounded-xl bg-slate-50 p-4"><p className="text-xs font-bold uppercase text-slate-500">Referred students</p><strong className="mt-2 block text-2xl">{summary.referral_count}</strong></div>
+      {/* Hero */}
+      <section className="relative overflow-hidden rounded-3xl bg-slate-900 p-6 text-white shadow-xl sm:p-10">
+        <div aria-hidden="true" className="absolute -right-20 -top-24 h-72 w-72 rounded-full border-[26px] border-orange-500/70" />
+        <div className="relative">
+          <h2 className="text-3xl font-black sm:text-4xl">Refer a friend, earn 10%</h2>
+          <p className="mt-2 max-w-xl text-slate-300">You earn 10% of the course basic fee after your referral completes payment (GST excluded).</p>
+          <div className="mt-6 inline-flex flex-wrap items-center gap-3 rounded-2xl border-2 border-dashed border-orange-500 px-5 py-3">
+            <span className="text-xs font-bold text-slate-300">Your code</span>
+            <strong className="break-all font-mono text-xl">{summary.referral_code}</strong>
+            <button type="button" aria-label="Copy referral code" onClick={() => copy(summary.referral_code, 'Referral code')} className="text-orange-400 hover:text-orange-300"><FaCopy /></button>
+          </div>
+          <div className="mt-5 flex flex-wrap gap-3">
+            <a href={`https://wa.me/?text=${encodeURIComponent(referralMessage)}`} target="_blank" rel="noopener noreferrer" className="inline-flex items-center gap-2 rounded-full bg-green-500 px-6 py-3 text-sm font-black text-slate-900 hover:bg-green-400"><FaWhatsapp size={18} /> Share on WhatsApp</a>
+            <button type="button" onClick={() => copy(summary.referral_link, 'Referral link')} className="inline-flex items-center gap-2 rounded-full bg-orange-500 px-6 py-3 text-sm font-black text-slate-900 hover:bg-orange-400"><FaCopy /> Copy link</button>
+          </div>
+          <p className="mt-4 break-all text-xs text-slate-400">{summary.referral_link}</p>
+          <div className="mt-8 grid gap-3 sm:grid-cols-2">
+            {[['Available balance', money(balance)], ['Referred students', summary.referral_count]].map(([label, value]) => (
+              <div key={label} className="rounded-2xl bg-white/10 p-5">
+                <p className="text-sm font-bold text-slate-300">{label}</p>
+                <p className="mt-1 text-3xl font-black">{value}</p>
+              </div>
+            ))}
+          </div>
         </div>
-        <div className="mt-4 flex flex-col gap-2 rounded-xl border border-slate-200 p-3 sm:flex-row"><input readOnly value={summary.referral_link} className="min-w-0 flex-1 bg-transparent text-sm text-slate-600 outline-none"/><button onClick={() => copy(summary.referral_link, 'Referral link')} className="inline-flex items-center justify-center gap-2 rounded-lg bg-orange-500 px-4 py-2 text-sm font-bold text-white"><FaCopy /> Copy link</button><a href={whatsappShareUrl} target="_blank" rel="noopener noreferrer" aria-label="Share referral link on WhatsApp" className="inline-flex items-center justify-center gap-2 rounded-lg bg-green-600 px-4 py-2 text-sm font-bold text-white hover:bg-green-700"><FaWhatsapp /> Share on WhatsApp</a></div>
       </section>
 
-      <section className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm sm:p-7">
-        <h3 className="flex items-center gap-2 text-lg font-bold"><FaWallet className="text-orange-500"/> Request a withdrawal</h3>
-        <p className="mt-1 text-sm text-slate-500">Only one withdrawal can be pending at a time. If a request is rejected, its amount returns to your wallet.</p>
-        <form onSubmit={submit} className="mt-5 grid gap-4 sm:grid-cols-2">
-          <input required type="number" min="1" step="0.01" max={summary.wallet_balance} placeholder="Amount (₹)" value={form.amount} onChange={(e) => setForm({ ...form, amount: e.target.value })} className="rounded-xl border border-slate-300 px-4 py-3"/>
-          <input required minLength="2" placeholder="Account holder name" value={form.account_holder_name} onChange={(e) => setForm({ ...form, account_holder_name: e.target.value })} className="rounded-xl border border-slate-300 px-4 py-3"/>
-          <input placeholder="UPI ID (use UPI or bank details)" value={form.upi_id} onChange={(e) => setForm({ ...form, upi_id: e.target.value })} className="rounded-xl border border-slate-300 px-4 py-3"/>
-          <input placeholder="Bank name" value={form.bank_name} onChange={(e) => setForm({ ...form, bank_name: e.target.value })} className="rounded-xl border border-slate-300 px-4 py-3"/>
-          <input placeholder="Account number" value={form.account_number} onChange={(e) => setForm({ ...form, account_number: e.target.value })} className="rounded-xl border border-slate-300 px-4 py-3"/>
-          <input placeholder="IFSC code" value={form.ifsc_code} onChange={(e) => setForm({ ...form, ifsc_code: e.target.value })} className="rounded-xl border border-slate-300 px-4 py-3 uppercase"/>
-          <button disabled={submitting || hasPending || Number(form.amount) > Number(summary.wallet_balance) || Number(summary.wallet_balance) <= 0} className="rounded-xl bg-orange-500 px-5 py-3 font-bold text-white disabled:cursor-not-allowed disabled:opacity-50 sm:col-span-2">{hasPending ? 'Withdrawal pending' : submitting ? 'Submitting…' : 'Submit withdrawal request'}</button>
+      {/* Withdrawal */}
+      <section className="rounded-3xl bg-white p-5 shadow-lg sm:p-8">
+        <div className="flex items-center gap-4">
+          <span className="flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl bg-orange-500 text-lg text-slate-900"><FaWallet /></span>
+          <div>
+            <h3 className="text-lg font-black text-slate-900">Request a withdrawal</h3>
+            <p className="text-sm text-slate-500">Only one request can be pending at a time. A rejected amount returns to your wallet.</p>
+          </div>
+        </div>
+        <form onSubmit={submit} className="mt-6 space-y-5">
+          <div className="flex flex-wrap gap-3">
+            {[['UPI', 'UPI ID', FaMobileAlt], ['BANK', 'Bank account', FaUniversity]].map(([value, label, Icon]) => (
+              <button key={value} type="button" aria-pressed={method === value} onClick={() => setMethod(value)} className={`inline-flex items-center gap-2 rounded-full px-5 py-2.5 text-sm font-bold ${method === value ? 'bg-slate-900 text-white' : 'bg-slate-100 text-slate-700 hover:bg-orange-50'}`}>
+                <Icon /> {label}
+              </button>
+            ))}
+          </div>
+          <div className="grid gap-5 sm:grid-cols-2">
+            {field('amount', 'Amount (₹)', { type: 'number', min: '1', step: '0.01', max: summary.wallet_balance })}
+            {field('account_holder_name', 'Account holder name', { minLength: 2 })}
+            {method === 'UPI' ? field('upi_id', 'UPI ID', { placeholder: 'name@bank' }) : (
+              <>
+                {field('bank_name', 'Bank name')}
+                {field('account_number', 'Account number', { inputMode: 'numeric' })}
+                {field('ifsc_code', 'IFSC code', { className: `${inputClass} uppercase` })}
+              </>
+            )}
+          </div>
+          <button disabled={submitting || hasPending || Number(form.amount) > balance || balance <= 0} className="w-full rounded-full bg-orange-500 py-4 font-black text-slate-900 hover:bg-orange-400 disabled:cursor-not-allowed disabled:bg-slate-200 disabled:text-slate-500">
+            {hasPending ? 'Withdrawal pending' : submitting ? 'Submitting…' : balance <= 0 ? 'No balance to withdraw yet' : 'Submit withdrawal request'}
+          </button>
         </form>
       </section>
 
-      <section className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm sm:p-7">
-        <h3 className="text-lg font-bold">Referral rewards & withdrawal history</h3>
-        <div className="mt-4 overflow-x-auto"><table className="w-full min-w-[620px] text-left text-sm"><thead className="border-b bg-slate-50 text-xs uppercase text-slate-500"><tr><th className="p-3">Activity</th><th className="p-3">Amount</th><th className="p-3">Date</th><th className="p-3">Status</th></tr></thead><tbody className="divide-y">
-          {[...(summary.rewards || []).map((item) => ({ ...item, activity: item.referred_user ? `Referral: ${[item.referred_user.first_name, item.referred_user.last_name].filter(Boolean).join(' ')}` : 'Referral reward', amount: item.reward_amount, status: 'CREDITED' })), ...(summary.withdrawals || []).map((item) => ({ ...item, activity: 'Withdrawal request' }))].map((item) => <tr key={`${item.activity}-${item.id}`}><td className="p-3">{item.activity}</td><td className="p-3">{money(item.amount)}</td><td className="p-3">{item.created_at ? new Date(item.created_at).toLocaleDateString() : '—'}</td><td className="p-3 font-semibold">{item.status}{item.transaction_reference ? ` · ${item.transaction_reference}` : ''}</td></tr>)}
-          {!summary.rewards?.length && !summary.withdrawals?.length && <tr><td className="p-4 text-slate-500" colSpan="4">No referral activity yet.</td></tr>}
-        </tbody></table></div>
+      {/* History */}
+      <section className="rounded-3xl bg-white p-5 shadow-lg sm:p-8">
+        <h3 className="text-lg font-black text-slate-900">Rewards and withdrawal history</h3>
+        {!activity.length ? (
+          <p className="mt-4 rounded-2xl border-2 border-dashed border-orange-300 bg-orange-50 p-8 text-center text-sm text-slate-600">No referral activity yet. Share your code to get started.</p>
+        ) : (
+          <ul className="mt-4 divide-y divide-slate-100">
+            {activity.map((item) => (
+              <li key={item.key} className="flex flex-wrap items-center justify-between gap-3 py-4">
+                <div>
+                  <p className="font-bold text-slate-900">{item.activity}</p>
+                  <p className="text-xs text-slate-500">
+                    {item.created_at ? new Date(item.created_at).toLocaleDateString('en-IN') : '—'}
+                    {item.transaction_reference ? ` · ${item.transaction_reference}` : ''}
+                  </p>
+                </div>
+                <div className="flex items-center gap-4">
+                  <span className={`rounded-full px-3 py-1 text-xs font-bold ${statusClass[item.status] || 'bg-slate-100 text-slate-700'}`}>{item.status}</span>
+                  <strong className="text-lg text-slate-900">{money(item.amount)}</strong>
+                </div>
+              </li>
+            ))}
+          </ul>
+        )}
       </section>
     </div>
   );
