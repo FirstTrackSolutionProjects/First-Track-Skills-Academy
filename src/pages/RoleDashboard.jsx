@@ -127,10 +127,10 @@ const RoleDashboard = () => {
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const [openSections, setOpenSections] = useState({
     Overview: true,
-    Batches: false,
-    Courses: false,
-    Finance: false,
-    Account: false,
+    Batches: true,
+    Courses: true,
+    Finance: true,
+    Account: true,
   });
 
   const role = auth?.user?.role;
@@ -240,7 +240,7 @@ const RoleDashboard = () => {
   };
 
   return (
-    <div className="min-h-screen bg-slate-100 text-slate-950">
+    <div className="min-h-screen bg-[#FFF8F0] text-slate-950">
       {/* Mobile Drawer Backdrop */}
       {mobileMenuOpen && (
         <div
@@ -251,12 +251,12 @@ const RoleDashboard = () => {
 
       {/* Sidebar Drawer on Mobile / Fixed Sidebar on Desktop */}
       <aside
-        className={`fixed top-0 left-0 z-50 h-screen w-[275px] lg:w-[255px] bg-white border-r border-slate-200 flex flex-col shadow-2xl transition-transform duration-300 ease-in-out lg:z-30 lg:translate-x-0 lg:shadow-none lg:border-b-0 ${
+        className={`fixed top-0 left-0 z-50 h-screen w-[275px] lg:w-[255px] bg-slate-900 flex flex-col shadow-2xl transition-transform duration-300 ease-in-out lg:z-30 lg:translate-x-0 lg:shadow-none lg:border-b-0 ${
           mobileMenuOpen ? "translate-x-0" : "-translate-x-full"
         }`}
       >
         {/* Pinned Top: Logo & Navigation Shortcuts */}
-        <div className="shrink-0 p-4 sm:p-5 pb-3 border-b border-slate-100">
+        <div className="shrink-0 p-4 sm:p-5 pb-3 border-b border-white/10">
           <div className="flex items-center justify-between mb-4">
             <Link
               to="/"
@@ -271,10 +271,10 @@ const RoleDashboard = () => {
                   className="h-10 w-10 rounded-full border-2 border-orange-500 object-cover shadow-sm transition group-hover:scale-105 shrink-0"
                 />
                 <div className="min-w-0">
-                  <h1 className="text-sm sm:text-base font-extrabold text-gray-900 transition group-hover:text-orange-500 leading-tight">
+                  <h1 className="text-sm sm:text-base font-extrabold text-white transition group-hover:text-orange-500 leading-tight">
                     First Track <span className="text-orange-500">Skills Academy</span>
                   </h1>
-                  <p className="text-[11px] font-semibold text-slate-500">Academy Portal</p>
+                  <p className="text-[11px] font-semibold text-slate-400">Academy Portal</p>
                 </div>
               </div>
             </Link>
@@ -294,23 +294,23 @@ const RoleDashboard = () => {
             <Link
               to="/"
               onClick={() => setMobileMenuOpen(false)}
-              className="flex items-center justify-center gap-2 rounded-xl border border-orange-200 bg-orange-50 px-3 py-2 text-xs font-bold text-orange-700 shadow-2xs transition hover:bg-orange-100 hover:text-orange-800"
+              className="flex items-center justify-center gap-2 rounded-xl bg-orange-500 px-3 py-2 text-xs font-bold text-slate-900 transition hover:bg-orange-400"
             >
-              <FaHome className="text-sm text-orange-500" />
+              <FaHome className="text-sm" />
               Back to Homepage
             </Link>
             <div className="grid grid-cols-2 gap-1.5 text-xs">
               <Link
                 to="/courses"
                 onClick={() => setMobileMenuOpen(false)}
-                className="flex items-center justify-center gap-1 rounded-xl border border-slate-200 bg-slate-50 py-1.5 font-bold text-slate-700 hover:border-orange-300 hover:bg-orange-50 hover:text-orange-600 transition shadow-2xs"
+                className="flex items-center justify-center gap-1 rounded-xl bg-white/10 py-1.5 font-bold text-slate-200 hover:bg-white/20 transition"
               >
                 Courses
               </Link>
               <Link
                 to="/career"
                 onClick={() => setMobileMenuOpen(false)}
-                className="flex items-center justify-center gap-1 rounded-xl border border-slate-200 bg-slate-50 py-1.5 font-bold text-slate-700 hover:border-orange-300 hover:bg-orange-50 hover:text-orange-600 transition shadow-2xs"
+                className="flex items-center justify-center gap-1 rounded-xl bg-white/10 py-1.5 font-bold text-slate-200 hover:bg-white/20 transition"
               >
                 Career
               </Link>
@@ -335,14 +335,14 @@ const RoleDashboard = () => {
         </div>
 
         {/* Pinned Bottom: Logout Button (ALWAYS VISIBLE) */}
-        <div className="shrink-0 border-t border-slate-200 p-3 sm:p-4 bg-white shadow-xs">
+        <div className="shrink-0 border-t border-white/10 p-3 sm:p-4">
           <button
             type="button"
             onClick={() => {
               setMobileMenuOpen(false);
               logoutUser();
             }}
-            className="flex h-11 w-full items-center justify-center gap-2.5 rounded-xl px-4 text-sm font-bold text-red-600 bg-red-50 hover:bg-red-100 hover:text-red-700 transition shadow-2xs cursor-pointer"
+            className="flex h-11 w-full items-center justify-center gap-2.5 rounded-xl px-4 text-sm font-bold text-red-300 bg-red-500/10 hover:bg-red-500 hover:text-white transition cursor-pointer"
           >
             <FaSignOutAlt className="text-base shrink-0" />
             <span>Logout</span>
@@ -426,42 +426,12 @@ const RoleDashboard = () => {
                 </span>
               </div>
 
-              {/* Desktop Quick Links (lg+) */}
-              <div className="hidden lg:flex items-center gap-2.5">
-                <Link
-                  to="/"
-                  className="flex items-center gap-1.5 rounded-xl border border-orange-200 bg-orange-50 px-3.5 py-2 text-xs font-bold text-orange-700 shadow-2xs transition hover:bg-orange-100 hover:text-orange-800"
-                  title="Return to Website Homepage"
-                >
-                  <FaHome className="text-orange-500" />
-                  <span>Homepage</span>
-                </Link>
-                <Link
-                  to="/courses"
-                  className="flex items-center gap-1.5 rounded-xl border border-slate-200 bg-slate-50 px-3.5 py-2 text-xs font-bold text-slate-700 shadow-2xs transition hover:border-orange-300 hover:bg-orange-50 hover:text-orange-600"
-                  title="Browse Courses"
-                >
-                  <span>Courses</span>
-                </Link>
-                <Link
-                  to="/career"
-                  className="flex items-center gap-1.5 rounded-xl border border-slate-200 bg-slate-50 px-3.5 py-2 text-xs font-bold text-slate-700 shadow-2xs transition hover:border-orange-300 hover:bg-orange-50 hover:text-orange-600"
-                  title="Explore Career Portal"
-                >
-                  <span>Career</span>
-                </Link>
-                <span className="rounded-full border border-orange-200 bg-orange-50/70 px-3.5 py-1.5 text-xs font-bold text-orange-700 shadow-2xs">
-                  {role}
+              {/* Desktop user chip */}
+              <div className="hidden lg:flex items-center gap-3 rounded-full bg-slate-900 py-1.5 pl-1.5 pr-5 text-white">
+                <span className="flex h-9 w-9 items-center justify-center rounded-full bg-orange-500 font-black text-slate-900">
+                  {(auth.user.first_name || auth.user.name || "U")[0].toUpperCase()}
                 </span>
-                <button
-                  type="button"
-                  onClick={logoutUser}
-                  className="flex items-center gap-1.5 rounded-xl border border-red-200 bg-red-50 px-3.5 py-2 text-xs font-bold text-red-600 shadow-2xs transition hover:bg-red-100 hover:text-red-700 shrink-0 cursor-pointer"
-                  title="Logout of account"
-                >
-                  <FaSignOutAlt />
-                  <span>Logout</span>
-                </button>
+                <span className="text-sm font-bold">{auth.user.first_name || auth.user.name || "User"}</span>
               </div>
             </div>
           </div>
@@ -542,7 +512,7 @@ const SidebarSection = ({ section, activeMenu, isOpen, onToggle, onMenuClick }) 
   <div>
     <button
       onClick={() => onToggle(section.title)}
-      className="flex w-full items-center justify-between rounded-md px-3 py-2 text-xs font-bold uppercase tracking-[0.18em] text-slate-500 hover:bg-slate-50"
+      className="flex w-full items-center justify-between rounded-md px-3 py-2 text-xs font-bold uppercase tracking-[0.18em] text-slate-400 hover:bg-white/5"
     >
       <span className="flex items-center gap-2">
         {section.icon}
@@ -556,10 +526,10 @@ const SidebarSection = ({ section, activeMenu, isOpen, onToggle, onMenuClick }) 
           <button
             key={item.name}
             onClick={() => onMenuClick(item.name)}
-            className={`flex items-center gap-3 rounded-md px-4 py-3 text-left text-sm font-semibold transition ${
+            className={`flex items-center gap-3 rounded-xl px-4 py-3 text-left text-sm font-semibold transition ${
               activeMenu === item.name
-                ? "bg-orange-50 text-orange-600 font-bold"
-                : "text-slate-800 hover:bg-orange-50/50"
+                ? "bg-orange-500 text-slate-900 font-bold shadow-lg"
+                : "text-slate-300 hover:bg-white/10 hover:text-white"
             }`}
           >
             <span className="text-base">{item.icon}</span>
@@ -572,65 +542,39 @@ const SidebarSection = ({ section, activeMenu, isOpen, onToggle, onMenuClick }) 
 );
 
 const HeroPanel = ({ copy, user, metrics, isStudent, onNavigate }) => (
-  <section className="rounded-2xl border border-slate-200 bg-white p-6 shadow-sm">
-    <div className="grid gap-6 xl:grid-cols-[minmax(0,1fr)_minmax(280px,480px)] xl:items-center">
-      <div>
-        <span className="inline-flex items-center gap-2 rounded-full border border-orange-200 bg-orange-50 px-4 py-2 text-sm font-bold text-orange-700">
-          {copy.icon}
-          {copy.label}
-        </span>
-        <h1 className="mt-6 text-3xl font-bold sm:text-4xl">{copy.title}</h1>
-        <p className="mt-4 text-base sm:text-lg text-slate-600">
-          Welcome back, <span className="font-bold text-slate-900">{user.first_name || user.name || "Student"}</span>. {isStudent ? "Track your enrolled courses, live interactive class schedules, and hands-on modules below." : "Manage your batches, mentor assignments, and course updates."}
-        </p>
-
-        {isStudent && (
-          <div className="mt-5 flex items-center gap-2.5 flex-wrap">
-            <button
-              type="button"
-              onClick={() => onNavigate?.("Course History")}
-              className="inline-flex items-center gap-2 rounded-xl border border-orange-200 bg-orange-50 px-3.5 py-2 text-xs font-bold text-orange-700 shadow-2xs hover:bg-orange-100 transition cursor-pointer"
-            >
-              <FaHistory />
-              View Course History
-            </button>
-            <button
-              type="button"
-              onClick={() => onNavigate?.("Payment History")}
-              className="inline-flex items-center gap-2 rounded-xl border border-slate-200 bg-slate-50 px-3.5 py-2 text-xs font-bold text-slate-700 shadow-2xs hover:border-orange-300 hover:bg-orange-50 hover:text-orange-700 transition cursor-pointer"
-            >
-              <FaReceipt />
-              View Payment History
-            </button>
-          </div>
-        )}
-      </div>
-      <div className="grid gap-3 sm:grid-cols-3">
-        <MiniMetric
-          label={isStudent ? "MY COURSES" : "COURSES"}
-          value={metrics.courses}
-          onClick={isStudent ? () => onNavigate?.("Courses") : undefined}
-        />
-        <MiniMetric
-          label={isStudent ? "COURSE STATUS" : "BATCHES"}
-          value={isStudent ? metrics.studentBatchStatus : metrics.batches}
-          onClick={isStudent ? () => onNavigate?.("Course History") : undefined}
-        />
-        <MiniMetric label="ROLE" value={metrics.status} />
+  <section className="relative overflow-hidden rounded-3xl bg-slate-900 p-6 text-white shadow-xl sm:p-10">
+    <div aria-hidden="true" className="absolute -right-24 -top-24 h-80 w-80 rounded-full border-[28px] border-orange-500/80" />
+    <div aria-hidden="true" className="absolute -right-10 -top-10 h-52 w-52 rounded-full border-[20px] border-orange-500/30" />
+    <div className="relative">
+      <h1 className="text-3xl font-black sm:text-5xl">
+        Welcome back, {user.first_name || user.name || "Student"}
+      </h1>
+      <p className="mt-3 max-w-xl text-slate-300">
+        {isStudent ? "Your courses, classes and payments in one place." : "Manage your batches, mentor assignments and course updates."}
+      </p>
+      {isStudent && (
+        <div className="mt-6 flex flex-wrap gap-3">
+          <button type="button" onClick={() => onNavigate("Course History")} className="inline-flex items-center gap-2 rounded-full bg-orange-500 px-5 py-3 text-sm font-bold text-slate-900 hover:bg-orange-400 transition">
+            <FaHistory /> Course history
+          </button>
+          <button type="button" onClick={() => onNavigate("Payment History")} className="inline-flex items-center gap-2 rounded-full bg-white/10 px-5 py-3 text-sm font-bold hover:bg-white/20 transition">
+            <FaReceipt /> Payment history
+          </button>
+        </div>
+      )}
+      <div className="mt-8 grid gap-4 sm:grid-cols-3">
+        <MiniMetric label={isStudent ? "My courses" : "Courses"} value={metrics.courses} onClick={isStudent ? () => onNavigate("Courses") : undefined} />
+        <MiniMetric label={isStudent ? "Course status" : "Batches"} value={isStudent ? metrics.studentBatchStatus : metrics.batches} onClick={isStudent ? () => onNavigate("Course History") : undefined} />
+        <MiniMetric label="Role" value={metrics.status} />
       </div>
     </div>
   </section>
 );
 
 const MiniMetric = ({ label, value, onClick }) => (
-  <div
-    onClick={onClick}
-    className={`rounded-xl border border-orange-100 bg-orange-50/70 p-4 text-orange-700 ${
-      onClick ? "cursor-pointer hover:bg-orange-100/70 transition hover:shadow-xs" : ""
-    }`}
-  >
-    <p className="text-sm font-bold">{label}</p>
-    <p className="mt-2 break-words text-2xl font-bold">{value}</p>
+  <div onClick={onClick} className={"rounded-2xl bg-white p-5 text-slate-900 " + (onClick ? "cursor-pointer transition hover:-translate-y-1" : "")}>
+    <p className="text-sm font-bold text-slate-500">{label}</p>
+    <p className="mt-1 break-words text-2xl font-black">{value}</p>
   </div>
 );
 
@@ -725,7 +669,7 @@ const CoursePanel = ({ courses, isStudent, onSelectCourse, onNavigate }) => (
         ))}
       </div>
     ) : (
-      <div className="rounded-2xl border border-dashed border-slate-300 bg-slate-50 p-8 text-center">
+      <div className="rounded-2xl border-2 border-dashed border-orange-300 bg-orange-50 p-10 text-center">
         <p className="font-semibold text-slate-700 text-base">
           {isStudent
             ? "You have not enrolled in any courses yet."
@@ -1084,10 +1028,10 @@ const InfoBox = ({ label, value }) => (
 );
 
 const Panel = ({ icon, title, action, children }) => (
-  <section className="rounded-2xl border border-slate-200 bg-white p-4 shadow-sm sm:p-6">
+  <section className="rounded-3xl bg-white p-4 shadow-lg sm:p-8">
     <div className="mb-6 flex items-center justify-between gap-4 flex-wrap">
       <div className="flex items-center gap-4">
-        <div className="flex h-11 w-11 items-center justify-center rounded-xl bg-slate-100 text-lg text-slate-700">
+        <div className="flex h-11 w-11 items-center justify-center rounded-xl bg-orange-500 text-lg text-slate-900">
           {icon}
         </div>
         <h2 className="text-xl sm:text-2xl font-bold text-slate-900">{title}</h2>
