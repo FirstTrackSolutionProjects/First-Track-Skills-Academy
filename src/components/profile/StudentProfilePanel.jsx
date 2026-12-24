@@ -1,19 +1,39 @@
 import { useMemo, useState } from "react";
 import { toast } from "react-toastify";
-import { FaCheckCircle, FaCloudUploadAlt, FaUserGraduate } from "react-icons/fa";
+import {
+  FaUser, FaPhoneAlt, FaGraduationCap, FaFileAlt, FaCamera,
+  FaCloudUploadAlt, FaCheckCircle, FaLock,
+} from "react-icons/fa";
 import { getMyStudentProfile, updateMyStudentProfile } from "../../service/userService";
 import uploadProfileImage from "../../services/profileImageUpload";
 import getEnrollUploadUrls from "../../services/courses/get_enroll_upload_urls.courses.service";
 import putObjectService from "../../services/putObjectService";
 import { storeActions } from "../../store/useStore";
 
-const emptyForm = {
-  first_name: "", middle_name: "", last_name: "", phone_number: "", gender: "",
-  dob: "", district: "", state: "", pin: "", qualification: "", college: "",
-};
+const fieldClass =
+  "mt-2 w-full rounded-xl border-2 border-slate-100 bg-slate-50 px-4 py-3 text-sm font-medium text-slate-900 outline-none transition hover:border-orange-200 focus:border-orange-500 focus:bg-white focus:ring-4 focus:ring-orange-100 disabled:cursor-not-allowed disabled:text-slate-500";
 
-const fieldClass = "mt-1.5 w-full rounded-xl border border-slate-200 bg-white px-3.5 py-3 text-sm text-slate-800 outline-none transition focus:border-orange-400 focus:ring-4 focus:ring-orange-100";
-const labelClass = "block text-sm font-semibold text-slate-700";
+const Field = ({ label, className = "", children }) => (
+  <label className={`block text-sm font-bold text-slate-700 ${className}`}>
+    {label}
+    {children}
+  </label>
+);
+
+const Card = ({ icon: Icon, title, hint, children }) => (
+  <section className="rounded-3xl bg-white p-5 shadow-lg sm:p-8">
+    <div className="mb-6 flex items-center gap-4">
+      <span className="flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl bg-orange-500 text-lg text-slate-900">
+        <Icon />
+      </span>
+      <div>
+        <h3 className="text-lg font-black text-slate-900">{title}</h3>
+        <p className="text-sm text-slate-500">{hint}</p>
+      </div>
+    </div>
+    {children}
+  </section>
+);
 
 const StudentProfilePanel = ({ auth }) => {
   const user = auth?.user || {};
@@ -35,10 +55,13 @@ const StudentProfilePanel = ({ auth }) => {
     return Math.round((fields.filter((value) => String(value || "").trim()).length / fields.length) * 100);
   }, [form, profile.profile_image, profile.resume, user.email]);
 
-  const update = (key, value) => setForm((current) => ({ ...current, [key]: value }));
+  const bind = (key) => ({
+    className: fieldClass,
+    value: form[key],
+    onChange: (e) => setForm((current) => ({ ...current, [key]: e.target.value })),
+  });
 
-  const viewResume = async (event) => {
-    event.preventDefault();
+  const viewResume = async () => {
     if (openingResume) return;
     const resumeWindow = window.open("about:blank", "_blank");
     if (!resumeWindow) {
@@ -65,12 +88,12 @@ const StudentProfilePanel = ({ auth }) => {
     const ext = file.name.split(".").pop()?.toLowerCase();
     if (!ext || !["pdf", "doc", "docx"].includes(ext)) throw new Error("Resume file PDF, DOC ya DOCX hona chahiye");
     if (file.size > 10 * 1024 * 1024) throw new Error("Resume 10 MB se chhota hona chahiye");
-    const folderId = globalThis.crypto?.randomUUID?.() || `${Date.now()}-${Math.random().toString(16).slice(2)}`;
     const inputName = "resume";
-    const uploads = await getEnrollUploadUrls([{ inputName, filename: file.name, filetype: file.type || "application/octet-stream" }]);
+    const type = file.type || "application/octet-stream";
+    const uploads = await getEnrollUploadUrls([{ inputName, filename: file.name, filetype: type }]);
     const upload = uploads[inputName];
     if (!upload?.uploadUrl || !upload.fileKey) throw new Error("Resume upload URL nahi mila");
-    await putObjectService(upload.uploadUrl, file, file.type || "application/octet-stream");
+    await putObjectService(upload.uploadUrl, file, type);
     return upload.fileKey;
   };
 
@@ -88,53 +111,129 @@ const StudentProfilePanel = ({ auth }) => {
       if (photoFile) payload.profile_image = await uploadProfileImage(photoFile);
       if (resumeFile) payload.resume = await uploadResume(resumeFile);
       const updated = await updateMyStudentProfile(payload);
-      const mergedUser = {
-        ...user,
-        ...updated,
-        student_profile: { ...profile, ...updated.student_profile },
-      };
-      storeActions.setAuth({ ...auth, user: mergedUser });
+      storeActions.setAuth({
+        ...auth,
+        user: { ...user, ...updated, student_profile: { ...profile, ...updated.student_profile } },
+      });
       setPhotoFile(null);
       setResumeFile(null);
       toast.success("Student profile save ho gaya");
     } catch (error) {
       toast.error(error.response?.data?.message || error.message || "Profile save nahi ho paya");
-    } finally { setSaving(false); }
+    } finally {
+      setSaving(false);
+    }
   };
 
-  const shownImage = photoFile ? URL.createObjectURL(photoFile) : profile.profile_image;
+  const shownImage = useMemo(
+    () => (photoFile ? URL.createObjectURL(photoFile) : profile.profile_image),
+    [photoFile, profile.profile_image]
+  );
   const name = [form.first_name, form.middle_name, form.last_name].filter(Boolean).join(" ");
 
-  return <div className="space-y-6">
-    <section className="overflow-hidden rounded-3xl border border-orange-100 bg-white shadow-sm">
-      <div className="bg-gradient-to-r from-slate-900 via-slate-800 to-orange-900 px-6 py-7 text-white sm:px-8">
-        <div className="flex flex-wrap items-center gap-4">
-          {shownImage ? <img src={shownImage} alt="Student profile" className="h-20 w-20 rounded-2xl border-2 border-white/70 object-cover" /> : <div className="flex h-20 w-20 items-center justify-center rounded-2xl bg-orange-500 text-3xl font-black">{form.first_name?.[0]?.toUpperCase() || "S"}</div>}
-          <div className="min-w-0 flex-1"><div className="flex flex-wrap items-center gap-2"><FaUserGraduate className="text-orange-300"/><span className="rounded-full bg-white/10 px-3 py-1 text-xs font-bold">STUDENT PROFILE</span></div><h2 className="mt-2 text-2xl font-black">{name || "Your profile"}</h2><p className="mt-1 break-all text-sm text-slate-300">{user.email || "Email unavailable"}</p></div>
-          <div className="min-w-40 rounded-2xl bg-white/10 p-4"><div className="flex justify-between text-xs font-bold"><span>PROFILE COMPLETE</span><span>{completion}%</span></div><div className="mt-2 h-2 overflow-hidden rounded-full bg-white/20"><div className="h-full rounded-full bg-orange-400 transition-all" style={{ width: `${completion}%` }} /></div></div>
-        </div>
-      </div>
-      <form onSubmit={save} className="space-y-7 p-5 sm:p-8">
-        <section><h3 className="text-lg font-extrabold text-slate-900">Personal details</h3><p className="mt-1 text-sm text-slate-500">Keep your contact details current so the academy can reach you.</p>
-          <div className="mt-4 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
-            <label className={labelClass}>First name<input required minLength={2} maxLength={50} autoComplete="given-name" className={fieldClass} value={form.first_name} onChange={(e) => update("first_name", e.target.value)} /></label>
-            <label className={labelClass}>Middle name<input maxLength={50} autoComplete="additional-name" className={fieldClass} value={form.middle_name} onChange={(e) => update("middle_name", e.target.value)} /></label>
-            <label className={labelClass}>Last name<input maxLength={50} autoComplete="family-name" className={fieldClass} value={form.last_name} onChange={(e) => update("last_name", e.target.value)} /></label>
-            <label className={labelClass}>Email address<input readOnly disabled className={`${fieldClass} cursor-not-allowed bg-slate-50 text-slate-500`} value={user.email || ""} /><span className="mt-1 block text-xs font-normal text-slate-500">Login email is managed by account security.</span></label>
-            <label className={labelClass}>Phone number<input required type="tel" autoComplete="tel" pattern="[0-9+() -]{10,20}" className={fieldClass} value={form.phone_number} onChange={(e) => update("phone_number", e.target.value)} placeholder="+91 98765 43210" /></label>
-            <label className={labelClass}>Date of birth<input type="date" autoComplete="bday" className={fieldClass} value={form.dob} onChange={(e) => update("dob", e.target.value)} /></label>
-            <label className={labelClass}>Gender<select className={fieldClass} value={form.gender} onChange={(e) => update("gender", e.target.value)}><option value="">Select</option>{["Male", "Female", "Other", "Prefer not to say"].map((item) => <option key={item}>{item}</option>)}</select></label>
-            <label className={labelClass}>City / District<input maxLength={100} autoComplete="address-level2" className={fieldClass} value={form.district} onChange={(e) => update("district", e.target.value)} /></label>
-            <label className={labelClass}>State<input maxLength={100} autoComplete="address-level1" className={fieldClass} value={form.state} onChange={(e) => update("state", e.target.value)} /></label>
-            <label className={labelClass}>PIN code<input inputMode="numeric" pattern="[0-9]{4,10}" maxLength={10} autoComplete="postal-code" className={fieldClass} value={form.pin} onChange={(e) => update("pin", e.target.value)} /></label>
+  return (
+    <form onSubmit={save} className="space-y-6">
+      {/* Profile hero */}
+      <section className="relative overflow-hidden rounded-3xl bg-slate-900 p-6 text-white shadow-xl sm:p-10">
+        <div aria-hidden="true" className="absolute -right-20 -top-24 h-72 w-72 rounded-full border-[26px] border-orange-500/70" />
+        <div className="relative flex flex-col items-center gap-6 text-center md:flex-row md:text-left">
+          <label className="relative shrink-0 cursor-pointer rounded-full focus-within:ring-4 focus-within:ring-white">
+            {shownImage ? (
+              <img src={shownImage} alt="Student profile" className="h-32 w-32 rounded-full border-4 border-orange-500 object-cover" />
+            ) : (
+              <span className="flex h-32 w-32 items-center justify-center rounded-full bg-orange-500 text-5xl font-black text-slate-900">
+                {form.first_name?.[0]?.toUpperCase() || "S"}
+              </span>
+            )}
+            <span className="absolute bottom-1 right-1 flex h-10 w-10 items-center justify-center rounded-full bg-white text-slate-900 shadow-lg">
+              <FaCamera />
+            </span>
+            <input
+              type="file"
+              aria-label="Change profile photo (JPEG, PNG or WebP, maximum 5 MB)"
+              accept="image/jpeg,image/png,image/webp"
+              className="sr-only"
+              onChange={(e) => setPhotoFile(e.target.files?.[0] || null)}
+            />
+          </label>
+          <div className="min-w-0 flex-1">
+            <h2 className="text-3xl font-black capitalize">{name || "Your profile"}</h2>
+            <p className="mt-1 break-all text-slate-300">{user.email || "Email unavailable"}</p>
+            <div className="mx-auto mt-5 max-w-sm md:mx-0">
+              <div className="flex justify-between text-sm font-bold">
+                <span>Profile completed</span>
+                <span className="text-orange-400">{completion}%</span>
+              </div>
+              <div className="mt-2 h-2.5 overflow-hidden rounded-full bg-white/15">
+                <div className="h-full rounded-full bg-orange-500 transition-all" style={{ width: `${completion}%` }} />
+              </div>
+            </div>
+            {photoFile && <p className="mt-3 text-sm font-bold text-emerald-400">New photo selected. Save to apply.</p>}
           </div>
-        </section>
-        <section className="border-t border-slate-100 pt-6"><h3 className="text-lg font-extrabold text-slate-900">Education</h3><div className="mt-4 grid gap-4 sm:grid-cols-2"><label className={labelClass}>Highest qualification<input maxLength={150} className={fieldClass} value={form.qualification} onChange={(e) => update("qualification", e.target.value)} placeholder="e.g. B.Tech, pursuing" /></label><label className={labelClass}>College / University<input maxLength={180} className={fieldClass} value={form.college} onChange={(e) => update("college", e.target.value)} placeholder="College or university name" /></label></div></section>
-        <section className="border-t border-slate-100 pt-6"><h3 className="text-lg font-extrabold text-slate-900">Profile photo & resume</h3><div className="mt-4 grid gap-4 md:grid-cols-2"><label className="cursor-pointer rounded-2xl border border-dashed border-orange-300 bg-orange-50/50 p-5"><span className="flex items-center gap-2 font-bold text-slate-800"><FaCloudUploadAlt className="text-orange-600"/>Profile photo</span><span className="mt-1 block text-xs text-slate-500">JPEG, PNG or WebP; maximum 5 MB.</span><input className="mt-3 block w-full text-sm" type="file" accept="image/jpeg,image/png,image/webp" onChange={(e) => setPhotoFile(e.target.files?.[0] || null)} />{photoFile && <span className="mt-2 block text-xs font-semibold text-emerald-700">Selected: {photoFile.name}</span>}</label><label className="cursor-pointer rounded-2xl border border-dashed border-blue-300 bg-blue-50/50 p-5"><span className="flex items-center gap-2 font-bold text-slate-800"><FaCloudUploadAlt className="text-blue-600"/>Resume / CV</span><span className="mt-1 block text-xs text-slate-500">PDF, DOC or DOCX; maximum 10 MB.</span><input className="mt-3 block w-full text-sm" type="file" accept=".pdf,.doc,.docx,application/pdf" onChange={(e) => setResumeFile(e.target.files?.[0] || null)} />{resumeFile ? <span className="mt-2 block text-xs font-semibold text-emerald-700">Selected: {resumeFile.name}</span> : profile.resume && <button type="button" disabled={openingResume} className="mt-2 inline-block text-xs font-bold text-blue-700 underline disabled:opacity-60" onClick={viewResume}>{openingResume ? "Opening resume…" : "View current resume"}</button>}</label></div></section>
-        <div className="flex flex-wrap items-center justify-between gap-3 border-t border-slate-100 pt-5"><p className="flex items-center gap-2 text-xs text-slate-500"><FaCheckCircle className="text-emerald-600"/>Your profile details are visible only to authorized academy staff.</p><button type="submit" disabled={saving} className="rounded-xl bg-orange-500 px-6 py-3 font-extrabold text-white shadow-sm transition hover:bg-orange-600 disabled:cursor-wait disabled:opacity-60">{saving ? "Saving profile…" : "Save profile"}</button></div>
-      </form>
-    </section>
-  </div>;
+        </div>
+      </section>
+
+      <Card icon={FaUser} title="Personal details" hint="Your name and basic information">
+        <div className="grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
+          <Field label="First name"><input required minLength={2} maxLength={50} autoComplete="given-name" {...bind("first_name")} /></Field>
+          <Field label="Middle name"><input maxLength={50} autoComplete="additional-name" {...bind("middle_name")} /></Field>
+          <Field label="Last name"><input maxLength={50} autoComplete="family-name" {...bind("last_name")} /></Field>
+          <Field label="Date of birth"><input type="date" autoComplete="bday" max={new Date().toISOString().slice(0, 10)} {...bind("dob")} /></Field>
+          <Field label="Gender">
+            <select {...bind("gender")}>
+              <option value="">Select</option>
+              {["Male", "Female", "Other", "Prefer not to say"].map((item) => <option key={item}>{item}</option>)}
+            </select>
+          </Field>
+        </div>
+      </Card>
+
+      <Card icon={FaPhoneAlt} title="Contact and address" hint="So the academy can reach you">
+        <div className="grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
+          <Field label="Email address" className="lg:col-span-2">
+            <input readOnly disabled className={fieldClass} value={user.email || ""} />
+            <span className="mt-1.5 flex items-center gap-1.5 text-xs font-medium text-slate-500"><FaLock /> Managed by account security</span>
+          </Field>
+          <Field label="Phone number"><input required type="tel" autoComplete="tel" pattern="[0-9+() -]{10,20}" placeholder="+91 98765 43210" {...bind("phone_number")} /></Field>
+          <Field label="City / District"><input maxLength={100} autoComplete="address-level2" {...bind("district")} /></Field>
+          <Field label="State"><input maxLength={100} autoComplete="address-level1" {...bind("state")} /></Field>
+          <Field label="PIN code"><input inputMode="numeric" pattern="[0-9]{4,10}" maxLength={10} autoComplete="postal-code" {...bind("pin")} /></Field>
+        </div>
+      </Card>
+
+      <Card icon={FaGraduationCap} title="Education" hint="Your highest qualification">
+        <div className="grid gap-5 sm:grid-cols-2">
+          <Field label="Highest qualification"><input maxLength={150} placeholder="e.g. B.Tech, pursuing" {...bind("qualification")} /></Field>
+          <Field label="College / University"><input maxLength={180} placeholder="College or university name" {...bind("college")} /></Field>
+        </div>
+      </Card>
+
+      <Card icon={FaFileAlt} title="Resume / CV" hint="PDF, DOC or DOCX, maximum 10 MB">
+        <label className="flex cursor-pointer flex-col items-center rounded-2xl border-2 border-dashed border-orange-300 bg-orange-50 p-8 text-center transition hover:border-orange-500 focus-within:ring-4 focus-within:ring-orange-200">
+          <FaCloudUploadAlt className="text-4xl text-orange-500" />
+          <span className="mt-2 break-all font-bold text-slate-900">
+            {resumeFile ? resumeFile.name : profile.resume ? "Upload a new resume" : "Upload your resume"}
+          </span>
+          <input type="file" className="sr-only" accept=".pdf,.doc,.docx,application/pdf" onChange={(e) => setResumeFile(e.target.files?.[0] || null)} />
+        </label>
+        {profile.resume && (
+          <button type="button" disabled={openingResume} onClick={viewResume} className="mt-4 rounded-full bg-slate-900 px-5 py-2.5 text-sm font-bold text-white hover:bg-slate-700 disabled:opacity-60">
+            {openingResume ? "Opening resume…" : "View current resume"}
+          </button>
+        )}
+      </Card>
+
+      {/* Save bar */}
+      <div className="sticky bottom-4 z-10 flex flex-wrap items-center justify-between gap-3 rounded-2xl bg-slate-900 p-4 text-white shadow-2xl sm:px-6">
+        <p className="flex items-center gap-2 text-sm text-slate-300">
+          <FaCheckCircle className="text-emerald-400" /> Visible only to authorized academy staff
+        </p>
+        <button type="submit" disabled={saving} className="rounded-full bg-orange-500 px-8 py-3 font-black text-slate-900 hover:bg-orange-400 disabled:cursor-wait disabled:opacity-60">
+          {saving ? "Saving profile…" : "Save profile"}
+        </button>
+      </div>
+    </form>
+  );
 };
 
 export default StudentProfilePanel;
