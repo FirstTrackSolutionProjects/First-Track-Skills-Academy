@@ -587,35 +587,55 @@ const SidebarSection = ({ section, activeMenu, isOpen, onToggle, onMenuClick }) 
   </div>
 );
 
-const HeroPanel = ({ copy, user, metrics, isStudent, onNavigate }) => (
-  <section className="relative overflow-hidden rounded-3xl bg-slate-900 p-6 text-white shadow-xl sm:p-10">
-    <div aria-hidden="true" className="absolute -right-24 -top-24 h-80 w-80 rounded-full border-[28px] border-orange-500/80" />
-    <div aria-hidden="true" className="absolute -right-10 -top-10 h-52 w-52 rounded-full border-[20px] border-orange-500/30" />
-    <div className="relative">
-      <h1 className="text-3xl font-black sm:text-5xl">
-        Welcome back, {user.first_name || user.name || "Student"}
-      </h1>
-      <p className="mt-3 max-w-xl text-slate-300">
-        {isStudent ? "Your courses, classes and payments in one place." : "Manage your batches, mentor assignments and course updates."}
-      </p>
-      {isStudent && (
-        <div className="mt-6 flex flex-wrap gap-3">
-          <button type="button" onClick={() => onNavigate("Course History")} className="inline-flex items-center gap-2 rounded-full bg-orange-500 px-5 py-3 text-sm font-bold text-slate-900 hover:bg-orange-400 transition">
-            <FaHistory /> Course history
-          </button>
-          <button type="button" onClick={() => onNavigate("Payment History")} className="inline-flex items-center gap-2 rounded-full bg-white/10 px-5 py-3 text-sm font-bold hover:bg-white/20 transition">
-            <FaReceipt /> Payment history
-          </button>
+const HeroPanel = ({ copy, user, metrics, isStudent, onNavigate }) => {
+  const [now, setNow] = useState(() => new Date());
+
+  useEffect(() => {
+    const timer = window.setInterval(() => setNow(new Date()), 1000);
+    return () => window.clearInterval(timer);
+  }, []);
+
+  const hour = now.getHours();
+  const greeting = hour < 12 ? "Good morning" : hour < 17 ? "Good afternoon" : hour < 21 ? "Good evening" : "Good night";
+  const clock = now.toLocaleTimeString([], { hour: "2-digit", minute: "2-digit", second: "2-digit" });
+  const date = now.toLocaleDateString([], { weekday: "long", day: "numeric", month: "long", year: "numeric" });
+
+  return (
+    <section className="relative overflow-hidden rounded-3xl bg-slate-900 p-6 text-white shadow-xl sm:p-10">
+      <div aria-hidden="true" className="absolute -right-24 -top-24 h-80 w-80 rounded-full border-[28px] border-orange-500/80" />
+      <div aria-hidden="true" className="absolute -right-10 -top-10 h-52 w-52 rounded-full border-[20px] border-orange-500/30" />
+      <div className="relative">
+        <div className="mb-4 inline-flex flex-wrap items-center gap-x-3 gap-y-1 rounded-full border border-white/15 bg-white/10 px-4 py-2 text-sm font-semibold text-orange-200">
+          <span>{greeting}, {user.first_name || user.name || "Student"}</span>
+          <span className="text-white/40" aria-hidden="true">•</span>
+          <span className="inline-flex items-center gap-2 text-white"><FaClock className="text-orange-300" />{clock}</span>
+          <span className="hidden text-slate-300 sm:inline">{date}</span>
         </div>
-      )}
-      <div className="mt-8 grid gap-4 sm:grid-cols-3">
-        <MiniMetric label={isStudent ? "My courses" : "Courses"} value={metrics.courses} onClick={isStudent ? () => onNavigate("Courses") : undefined} />
-        <MiniMetric label={isStudent ? "Course status" : "Batches"} value={isStudent ? metrics.studentBatchStatus : metrics.batches} onClick={isStudent ? () => onNavigate("Course History") : undefined} />
-        <MiniMetric label="Role" value={metrics.status} />
+        <h1 className="text-3xl font-black sm:text-5xl">
+          Welcome back, {user.first_name || user.name || "Student"}
+        </h1>
+        <p className="mt-3 max-w-xl text-slate-300">
+          {isStudent ? "Your courses, classes and payments in one place." : "Manage your batches, mentor assignments and course updates."}
+        </p>
+        {isStudent && (
+          <div className="mt-6 flex flex-wrap gap-3">
+            <button type="button" onClick={() => onNavigate("Course History")} className="inline-flex items-center gap-2 rounded-full bg-orange-500 px-5 py-3 text-sm font-bold text-slate-900 hover:bg-orange-400 transition">
+              <FaHistory /> Course history
+            </button>
+            <button type="button" onClick={() => onNavigate("Payment History")} className="inline-flex items-center gap-2 rounded-full bg-white/10 px-5 py-3 text-sm font-bold hover:bg-white/20 transition">
+              <FaReceipt /> Payment history
+            </button>
+          </div>
+        )}
+        <div className="mt-8 grid gap-4 sm:grid-cols-3">
+          <MiniMetric label={isStudent ? "My courses" : "Courses"} value={metrics.courses} onClick={isStudent ? () => onNavigate("Courses") : undefined} />
+          <MiniMetric label={isStudent ? "Course status" : "Batches"} value={isStudent ? metrics.studentBatchStatus : metrics.batches} onClick={isStudent ? () => onNavigate("Course History") : undefined} />
+          <MiniMetric label="Role" value={metrics.status} />
+        </div>
       </div>
-    </div>
-  </section>
-);
+    </section>
+  );
+};
 
 const MiniMetric = ({ label, value, onClick }) => (
   <div onClick={onClick} className={"rounded-2xl bg-white p-5 text-slate-900 " + (onClick ? "cursor-pointer transition hover:-translate-y-1" : "")}>
