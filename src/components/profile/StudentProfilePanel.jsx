@@ -1,7 +1,7 @@
 import { useMemo, useState } from "react";
 import { toast } from "react-toastify";
 import { FaCheckCircle, FaCloudUploadAlt, FaUserGraduate } from "react-icons/fa";
-import { updateMyStudentProfile } from "../../service/userService";
+import { getMyStudentProfile, updateMyStudentProfile } from "../../service/userService";
 import uploadProfileImage from "../../services/profileImageUpload";
 import getEnrollUploadUrls from "../../services/courses/get_enroll_upload_urls.courses.service";
 import putObjectService from "../../services/putObjectService";
@@ -27,6 +27,7 @@ const StudentProfilePanel = ({ auth }) => {
   const [photoFile, setPhotoFile] = useState(null);
   const [resumeFile, setResumeFile] = useState(null);
   const [saving, setSaving] = useState(false);
+  const [openingResume, setOpeningResume] = useState(false);
 
   const completion = useMemo(() => {
     const fields = [form.first_name, form.last_name, user.email, form.phone_number, form.gender, form.dob,
@@ -35,6 +36,30 @@ const StudentProfilePanel = ({ auth }) => {
   }, [form, profile.profile_image, profile.resume, user.email]);
 
   const update = (key, value) => setForm((current) => ({ ...current, [key]: value }));
+
+  const viewResume = async (event) => {
+    event.preventDefault();
+    if (openingResume) return;
+    const resumeWindow = window.open("about:blank", "_blank");
+    if (!resumeWindow) {
+      toast.error("Resume kholne ke liye browser pop-ups allow karein");
+      return;
+    }
+    setOpeningResume(true);
+    try {
+      const refreshed = await getMyStudentProfile();
+      const resumeUrl = refreshed?.student_profile?.resume;
+      if (!resumeUrl) throw new Error("Saved resume link nahi mila. Resume dobara upload karke save karein.");
+      storeActions.setAuth({ ...auth, user: { ...user, ...refreshed, student_profile: { ...profile, ...refreshed.student_profile } } });
+      resumeWindow.opener = null;
+      resumeWindow.location.replace(resumeUrl);
+    } catch (error) {
+      resumeWindow.close();
+      toast.error(error.response?.data?.message || error.message || "Resume open nahi ho paya");
+    } finally {
+      setOpeningResume(false);
+    }
+  };
 
   const uploadResume = async (file) => {
     const ext = file.name.split(".").pop()?.toLowerCase();
@@ -105,7 +130,7 @@ const StudentProfilePanel = ({ auth }) => {
           </div>
         </section>
         <section className="border-t border-slate-100 pt-6"><h3 className="text-lg font-extrabold text-slate-900">Education</h3><div className="mt-4 grid gap-4 sm:grid-cols-2"><label className={labelClass}>Highest qualification<input maxLength={150} className={fieldClass} value={form.qualification} onChange={(e) => update("qualification", e.target.value)} placeholder="e.g. B.Tech, pursuing" /></label><label className={labelClass}>College / University<input maxLength={180} className={fieldClass} value={form.college} onChange={(e) => update("college", e.target.value)} placeholder="College or university name" /></label></div></section>
-        <section className="border-t border-slate-100 pt-6"><h3 className="text-lg font-extrabold text-slate-900">Profile photo & resume</h3><div className="mt-4 grid gap-4 md:grid-cols-2"><label className="cursor-pointer rounded-2xl border border-dashed border-orange-300 bg-orange-50/50 p-5"><span className="flex items-center gap-2 font-bold text-slate-800"><FaCloudUploadAlt className="text-orange-600"/>Profile photo</span><span className="mt-1 block text-xs text-slate-500">JPEG, PNG or WebP; maximum 5 MB.</span><input className="mt-3 block w-full text-sm" type="file" accept="image/jpeg,image/png,image/webp" onChange={(e) => setPhotoFile(e.target.files?.[0] || null)} />{photoFile && <span className="mt-2 block text-xs font-semibold text-emerald-700">Selected: {photoFile.name}</span>}</label><label className="cursor-pointer rounded-2xl border border-dashed border-blue-300 bg-blue-50/50 p-5"><span className="flex items-center gap-2 font-bold text-slate-800"><FaCloudUploadAlt className="text-blue-600"/>Resume / CV</span><span className="mt-1 block text-xs text-slate-500">PDF, DOC or DOCX; maximum 10 MB.</span><input className="mt-3 block w-full text-sm" type="file" accept=".pdf,.doc,.docx,application/pdf" onChange={(e) => setResumeFile(e.target.files?.[0] || null)} />{resumeFile ? <span className="mt-2 block text-xs font-semibold text-emerald-700">Selected: {resumeFile.name}</span> : profile.resume && <a href={profile.resume} target="_blank" rel="noreferrer" className="mt-2 inline-block text-xs font-bold text-blue-700 underline" onClick={(e) => e.stopPropagation()}>View current resume</a>}</label></div></section>
+        <section className="border-t border-slate-100 pt-6"><h3 className="text-lg font-extrabold text-slate-900">Profile photo & resume</h3><div className="mt-4 grid gap-4 md:grid-cols-2"><label className="cursor-pointer rounded-2xl border border-dashed border-orange-300 bg-orange-50/50 p-5"><span className="flex items-center gap-2 font-bold text-slate-800"><FaCloudUploadAlt className="text-orange-600"/>Profile photo</span><span className="mt-1 block text-xs text-slate-500">JPEG, PNG or WebP; maximum 5 MB.</span><input className="mt-3 block w-full text-sm" type="file" accept="image/jpeg,image/png,image/webp" onChange={(e) => setPhotoFile(e.target.files?.[0] || null)} />{photoFile && <span className="mt-2 block text-xs font-semibold text-emerald-700">Selected: {photoFile.name}</span>}</label><label className="cursor-pointer rounded-2xl border border-dashed border-blue-300 bg-blue-50/50 p-5"><span className="flex items-center gap-2 font-bold text-slate-800"><FaCloudUploadAlt className="text-blue-600"/>Resume / CV</span><span className="mt-1 block text-xs text-slate-500">PDF, DOC or DOCX; maximum 10 MB.</span><input className="mt-3 block w-full text-sm" type="file" accept=".pdf,.doc,.docx,application/pdf" onChange={(e) => setResumeFile(e.target.files?.[0] || null)} />{resumeFile ? <span className="mt-2 block text-xs font-semibold text-emerald-700">Selected: {resumeFile.name}</span> : profile.resume && <button type="button" disabled={openingResume} className="mt-2 inline-block text-xs font-bold text-blue-700 underline disabled:opacity-60" onClick={viewResume}>{openingResume ? "Opening resume…" : "View current resume"}</button>}</label></div></section>
         <div className="flex flex-wrap items-center justify-between gap-3 border-t border-slate-100 pt-5"><p className="flex items-center gap-2 text-xs text-slate-500"><FaCheckCircle className="text-emerald-600"/>Your profile details are visible only to authorized academy staff.</p><button type="submit" disabled={saving} className="rounded-xl bg-orange-500 px-6 py-3 font-extrabold text-white shadow-sm transition hover:bg-orange-600 disabled:cursor-wait disabled:opacity-60">{saving ? "Saving profile…" : "Save profile"}</button></div>
       </form>
     </section>

@@ -15,6 +15,11 @@ export const updateMyStudentProfile = async (payload) => {
   return response.data.data;
 };
 
+export const getMyStudentProfile = async () => {
+  const response = await axiosUserInstance.get('/me/profile');
+  return response.data.data;
+};
+
 export const getMyReferralSummary = async () => {
   const response = await axiosUserInstance.get('/me/referrals');
   return response.data.data;
