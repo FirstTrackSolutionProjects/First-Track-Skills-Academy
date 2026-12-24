@@ -682,19 +682,18 @@ const CoursePanel = ({ courses, isStudent, onSelectCourse, onNavigate }) => (
         })}
       </div>
     ) : (
-      <div className="relative overflow-hidden rounded-3xl bg-slate-900 p-10 text-center text-white shadow-xl sm:p-16">
-        <div aria-hidden="true" className="absolute -right-16 -top-20 h-60 w-60 rounded-full border-[22px] border-orange-500/70" />
-        <FaBookOpen className="relative mx-auto text-5xl text-orange-500" />
-        <p className="relative mt-4 text-2xl font-black">
+      <div className="rounded-3xl bg-white p-10 text-center shadow-lg sm:p-14">
+        <FaBookOpen className="mx-auto text-5xl text-orange-500" />
+        <p className="mt-4 text-2xl font-black text-slate-900">
           {isStudent ? "You have not enrolled in any courses yet" : "No courses found"}
         </p>
-        <p className="relative mx-auto mt-2 max-w-md text-slate-300">
+        <p className="mx-auto mt-2 max-w-md text-slate-500">
           {isStudent
             ? "Explore our career-oriented programs and enroll to access live classrooms and projects."
             : "Courses will appear here once configured."}
         </p>
         {isStudent && (
-          <Link to="/courses" className="relative mt-6 inline-block rounded-full bg-orange-500 px-8 py-3 font-black text-slate-900 hover:bg-orange-400">
+          <Link to="/courses" className="mt-6 inline-block rounded-full bg-orange-500 px-8 py-3 font-black text-slate-900 hover:bg-orange-400">
             Explore Courses
           </Link>
         )}
