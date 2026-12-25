@@ -4,7 +4,7 @@ import { FaBullseye, FaLightbulb, FaHandshake, FaArrowRight, FaExpand, FaTimes }
 import { useNavigate } from "react-router-dom";
 
 const trainerProfiles = [
-  { name: "Aditya Kumar", photo: "/images/team/aditya-kumar.jpg", focus: "Lead Full Stack Developer / Trainer", bio: "Leads full stack development from interface to backend, while helping learners turn core concepts into dependable, real-world applications." },
+  { name: "Aditya Kumar", photo: "/images/team/aditya-kumar.jpg", focus: "Lead Full Stack Developer", bio: "Leads full stack development from interface to backend, while helping learners turn core concepts into dependable, real-world applications." },
   { name: "Souparna Paul", photo: "/images/team/souparna-paul.jpg", focus: "Senior Full Stack Developer", bio: "Brings a thoughtful, end-to-end approach to application development, connecting user experience, frontend systems and backend services." },
   { name: "N. Sovna Nayak", photo: "/images/team/n-sovna-nayak.jpg", focus: "Backend Developer", bio: "Builds the server-side foundations behind reliable applications, with attention to clear APIs, data flow and maintainable services." },
   { name: "Pratibha Chaurasiya", photo: "/images/team/pratibha-chaurasiya.jpg", focus: "Full Stack Developer", bio: "Works across frontend and backend to shape complete product experiences, helping features move from development through production releases." },
