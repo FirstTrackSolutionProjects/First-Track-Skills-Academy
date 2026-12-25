@@ -1,5 +1,6 @@
 ﻿import { useState, useRef } from "react";
 import { useNavigate, Link, useSearchParams } from "react-router-dom";
+import { useEffect } from "react";
 import { toast } from "react-toastify";
 import { FaPaperPlane, FaSpinner } from "react-icons/fa";
 import AuthFormShell from "../components/forms/AuthFormShell";
@@ -12,6 +13,8 @@ import { mapZodIssuesToFieldErrors } from "../validator/validation";
 import getEnrollUploadUrls from "@/services/courses/get_enroll_upload_urls.courses.service";
 import putObjectService from "@/services/putObjectService";
 import uploadProfileImage from "@/services/profileImageUpload";
+import { getCourses } from "../service/courseService";
+import { COURSES_ENUM } from "../constants/enums";
 
 const INITIAL_FORM = {
   first_name: "",
@@ -28,6 +31,7 @@ const INITIAL_FORM = {
   pin: "",
   qualification: "",
   college: "",
+  course_interest: "",
   role: "STUDENT",
   referral_code: "",
   agree: false,
@@ -40,9 +44,23 @@ const StudentOnboarding = () => {
   const [files, setFiles] = useState({ profileImage: null, resume: null });
   const [loading, setLoading] = useState(false);
   const [fieldErrors, setFieldErrors] = useState({});
+  const [courses, setCourses] = useState([]);
 
   const profileRef = useRef(null);
   const resumeRef = useRef(null);
+
+  useEffect(() => {
+    let cancelled = false;
+    getCourses()
+      .then((response) => {
+        const activeCourses = Array.isArray(response) ? response.filter((course) => course?.is_active !== false) : [];
+        if (!cancelled) setCourses(activeCourses.length ? activeCourses : Object.values(COURSES_ENUM).map((title) => ({ title })));
+      })
+      .catch(() => {
+        if (!cancelled) setCourses(Object.values(COURSES_ENUM).map((title) => ({ title })));
+      });
+    return () => { cancelled = true; };
+  }, []);
 
   const handleChange = (event) => {
     const { name, value, type, checked, files: inputFiles } = event.target;
@@ -278,6 +296,27 @@ const StudentOnboarding = () => {
               onChange={handleChange}
               required
             />
+            <div>
+              <label htmlFor="course-interest" className="mb-2 block text-sm font-semibold text-slate-700">
+                Course of Interest <span className="text-red-500">*</span>
+              </label>
+              <select
+                id="course-interest"
+                name="course_interest"
+                value={form.course_interest}
+                onChange={handleChange}
+                required
+                className="w-full h-[50px] rounded-xl border border-slate-200 bg-white px-4 text-slate-800 focus:outline-none focus:ring-2 focus:ring-orange-500"
+                aria-invalid={Boolean(fieldErrors.course_interest)}
+              >
+                <option value="">Select a course</option>
+                {courses.map((course) => (
+                  <option key={course.id || course.title} value={course.title}>{course.title}</option>
+                ))}
+              </select>
+              {fieldErrors.course_interest && <p className="mt-1 text-xs font-medium text-red-500">{fieldErrors.course_interest}</p>}
+              <p className="mt-1 text-xs text-slate-500">This records your interest. You can complete enrollment and payment separately.</p>
+            </div>
           </div>
         </div>
 

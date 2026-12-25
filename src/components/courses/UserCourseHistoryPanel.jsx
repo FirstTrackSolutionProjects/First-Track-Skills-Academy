@@ -120,7 +120,7 @@ const UserCourseHistoryPanel = ({ courses = [], currentUser = null, onSelectCour
               course.enrollment_type === "COLLEGE_COHORT" ||
               (course.college_name && course.college_name !== "Individual");
             const details = [
-              ["Batch timing", course.batch_timing ? `${course.batch_timing} BATCH` : "Standard Batch"],
+              ["Batch timing", course.batch_timing || "Standard Batch"],
               ["Admission type", isCohort ? `College: ${course.college_name}` : "Individual"],
               ["Instructor", course.mentor_name || "Allocation in progress"],
               ["Batch", course.batch_name || "Pending assignment"],

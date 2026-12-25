@@ -45,18 +45,9 @@ const INITIAL_FORM_STATE = Object.freeze({
   qualification: "",
   college: "",
   course: COURSES_ENUM.FRONTEND_DEVELOPMENT,
-  batch: "Morning",
+  batch: "",
   agree: false,
 });
-
-const mapBatchTiming = (batch = "") => {
-  const upper = (batch || "").toUpperCase();
-  if (upper.includes("MORN")) return "MORNING";
-  if (upper.includes("AFTER")) return "AFTERNOON";
-  if (upper.includes("EVEN")) return "EVENING";
-  if (upper.includes("NIGHT")) return "NIGHT";
-  return "MORNING";
-};
 
 const Enroll = () => {
   const navigate = useNavigate();
@@ -238,6 +229,7 @@ const Enroll = () => {
           pin: formData.pin.trim(),
           qualification: formData.qualification.trim(),
           college: formData.college.trim(),
+          course_interest: selectedCourseObj?.title || formData.course,
           profile_image,
           resume,
           role: "STUDENT",
@@ -346,7 +338,7 @@ const Enroll = () => {
               razorpay_order_id: response.razorpay_order_id,
               razorpay_payment_id: response.razorpay_payment_id,
               razorpay_signature: response.razorpay_signature,
-              batch_timing: mapBatchTiming(formData.batch),
+              batch_timing: formData.batch.trim(),
               payment_method: "ONLINE",
             });
 
@@ -406,7 +398,7 @@ const Enroll = () => {
         razorpay_order_id: pendingMockOrder.order_id,
         razorpay_payment_id: mockPaymentId,
         razorpay_signature: "mock_signature_dev_sandbox",
-        batch_timing: mapBatchTiming(formData.batch),
+        batch_timing: formData.batch.trim(),
         payment_method: "ONLINE_MOCK",
       });
 
@@ -486,7 +478,7 @@ const Enroll = () => {
               </div>
               <div className="flex justify-between items-center text-sm py-1 border-b border-slate-200">
                 <span className="text-slate-500 font-medium">Batch Timing</span>
-                <span className="font-bold text-slate-800">{submittedData.batch} Batch</span>
+                <span className="font-bold text-slate-800">{submittedData.batch}</span>
               </div>
               <div className="flex justify-between items-center text-sm py-1 border-b border-slate-200">
                 <span className="text-slate-500 font-medium">Amount Paid</span>
@@ -650,20 +642,18 @@ const Enroll = () => {
                       className="border rounded-xl px-4 py-3"
                     />
 
-                    <div className="relative">
+                    <div>
                       <input
+                        id="student-dob"
                         type="date"
                         name="dob"
+                        aria-label="Date of Birth (required)"
                         value={formData.dob}
                         onChange={handleChange}
+                        max={new Date().toISOString().slice(0, 10)}
                         required
                         className="w-full h-12 border border-gray-300 rounded-xl px-4 bg-white text-gray-700 focus:outline-none focus:ring-2 focus:ring-orange-500"
                       />
-                      {!formData.dob && (
-                        <span className="absolute left-4 top-1/2 -translate-y-1/2 text-gray-400 pointer-events-none text-sm">
-                          Select Date of Birth *
-                        </span>
-                      )}
                     </div>
 
                     <select
@@ -855,21 +845,21 @@ const Enroll = () => {
                 </div>
 
                 <div>
-                  <label className="block text-sm font-bold text-gray-700 mb-2">
+                  <label htmlFor="preferred-batch-timing" className="block text-sm font-bold text-gray-700 mb-2">
                     Preferred Batch Timing
                   </label>
-                  <select
+                  <input
+                    id="preferred-batch-timing"
                     name="batch"
+                    type="text"
                     value={formData.batch}
                     onChange={handleChange}
                     required
+                    maxLength={100}
+                    placeholder="Type your preferred days and time, e.g. Weekdays 6:00 PM–8:00 PM"
                     className="w-full border rounded-xl px-4 py-3 bg-white text-gray-900 font-medium focus:outline-none focus:ring-2 focus:ring-orange-500"
-                  >
-                    <option value="Morning">Morning Batch (09:00 AM - 11:00 AM)</option>
-                    <option value="Afternoon">Afternoon Batch (02:00 PM - 04:00 PM)</option>
-                    <option value="Evening">Evening Batch (06:00 PM - 08:00 PM)</option>
-                    <option value="Weekend">Weekend Batch (Saturday - Sunday)</option>
-                  </select>
+                  />
+                  <p className="mt-1.5 text-xs text-slate-500">Share the days and time that work best for you. The academy will confirm your final batch.</p>
                 </div>
               </div>
 

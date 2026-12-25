@@ -8,7 +8,6 @@ import {
   FaClock,
 } from "react-icons/fa";
 import AuthFormShell from "../components/forms/AuthFormShell";
-import FormSelect from "../components/forms/FormSelect";
 import { getCourses } from "../service/courseService";
 import { formatCoursePrice, getCoursePricing } from "../utils/coursePricing";
 import { formatCourseDuration } from "../utils/courseDuration";
@@ -37,7 +36,7 @@ const PartnerEnroll = () => {
   const hasResume = Boolean(auth?.user?.student_profile?.resume);
 
   const courseId = Number(searchParams.get("courseId"));
-  const batchTiming = searchParams.get("batchTiming") || "EVENING";
+  const [batchTiming, setBatchTiming] = useState(searchParams.get("batchTiming") || "Evening Batch (06:00 PM - 08:00 PM)");
 
   useEffect(() => {
     const loadPage = async () => {
@@ -72,10 +71,7 @@ const PartnerEnroll = () => {
   } = getCoursePricing(selectedCourse);
 
   const updateBatchTiming = (event) => {
-    setSearchParams({
-      courseId: String(courseId),
-      batchTiming: event.target.value,
-    });
+    setBatchTiming(event.target.value);
   };
 
   const handleEnroll = async () => {
@@ -265,12 +261,19 @@ const PartnerEnroll = () => {
 
       {/* Batch Timing Selection */}
       <div className="mt-6">
-        <FormSelect label="Batch Timing Preference" value={batchTiming} onChange={updateBatchTiming}>
-          <option value="MORNING">Morning Batch (09:00 AM - 11:00 AM)</option>
-          <option value="AFTERNOON">Afternoon Batch (02:00 PM - 04:00 PM)</option>
-          <option value="EVENING">Evening Batch (06:00 PM - 08:00 PM)</option>
-          <option value="NIGHT">Night Batch (08:00 PM - 10:00 PM)</option>
-        </FormSelect>
+        <label className="block">
+          <span className="mb-2 block text-sm font-bold text-slate-700">Preferred Batch Timing</span>
+          <input
+            type="text"
+            value={batchTiming}
+            onChange={updateBatchTiming}
+            maxLength={100}
+            required
+            placeholder="Type your preferred days and time, e.g. Weekdays 6:00 PM–8:00 PM"
+            className="w-full rounded-xl border border-slate-300 bg-white px-4 py-3 text-slate-900 focus:outline-none focus:ring-2 focus:ring-orange-500"
+          />
+          <span className="mt-1.5 block text-xs text-slate-500">The academy will confirm your final batch timing.</span>
+        </label>
         {fieldErrors.batch_timing && (
           <p className="mt-1.5 text-sm font-medium text-red-500">{fieldErrors.batch_timing}</p>
         )}

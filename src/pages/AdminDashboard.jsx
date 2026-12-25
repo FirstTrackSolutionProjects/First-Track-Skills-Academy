@@ -218,7 +218,7 @@ const getStudentRows = (student) => {
     { label: "Account Status", value: !isActive ? "Disabled" : (student.enrollment_status || "Active Student") },
     { label: "Enrolled Course", value: student.course_title || "AWS Deployment" },
     { label: "Course Category", value: student.course_category || "DEVOPS" },
-    { label: "Batch Timing", value: student.batch_timing ? `${student.batch_timing} BATCH` : "MORNING BATCH" },
+    { label: "Batch Timing", value: student.batch_timing || "MORNING BATCH" },
     { label: "Enrollment Status", value: student.enrollment_status || "ENROLLED" },
     { label: "Enrollment ID", value: student.enrollment_id ? `#ENR-${student.enrollment_id}` : `#ENR-${student.id || "001"}` },
     { label: "Joined Date", value: student.joined_at ? new Date(student.joined_at).toLocaleString() : (student.created_at ? new Date(student.created_at).toLocaleString() : "N/A") },
@@ -3823,7 +3823,7 @@ const StudentAllocationPanel = ({ batches, courses, colleges, onRefresh, onOpenS
                     </td>
 
                     <td className="py-3.5 px-4 text-xs font-semibold text-slate-600 whitespace-nowrap">
-                      {st.batch_timing ? `${st.batch_timing} BATCH` : "MORNING BATCH"}
+                      {st.batch_timing || "MORNING BATCH"}
                     </td>
 
                     <td className="py-3.5 px-4 text-xs text-slate-500 whitespace-nowrap">

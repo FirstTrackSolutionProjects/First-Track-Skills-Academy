@@ -62,6 +62,7 @@ export const baseUserSchema = z.object({
   pin: z.string().trim().optional(),
   qualification: z.string().trim().optional(),
   college: z.string().trim().optional(),
+  course_interest: z.string().trim().min(2, "Please select a course").max(150).optional(),
   profile_image: z.string().trim().optional(),
   resume: z.string().trim().optional(),
   agree: z.boolean().optional(),

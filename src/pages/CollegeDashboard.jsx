@@ -798,7 +798,7 @@ const getStudentDetailRows = (student) => {
   const dob = student.dob ? student.dob.toString().slice(0, 10) : "N/A";
   const qualification = student.qualification || "N/A";
   const course = student.course_title || "Enrolled Course";
-  const batch = student.batch_timing ? `${student.batch_timing} BATCH` : "BATCH";
+  const batch = student.batch_timing || "BATCH";
   const status = student.enrollment_status || "ENROLLED";
   const joined = student.joined_at ? new Date(student.joined_at).toLocaleString() : "N/A";
 

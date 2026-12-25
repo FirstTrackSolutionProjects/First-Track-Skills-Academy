@@ -9,6 +9,9 @@ const trainerProfiles = [
   { name: "N. Sovna Nayak", photo: "/images/team/n-sovna-nayak.jpg", focus: "Backend Developer", bio: "Builds the server-side foundations behind reliable applications, with attention to clear APIs, data flow and maintainable services." },
   { name: "Pratibha Chaurasiya", photo: "/images/team/pratibha-chaurasiya.jpg", focus: "Full Stack Developer", bio: "Works across frontend and backend to shape complete product experiences, helping features move from development through production releases." },
   { name: "Sheetal Moharana", photo: "/images/team/sheetal-moharana.jpg", focus: "React Developer", bio: "Creates responsive, component-based interfaces with React, turning product requirements into clear and engaging user experiences." },
+  { name: "Pravesh Yadav", photo: "/images/team/pravesh-yadav.jpg", focus: "Full Stack Developer Mentor", bio: "Guides learners through frontend and backend development, connecting core concepts with the practical steps used to build complete web applications." },
+  { name: "Swaraj Basu", photo: "/images/team/swaraj-basu.jpg", focus: "Full Stack Developer Mentor", bio: "Supports hands-on learning across the full stack, helping students turn requirements into reliable features from interface to server." },
+  { name: "Aniket Kumar", photo: "/images/team/aniket-kumar.jpg", focus: "Full Stack Developer Mentor", bio: "Helps learners understand how user interfaces, APIs and backend services work together in a complete application." },
 ];
 
 const founderProfile = {
@@ -18,11 +21,6 @@ const founderProfile = {
   bio: "He started First Track Skills Academy with one clear goal: to take people from knowing about technology to confidently using it. He guides the academy’s focus on practical training, guided projects and career growth, bringing learners, trainers and industry needs together.",
 };
 
-const internProfiles = [
-  { name: "Pravesh Yadav", photo: "/images/team/pravesh-yadav.jpg", focus: "Full Stack Developer Intern", bio: "Works across frontend and backend, learning how complete web applications come to life." },
-  { name: "Swaraj Basu", photo: "/images/team/swaraj-basu.jpg", focus: "Full Stack Developer Intern", bio: "Turns requirements into working features, from the screen users see to the server behind it." },
-  { name: "Aniket Kumar", photo: "/images/team/aniket-kumar.jpg", focus: "Full Stack Developer Intern", bio: "Builds end-to-end experience by connecting user interfaces with backend services as part of the team." },
-];
 const pillars = [
   { Icon: FaBullseye, title: "Our Mission", text: "To empower students and professionals with practical knowledge, technical expertise and real-world experience through industry-focused learning." },
   { Icon: FaLightbulb, title: "Our Approach", text: "Expert-led classes, live industry projects, internships, modern tools and hands-on practice to create job-ready professionals." },
@@ -163,7 +161,6 @@ const About = () => {
           </div>
 
           <TeamGroup title="Our Trainers" text="Guiding every learner with instruction, practice and encouragement." members={trainerProfiles} onZoom={setZoomed} />
-          <TeamGroup title="Our Interns" text="Developers growing their skills on end-to-end application work." members={internProfiles} onZoom={setZoomed} />
 
           <div className="mt-16 text-center">
             <button type="button" onClick={() => navigate("/courses")} className="inline-flex items-center gap-3 rounded-full bg-orange-500 px-9 py-4 font-black text-slate-900 shadow-lg transition hover:bg-orange-400">
