@@ -1,7 +1,6 @@
 import React from "react";
 import {
   FaQuoteLeft,
-  FaStar,
   FaArrowRight,
 } from "react-icons/fa";
 import { useNavigate } from "react-router-dom";
@@ -13,44 +12,37 @@ import "swiper/css";
 
 const testimonials = [
   {
-    name: "Rahul Sharma",
-    course: "Full Stack Development",
-    company: "Infosys",
-    image: "https://randomuser.me/api/portraits/men/32.jpg",
-    review:
-      "The trainers were extremely supportive. Live projects and mock interviews helped me crack my first IT job. Highly recommended!",
+    name: "Kiran Bala Patra",
+    course: "HR Intern",
+    completion:
+      "Successfully completed an internship as an HR Intern at First Track Solution Technologies Private Limited.",
   },
   {
-    name: "Priya Verma",
-    course: "Frontend Development",
-    company: "TCS",
-    image: "https://randomuser.me/api/portraits/women/65.jpg",
-    review:
-      "The practical sessions and placement guidance were outstanding. Every class was interactive and industry focused.",
+    name: "Sofiya Iqbal Shaikh",
+    course: "Backend Developer",
+    completion: "Successfully completed an internship as a Backend Developer.",
   },
   {
-    name: "Aman Singh",
-    course: "Digital Marketing",
-    company: "Accenture",
-    image: "https://randomuser.me/api/portraits/men/54.jpg",
-    review:
-      "Amazing mentors and real projects. The learning experience completely changed my career path.",
+    name: "Mushaheeda Begum K",
+    course: "HR Intern & Digital Marketing",
+    completion:
+      "Successfully completed an internship in HR and Digital Marketing at First Track Solution Technologies Private Limited.",
   },
   {
-    name: "Sneha Patel",
-    course: "Backend Development",
-    company: "Wipro",
-    image: "https://randomuser.me/api/portraits/women/22.jpg",
-    review:
-      "Excellent mentors, hands-on assignments and placement support helped me secure my dream job.",
+    name: "Naveen Bharati",
+    course: "Full Stack Developer",
+    completion: "Successfully completed an internship as a Full Stack Developer.",
   },
   {
-    name: "Rohit Kumar",
-    course: "Frontend Development",
-    company: "Capgemini",
-    image: "https://randomuser.me/api/portraits/men/41.jpg",
-    review:
-      "The live classes and project-based learning gave me confidence to clear technical interviews.",
+    name: "Suchitra Das",
+    course: "Frontend Developer",
+    completion: "Successfully completed an internship as a Frontend Developer.",
+  },
+  {
+    name: "Abhilipsa Upadhyaya",
+    course: "HR Intern",
+    completion:
+      "Successfully completed an internship as an HR Intern at First Track Solution Technologies Private Limited.",
   },
 ];
 
@@ -73,8 +65,8 @@ const Testimonials = () => {
           </h2>
 
           <p className="max-w-3xl mx-auto mt-5 text-base md:text-lg text-gray-600 leading-8">
-            Hear from learners who transformed their careers through practical
-            training, live projects and dedicated placement support.
+            Celebrating learners who completed internships and built practical
+            experience with First Track.
           </p>
         </div>
 
@@ -105,7 +97,7 @@ const Testimonials = () => {
             }}
           >
             {testimonials.map((student, index) => (
-              <SwiperSlide key={index}>
+              <SwiperSlide key={student.name}>
                 <div className="relative bg-white rounded-3xl border border-orange-100 p-7 shadow-md hover:shadow-xl hover:-translate-y-2 transition-all duration-300 h-full">
 
                   <div className="absolute top-6 right-6">
@@ -113,11 +105,17 @@ const Testimonials = () => {
                   </div>
 
                   <div className="flex items-center gap-4 mb-6">
-                    <img
-                      src={student.image}
-                      alt={student.name}
-                      className="w-16 h-16 rounded-full border-4 border-orange-200 object-cover"
-                    />
+                    <div
+                      aria-label={`${student.name} photo coming soon`}
+                      className="w-16 h-16 shrink-0 rounded-full border-4 border-orange-200 bg-orange-50 text-orange-600 flex items-center justify-center font-bold text-lg"
+                    >
+                      {student.name
+                        .split(" ")
+                        .filter(Boolean)
+                        .slice(0, 2)
+                        .map((part) => part[0])
+                        .join("")}
+                    </div>
 
                     <div>
                       <h4 className="font-bold text-lg text-gray-900">
@@ -130,18 +128,12 @@ const Testimonials = () => {
                     </div>
                   </div>
 
-                  <div className="flex gap-1 text-yellow-400 mb-5">
-                    {[...Array(5)].map((_, i) => (
-                      <FaStar key={i} />
-                    ))}
-                  </div>
-
-                  <p className="text-gray-600 leading-7 italic">
-                    "{student.review}"
+                  <p className="text-gray-600 leading-7 min-h-20">
+                    {student.completion}
                   </p>
 
                   <div className="mt-7 inline-flex bg-orange-100 text-orange-600 px-4 py-2 rounded-full text-sm font-semibold">
-                    Placed at {student.company}
+                    Internship completed
                   </div>
                 </div>
               </SwiperSlide>
