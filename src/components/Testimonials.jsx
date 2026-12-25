@@ -45,6 +45,12 @@ const testimonials = [
     completion:
       "Successfully completed an internship as an HR Intern at First Track Solution Technologies Private Limited.",
   },
+  {
+    name: "Adya Ananya Mishra",
+    course: "Full Stack Developer",
+    completion:
+      "Successfully completed the Full Stack Developer internship, gaining practical experience across frontend interfaces, backend services, and complete application workflows.",
+  },
 ];
 
 const Testimonials = () => {
