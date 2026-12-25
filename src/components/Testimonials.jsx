@@ -1,6 +1,7 @@
 import React from "react";
 import {
   FaQuoteLeft,
+  FaStar,
   FaArrowRight,
 } from "react-icons/fa";
 import { useNavigate } from "react-router-dom";
@@ -126,6 +127,15 @@ const Testimonials = () => {
                         {student.course}
                       </p>
                     </div>
+                  </div>
+
+                  <div
+                    className="flex gap-1 text-yellow-400 mb-5"
+                    aria-label="5 out of 5 stars"
+                  >
+                    {[...Array(5)].map((_, i) => (
+                      <FaStar key={i} aria-hidden="true" />
+                    ))}
                   </div>
 
                   <p className="text-gray-600 leading-7 min-h-20">
