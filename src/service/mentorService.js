@@ -26,6 +26,11 @@ export const getMentors = async (params = {}) => {
   return response.data.data;
 };
 
+export const ensureAcademyMentorRoster = async () => {
+  const response = await axiosMentorInstance.post("/ensure-academy-roster");
+  return response.data.data;
+};
+
 export const updateMentorProfile = async (userId, payload) => {
   const response = await axiosMentorInstance.patch(`/${userId}/profile`, payload);
   return response.data.data;

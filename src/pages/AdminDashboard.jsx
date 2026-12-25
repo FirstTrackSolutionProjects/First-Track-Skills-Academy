@@ -67,7 +67,7 @@ import {
   updateBatchStatus,
   softDeleteBatch,
 } from "../service/batchService";
-import { createMentor, getMentors, updateMentorProfile } from "../service/mentorService";
+import { createMentor, ensureAcademyMentorRoster, getMentors, updateMentorProfile } from "../service/mentorService";
 import { getUsers, updateUserProfile, updateUserStatus, softDeleteUser } from "../service/userService";
 import { collegeProfileIdParamSchema, updateCollegeProfileStatusSchema } from "../validator/collegeProfileSchema";
 import { createBatchSchema, createCourseSchema } from "../validator/courseSchema";
@@ -175,7 +175,8 @@ const getMentorRows = (mentor) => {
 
   return [
     { label: "Full Name", value: fullName(mentor) || "Aditya Kumar" },
-    { label: "Email Address", value: mentor.email || "N/A" },
+    { label: "Designation", value: profile.designation || "Mentor" },
+    { label: "Email Address", value: mentor.email?.startsWith("mentor-roster-") ? "Not added yet" : mentor.email || "N/A" },
     { label: "Phone Number", value: mentor.phone_number || profile.phone_number || "Not provided" },
     { label: "System Role", value: mentor.role || "MENTOR" },
     { label: "Subjects / Expertise", value: subjects },
@@ -1031,6 +1032,10 @@ const AdminDashboard = () => {
               {activeMenu === "Mentor Data" && (
                 <MentorDataPanel
                   mentors={mentors}
+                  onSyncRoster={async () => {
+                    const roster = await ensureAcademyMentorRoster();
+                    setMentors(roster);
+                  }}
                   onOpenMentor={(mentor) =>
                     openDetail("Mentor Details", getMentorRows(mentor), {
                       type: "USER",
@@ -2011,17 +2016,38 @@ const AdminDataPanel = ({ admins, onOpenAdmin }) => (
   </Panel>
 );
 
-const MentorDataPanel = ({ mentors, onOpenMentor }) => (
+const MentorDataPanel = ({ mentors, onOpenMentor, onSyncRoster }) => (
   <Panel>
-    <div className="mb-6 flex items-center gap-4">
+    <div className="mb-6 flex flex-wrap items-center justify-between gap-4">
+      <div className="flex items-center gap-4">
       <div className="flex h-12 w-12 items-center justify-center rounded-lg bg-blue-50 text-blue-700">
         <FaUsers />
       </div>
       <div>
         <h3 className="text-2xl font-bold">Mentor Data</h3>
-        <p className="text-slate-500">Mentors currently available in the system.</p>
+        <p className="text-slate-500">Manage mentor profiles, skill areas, status and batch assignments. Emails can be added later.</p>
       </div>
+      </div>
+      <button
+        type="button"
+        onClick={async (event) => {
+          const button = event.currentTarget;
+          button.disabled = true;
+          try {
+            await onSyncRoster();
+            toast.success("Academy mentor profiles are ready. Review their status and assign active mentors to batches.");
+          } catch (error) {
+            toast.error(error.message || "Could not prepare the mentor roster");
+          } finally {
+            button.disabled = false;
+          }
+        }}
+        className="rounded-xl bg-orange-500 px-5 py-3 font-bold text-slate-950 transition hover:bg-orange-400 disabled:opacity-60"
+      >
+        Add / Sync Academy Mentor Roster
+      </button>
     </div>
+    <p className="mb-4 rounded-xl bg-orange-50 px-4 py-3 text-sm text-slate-700">Roster includes Aditya Kumar, Souparna Paul, N. Sovna Nayak, Pratibha Chaurasiya, Sheetal Moharana, Pravesh Yadav, Swaraj Basu and Aniket Kumar. New profiles start inactive until the owner enables them.</p>
     <UserTable users={mentors} emptyText="No mentors found." onOpenUser={onOpenMentor} />
   </Panel>
 );
@@ -4754,8 +4780,13 @@ const UserTable = ({ users, emptyText = "No admin users found.", onOpenUser }) =
               onClick={() => onOpenUser?.(user)}
               className="cursor-pointer border-b border-slate-100 hover:bg-slate-50 last:border-b-0 transition"
             >
-              <td className="py-4 pr-4 font-semibold text-orange-600 hover:underline">{fullName(user) || "Unnamed User"}</td>
-              <td className="py-4 pr-4 text-slate-600">{user.email}</td>
+              <td className="py-4 pr-4 font-semibold text-orange-600 hover:underline">
+                <span className="inline-flex items-center gap-3">
+                  {user.role === "MENTOR" && (user.mentor_profile?.profile_image ? <img src={user.mentor_profile.profile_image} alt="" className="h-10 w-10 rounded-full border border-orange-200 object-cover" /> : <span className="flex h-10 w-10 items-center justify-center rounded-full border border-orange-200 bg-slate-900 text-xs font-black text-orange-400">{(fullName(user) || "M").split(/\s+/).map((part) => part[0]).join("").slice(0, 2)}</span>)}
+                  <span><span className="block">{fullName(user) || "Unnamed User"}</span>{user.mentor_profile?.designation && <span className="block text-xs font-medium text-slate-500">{user.mentor_profile.designation}</span>}</span>
+                </span>
+              </td>
+              <td className="py-4 pr-4 text-slate-600">{user.role === "MENTOR" && user.email?.startsWith("mentor-roster-") ? "Email not added" : user.email}</td>
               <td className="py-4 pr-4"><StatusBadge status={user.role} /></td>
               <td className="py-4 pr-4"><StatusBadge status={user.is_active === false ? "INACTIVE" : "ACTIVE"} /></td>
               <td className="py-4 pr-4 text-right">

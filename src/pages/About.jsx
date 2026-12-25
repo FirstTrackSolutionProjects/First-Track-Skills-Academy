@@ -11,7 +11,7 @@ const trainerProfiles = [
   { name: "Sheetal Moharana", photo: "/images/team/sheetal-moharana.jpg", focus: "React Developer", bio: "Creates responsive, component-based interfaces with React, turning product requirements into clear and engaging user experiences." },
   { name: "Pravesh Yadav", photo: "/images/team/pravesh-yadav.jpg", focus: "Full Stack Developer Mentor", bio: "Guides learners through frontend and backend development, connecting core concepts with the practical steps used to build complete web applications." },
   { name: "Swaraj Basu", photo: "/images/team/swaraj-basu.jpg", focus: "Full Stack Developer Mentor", bio: "Supports hands-on learning across the full stack, helping students turn requirements into reliable features from interface to server." },
-  { name: "Aniket Kumar", photo: "/images/team/aniket-kumar.jpg", focus: "Full Stack Developer Mentor", bio: "Helps learners understand how user interfaces, APIs and backend services work together in a complete application." },
+  { name: "Aniket Kumar", photo: null, focus: "Full Stack Developer Mentor", bio: "Helps learners understand how user interfaces, APIs and backend services work together in a complete application." },
 ];
 
 const founderProfile = {
