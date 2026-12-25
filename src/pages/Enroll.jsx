@@ -27,6 +27,7 @@ import { createPaymentOrder, verifyPayment } from "../service/paymentService";
 import { loadRazorpayScript } from "../utils/loadRazorpay";
 import { formatCoursePrice, getCoursePricing, getDefaultCoursePrice } from "../utils/coursePricing";
 import { formatCourseDuration } from "../utils/courseDuration";
+import FormInput from "../components/forms/FormInput";
 import uploadProfileImage from "../services/profileImageUpload";
 
 const INITIAL_FORM_STATE = Object.freeze({
@@ -622,24 +623,24 @@ const Enroll = () => {
                       className="border rounded-xl px-4 py-3"
                     />
 
-                    <input
+                    <FormInput
                       type="password"
                       name="password"
                       placeholder="Password (min 8 chars, 1 uppercase, 1 digit, 1 special) *"
                       value={formData.password}
                       onChange={handleChange}
                       required
-                      className="border rounded-xl px-4 py-3"
+                      className="border rounded-xl"
                     />
 
-                    <input
+                    <FormInput
                       type="password"
                       name="confirm_password"
                       placeholder="Confirm Password *"
                       value={formData.confirm_password}
                       onChange={handleChange}
                       required
-                      className="border rounded-xl px-4 py-3"
+                      className="border rounded-xl"
                     />
 
                     <div>

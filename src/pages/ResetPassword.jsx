@@ -1,7 +1,7 @@
 import { useState } from "react";
 import { useNavigate, useSearchParams, Link } from "react-router-dom";
 import { toast } from "react-toastify";
-import { FaSpinner, FaCheck, FaEye, FaEyeSlash } from "react-icons/fa";
+import { FaSpinner, FaCheck } from "react-icons/fa";
 import AuthFormShell from "../components/forms/AuthFormShell";
 import FormInput from "../components/forms/FormInput";
 import { resetPassword } from "../service/authService";
@@ -16,8 +16,6 @@ const ResetPassword = () => {
   const [loading, setLoading] = useState(false);
   const [form, setForm] = useState({ password: "", confirmPassword: "" });
   const [fieldErrors, setFieldErrors] = useState({});
-  const [showPassword, setShowPassword] = useState(false);
-  const [showConfirmPassword, setShowConfirmPassword] = useState(false);
 
   const handleChange = (event) => {
     const { name, value } = event.target;
@@ -78,50 +76,28 @@ const ResetPassword = () => {
       subtitle="Choose a new password for your account."
     >
       <form onSubmit={handleSubmit} className="grid gap-6">
-        <div className="relative">
-          <FormInput
-            label="New Password"
-            type={showPassword ? "text" : "password"}
-            name="password"
-            value={form.password}
-            onChange={handleChange}
-            className={`pr-12 ${fieldErrors.password ? "border-red-400 focus:ring-red-300" : ""}`}
-            required
-          />
-          <button
-            type="button"
-            onClick={() => setShowPassword((prev) => !prev)}
-            className="absolute right-4 top-[46px] text-gray-500 hover:text-gray-700"
-            tabIndex={-1}
-            aria-label={showPassword ? "Hide password" : "Show password"}
-          >
-            {showPassword ? <FaEyeSlash /> : <FaEye />}
-          </button>
-        </div>
+        <FormInput
+          label="New Password"
+          type="password"
+          name="password"
+          value={form.password}
+          onChange={handleChange}
+          className={fieldErrors.password ? "border-red-400 focus:ring-red-300" : ""}
+          required
+        />
         {fieldErrors.password && (
           <p className="-mt-4 text-sm font-medium text-red-500">{fieldErrors.password}</p>
         )}
 
-        <div className="relative">
-          <FormInput
-            label="Confirm New Password"
-            type={showConfirmPassword ? "text" : "password"}
-            name="confirmPassword"
-            value={form.confirmPassword}
-            onChange={handleChange}
-            className={`pr-12 ${fieldErrors.confirmPassword ? "border-red-400 focus:ring-red-300" : ""}`}
-            required
-          />
-          <button
-            type="button"
-            onClick={() => setShowConfirmPassword((prev) => !prev)}
-            className="absolute right-4 top-[46px] text-gray-500 hover:text-gray-700"
-            tabIndex={-1}
-            aria-label={showConfirmPassword ? "Hide password" : "Show password"}
-          >
-            {showConfirmPassword ? <FaEyeSlash /> : <FaEye />}
-          </button>
-        </div>
+        <FormInput
+          label="Confirm New Password"
+          type="password"
+          name="confirmPassword"
+          value={form.confirmPassword}
+          onChange={handleChange}
+          className={fieldErrors.confirmPassword ? "border-red-400 focus:ring-red-300" : ""}
+          required
+        />
         {fieldErrors.confirmPassword && (
           <p className="-mt-4 text-sm font-medium text-red-500">{fieldErrors.confirmPassword}</p>
         )}
