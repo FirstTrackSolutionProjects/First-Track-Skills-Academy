@@ -15,33 +15,39 @@ const testimonials = [
   {
     name: "Kiran Bala Patra",
     course: "HR Intern",
+    image: "/images/testimonials/kiran-bala-patra.jpg",
     completion:
       "Successfully completed an internship as an HR Intern at First Track Solution Technologies Private Limited.",
   },
   {
     name: "Sofiya Iqbal Shaikh",
     course: "Backend Developer",
+    image: "/images/testimonials/sofiya-iqbal-shaikh.jpg",
     completion: "Successfully completed an internship as a Backend Developer.",
   },
   {
     name: "Mushaheeda Begum K",
     course: "HR Intern & Digital Marketing",
+    image: "/images/testimonials/mushaheeda-begum-k.jpg",
     completion:
       "Successfully completed an internship in HR and Digital Marketing at First Track Solution Technologies Private Limited.",
   },
   {
     name: "Naveen Bharati",
     course: "Full Stack Developer",
+    image: "/images/testimonials/naveen-bharati.jpg",
     completion: "Successfully completed an internship as a Full Stack Developer.",
   },
   {
     name: "Suchitra Das",
     course: "Frontend Developer",
+    image: "/images/testimonials/suchitra-das.jpg",
     completion: "Successfully completed an internship as a Frontend Developer.",
   },
   {
     name: "Abhilipsa Upadhyaya",
     course: "HR Intern",
+    image: "/images/testimonials/abhilipsa-upadhyaya.jpg",
     completion:
       "Successfully completed an internship as an HR Intern at First Track Solution Technologies Private Limited.",
   },
@@ -112,17 +118,26 @@ const Testimonials = () => {
                   </div>
 
                   <div className="flex items-center gap-4 mb-6">
-                    <div
-                      aria-label={`${student.name} photo coming soon`}
-                      className="w-16 h-16 shrink-0 rounded-full border-4 border-orange-200 bg-orange-50 text-orange-600 flex items-center justify-center font-bold text-lg"
-                    >
-                      {student.name
-                        .split(" ")
-                        .filter(Boolean)
-                        .slice(0, 2)
-                        .map((part) => part[0])
-                        .join("")}
-                    </div>
+                    {student.image ? (
+                      <img
+                        src={student.image}
+                        alt={`${student.name} photo`}
+                        className="w-16 h-16 shrink-0 rounded-full border-4 border-orange-200 object-cover"
+                        loading="lazy"
+                      />
+                    ) : (
+                      <div
+                        aria-label={`${student.name} photo coming soon`}
+                        className="w-16 h-16 shrink-0 rounded-full border-4 border-orange-200 bg-orange-50 text-orange-600 flex items-center justify-center font-bold text-lg"
+                      >
+                        {student.name
+                          .split(" ")
+                          .filter(Boolean)
+                          .slice(0, 2)
+                          .map((part) => part[0])
+                          .join("")}
+                      </div>
+                    )}
 
                     <div>
                       <h4 className="font-bold text-lg text-gray-900">
