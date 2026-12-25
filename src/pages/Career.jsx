@@ -5,6 +5,8 @@ import {
   FaHandshake,
   FaExternalLinkAlt,
 } from "react-icons/fa";
+import getEnrollUploadUrls from "../services/courses/get_enroll_upload_urls.courses.service";
+import putObjectService from "../services/putObjectService";
 
 const tracks = [
   {
@@ -30,8 +32,7 @@ const tracks = [
   },
 ];
 
-// Yahan apni form API ka URL daalein
-const SUBMIT_URL = "";
+const API_URL = import.meta.env.VITE_APP_BACKEND_URL;
 const OLD_FORM = "https://firsttracksolutiontechnologies.com/career";
 const SITE = "https://firsttracksolutiontechnologies.com";
 
@@ -193,16 +194,43 @@ const ApplicationForm = () => {
   const handleSubmit = async (e) => {
     e.preventDefault();
     const form = e.currentTarget;
-    if (!SUBMIT_URL) return setStatus("error");
     setStatus("sending");
     try {
-      const res = await fetch(SUBMIT_URL, { method: "POST", body: new FormData(form) });
-      if (!res.ok) throw new Error("Request failed");
+      if (!API_URL) throw new Error("Application service is not configured");
+      const formData = new FormData(form);
+      const cv = formData.get("cv");
+      if (!(cv instanceof File) || !cv.size) throw new Error("Please attach your CV");
+      if (cv.size > 10 * 1024 * 1024) throw new Error("CV must be 10 MB or smaller");
+
+      const upload = await getEnrollUploadUrls([{
+        inputName: "resume",
+        filename: cv.name,
+        filetype: cv.type || "application/octet-stream",
+      }]);
+      if (!upload.resume?.uploadUrl || !upload.resume?.fileKey) {
+        throw new Error("Could not prepare the CV upload");
+      }
+      await putObjectService(upload.resume.uploadUrl, cv, cv.type || "application/octet-stream");
+
+      const payload = Object.fromEntries(formData.entries());
+      delete payload.cv;
+      payload.cvKey = upload.resume.fileKey;
+      const response = await fetch(`${API_URL}/contacts/career-applications`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(payload),
+      });
+      const result = await response.json();
+      if (!response.ok || !result.success) {
+        throw new Error(result.message || "Application could not be submitted");
+      }
+
       form.reset();
       setFormKey((k) => k + 1);
       setFile("");
       setStatus("sent");
-    } catch {
+    } catch (error) {
+      console.error("Career application submission failed:", error);
       setStatus("error");
     }
   };
