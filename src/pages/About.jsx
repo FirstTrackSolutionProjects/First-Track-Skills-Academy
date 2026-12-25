@@ -9,9 +9,12 @@ const trainerProfiles = [
   { name: "N. Sovna Nayak", photo: "/images/team/n-sovna-nayak.jpg", focus: "Backend Developer", bio: "Builds the server-side foundations behind reliable applications, with attention to clear APIs, data flow and maintainable services." },
   { name: "Pratibha Chaurasiya", photo: "/images/team/pratibha-chaurasiya.jpg", focus: "Full Stack Developer", bio: "Works across frontend and backend to shape complete product experiences, helping features move from development through production releases." },
   { name: "Sheetal Moharana", photo: "/images/team/sheetal-moharana.jpg", focus: "React Developer", bio: "Creates responsive, component-based interfaces with React, turning product requirements into clear and engaging user experiences." },
-  { name: "Pravesh Yadav", photo: "/images/team/pravesh-yadav.jpg", focus: "Full Stack Developer Mentor", bio: "Guides learners through frontend and backend development, connecting core concepts with the practical steps used to build complete web applications." },
-  { name: "Swaraj Basu", photo: "/images/team/swaraj-basu.jpg", focus: "Full Stack Developer Mentor", bio: "Supports hands-on learning across the full stack, helping students turn requirements into reliable features from interface to server." },
-  { name: "Aniket Kumar", photo: null, focus: "Full Stack Developer Mentor", bio: "Helps learners understand how user interfaces, APIs and backend services work together in a complete application." },
+];
+
+const internProfiles = [
+  { name: "Pravesh Yadav", photo: "/images/team/pravesh-yadav.jpg", focus: "Full Stack Developer Intern", bio: "Contributes to full stack projects while building practical experience across frontend interfaces, backend services and complete application workflows." },
+  { name: "Swaraj Basu", photo: "/images/team/swaraj-basu.jpg", focus: "Full Stack Developer Intern", bio: "Turns product requirements into working features and grows hands-on experience across modern frontend and backend development." },
+  { name: "Aniket Kumar", photo: null, focus: "Full Stack Developer Intern", bio: "Builds practical understanding of how user interfaces, APIs and backend services connect in end-to-end web applications." },
 ];
 
 const founderProfile = {
@@ -161,6 +164,7 @@ const About = () => {
           </div>
 
           <TeamGroup title="Our Trainers" text="Guiding every learner with instruction, practice and encouragement." members={trainerProfiles} onZoom={setZoomed} />
+          <TeamGroup title="Our Interns" text="Developers learning through practical contributions to real application work." members={internProfiles} onZoom={setZoomed} />
 
           <div className="mt-16 text-center">
             <button type="button" onClick={() => navigate("/courses")} className="inline-flex items-center gap-3 rounded-full bg-orange-500 px-9 py-4 font-black text-slate-900 shadow-lg transition hover:bg-orange-400">
