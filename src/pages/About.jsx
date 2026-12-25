@@ -4,27 +4,25 @@ import { FaBullseye, FaLightbulb, FaHandshake, FaArrowRight, FaExpand, FaTimes }
 import { useNavigate } from "react-router-dom";
 
 const trainerProfiles = [
-  { name: "Aditya Kumar", photo: "/images/team/aditya-kumar.jpg", focus: "Lead Full Stack Developer & Trainer", bio: "Leads full stack development work while helping learners connect frontend and backend concepts through practical examples, clear guidance and hands-on projects." },
-  { name: "Souparna Paul", photo: "/images/team/souparna-paul.jpg", focus: "Senior Full Stack Developer", bio: "Brings a broad full stack perspective to building web applications, connecting user-focused interfaces with reliable backend services and thoughtful problem-solving." },
-  { name: "N. Sovna Nayak", photo: "/images/team/n-sovna-nayak.jpg", focus: "Backend Developer", bio: "Focuses on the server-side foundations of applications, including APIs, data flows and dependable features that support smooth user experiences." },
-  { name: "Pratibha Chaurasiya", photo: "/images/team/pratibha-chaurasiya.jpg", focus: "Full Stack Developer", bio: "Takes features from idea to production, connecting polished frontend experiences with dependable backend services. She contributes across development, deployment and release workflows to help deliver reliable applications that are ready for real users." },
-  { name: "Sheetal Moharana", photo: "/images/team/sheetal-moharana.jpg", focus: "React Developer", bio: "Builds responsive, reusable interfaces with React, focusing on clear interactions and polished experiences across screen sizes." },
+  { name: "Aditya Kumar", photo: "/images/team/aditya-kumar.jpg", focus: "Trainer", bio: "Turns theory into real work. Clear guidance and honest feedback help learners practise until they can build on their own." },
+  { name: "Souparna Paul", photo: "/images/team/souparna-paul.jpg", focus: "Trainer", bio: "Sparks curiosity and teaches students to think through problems step by step: explore, build, then make it better." },
+  { name: "N. Sovna Nayak", photo: "/images/team/n-sovna-nayak.jpg", focus: "Trainer", bio: "Teaches with patience and precision, building strong fundamentals that every advanced skill can stand on." },
+  { name: "Pratibha Chaurasiya", photo: "/images/team/pratibha-chaurasiya.jpg", focus: "Trainer", bio: "Keeps learning hands-on and encouraging, helping every student stay focused and see their own progress." },
+  { name: "Sheetal Moharana", photo: "/images/team/sheetal-moharana.jpg", focus: "Trainer", bio: "Explains with clarity and guides with care, so learners can use their new skills with real confidence." },
 ];
 
 const founderProfile = {
   name: "Tejash Parekh",
   photo: "/images/team/tejash-parekh.jpeg",
   focus: "Founder & CEO",
-  bio: "He started First Track Skills Academy with one clear goal: to take people from knowing about technology to confidently using it. He guides the academyâ€™s focus on practical training, guided projects and career growth, bringing learners, trainers and industry needs together.",
+  bio: "He started First Track Skills Academy with one clear goal: to take people from knowing about technology to confidently using it. He guides the academy’s focus on practical training, guided projects and career growth, bringing learners, trainers and industry needs together.",
 };
 
 const internProfiles = [
   { name: "Pravesh Yadav", photo: "/images/team/pravesh-yadav.jpg", focus: "Full Stack Developer Intern", bio: "Works across frontend and backend, learning how complete web applications come to life." },
   { name: "Swaraj Basu", photo: "/images/team/swaraj-basu.jpg", focus: "Full Stack Developer Intern", bio: "Turns requirements into working features, from the screen users see to the server behind it." },
-  { name: "Aniket Kumar", focus: "Full Stack Developer Intern", bio: "Builds end-to-end experience by connecting user interfaces with backend services as part of the team." },
-  { name: "Adya Ananya Mishra", photo: "/images/team/ananya.jpg", focus: "Former Full Stack Developer Â· Alumni", bio: "Contributed to full stack projects across frontend interfaces and backend services, helping bring complete application features from idea to delivery." },
+  { name: "Aniket Kumar", photo: "/images/team/aniket-kumar.jpg", focus: "Full Stack Developer Intern", bio: "Builds end-to-end experience by connecting user interfaces with backend services as part of the team." },
 ];
-
 const pillars = [
   { Icon: FaBullseye, title: "Our Mission", text: "To empower students and professionals with practical knowledge, technical expertise and real-world experience through industry-focused learning." },
   { Icon: FaLightbulb, title: "Our Approach", text: "Expert-led classes, live industry projects, internships, modern tools and hands-on practice to create job-ready professionals." },
