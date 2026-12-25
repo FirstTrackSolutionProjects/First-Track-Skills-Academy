@@ -54,6 +54,7 @@ const testimonials = [
   {
     name: "Adya Ananya Mishra",
     course: "Full Stack Developer",
+    image: "/images/team/ananya.jpg",
     completion:
       "Successfully completed the Full Stack Developer internship, gaining practical experience across frontend interfaces, backend services, and complete application workflows.",
   },
