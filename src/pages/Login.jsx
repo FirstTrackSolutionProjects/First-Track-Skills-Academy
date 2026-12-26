@@ -43,6 +43,12 @@ const Login = () => {
   const [showPassword, setShowPassword] = useState(false);
   const [form, setForm] = useState({ email: "", password: "" });
   const [fieldErrors, setFieldErrors] = useState({});
+  const requestedPath = location.state?.from?.pathname
+    ? `${location.state.from.pathname}${location.state.from.search || ""}`
+    : "";
+  const registerPath = requestedPath
+    ? `/student-onboarding?returnTo=${encodeURIComponent(requestedPath)}`
+    : "/student-onboarding";
 
   const handleChange = (event) => {
     const { name, value } = event.target;
@@ -139,6 +145,15 @@ const Login = () => {
               {loading ? <FaSpinner className="animate-spin" /> : <FaSignInAlt />}
             </button>
           </form>
+          <div className="mt-6 border-t border-slate-100 pt-5 text-center">
+            <p className="text-sm text-slate-600">New to First Track Skills Academy?</p>
+            <Link
+              to={registerPath}
+              className="mt-3 inline-flex w-full items-center justify-center rounded-full border-2 border-orange-500 px-6 py-3 font-bold text-orange-700 transition hover:bg-orange-50 focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-orange-100"
+            >
+              Register as a Student
+            </Link>
+          </div>
         </div>
       </div>
     </div>
