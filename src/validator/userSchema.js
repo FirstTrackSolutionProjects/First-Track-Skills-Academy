@@ -35,7 +35,7 @@ export const baseUserSchema = z.object({
     .toLowerCase()
     .email({ message: "Please enter a valid email address" }),
 
-  referral_code: z.string().trim().min(4).max(24).optional(),
+  referral_code: z.string().trim().max(24).refine((value) => !value || value.length >= 4, "Referral code must be at least 4 characters").optional(),
 
   password: z
     .string({

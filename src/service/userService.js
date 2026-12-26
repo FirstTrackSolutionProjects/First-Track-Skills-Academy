@@ -25,6 +25,11 @@ export const getMyReferralSummary = async () => {
   return response.data.data;
 };
 
+export const validateReferralCode = async (code) => {
+  const response = await axiosUserInstance.get(`/referrals/validate/${encodeURIComponent(code)}`);
+  return response.data.data;
+};
+
 export const requestReferralWithdrawal = async (payload) => {
   const response = await axiosUserInstance.post('/me/referrals/withdrawals', payload);
   return response.data.data;

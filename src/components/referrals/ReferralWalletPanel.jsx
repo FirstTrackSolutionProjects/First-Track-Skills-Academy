@@ -104,7 +104,7 @@ const ReferralWalletPanel = () => {
           </div>
           <p className="mt-4 break-all text-xs text-slate-400">{summary.referral_link}</p>
           <div className="mt-8 grid gap-3 sm:grid-cols-2">
-            {[['Available balance', money(balance)], ['Referred students', summary.referral_count]].map(([label, value]) => (
+            {[['Available balance', money(balance)], ['Registered referrals', summary.referral_count], ['Paid referrals', summary.rewarded_referral_count || 0]].map(([label, value]) => (
               <div key={label} className="rounded-2xl bg-white/10 p-5">
                 <p className="text-sm font-bold text-slate-300">{label}</p>
                 <p className="mt-1 text-3xl font-black">{value}</p>
@@ -112,6 +112,38 @@ const ReferralWalletPanel = () => {
             ))}
           </div>
         </div>
+      </section>
+
+      {/* Referral progress */}
+      <section className="rounded-3xl bg-white p-5 shadow-lg sm:p-8">
+        <div className="flex flex-wrap items-end justify-between gap-3">
+          <div>
+            <h3 className="text-lg font-black text-slate-900">Your referral progress</h3>
+            <p className="mt-1 text-sm text-slate-500">A reward is credited after each referred student completes their first successful course payment.</p>
+          </div>
+          <span className="rounded-full bg-orange-50 px-3 py-1 text-xs font-bold text-orange-700">10% of course fee before GST</span>
+        </div>
+        {summary.referrals?.length ? (
+          <div className="mt-5 overflow-x-auto rounded-2xl border border-slate-100">
+            <table className="w-full min-w-[520px] text-left text-sm">
+              <thead className="bg-slate-50 text-xs uppercase tracking-wide text-slate-500">
+                <tr><th className="px-4 py-3">Student</th><th className="px-4 py-3">Registered</th><th className="px-4 py-3">Status</th><th className="px-4 py-3 text-right">Reward</th></tr>
+              </thead>
+              <tbody className="divide-y divide-slate-100">
+                {summary.referrals.map((referral) => (
+                  <tr key={referral.id}>
+                    <td className="px-4 py-3 font-semibold text-slate-800">{referral.name || 'Student'}</td>
+                    <td className="px-4 py-3 text-slate-500">{referral.registered_at ? new Date(referral.registered_at).toLocaleDateString('en-IN') : '—'}</td>
+                    <td className="px-4 py-3"><span className={`rounded-full px-2.5 py-1 text-xs font-bold ${referral.status === 'REWARDED' ? 'bg-emerald-100 text-emerald-800' : 'bg-amber-100 text-amber-800'}`}>{referral.status === 'REWARDED' ? 'Payment complete' : 'Registered'}</span></td>
+                    <td className="px-4 py-3 text-right font-bold text-slate-800">{referral.reward_amount ? money(referral.reward_amount) : 'Pending'}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        ) : (
+          <p className="mt-5 rounded-2xl border-2 border-dashed border-orange-200 bg-orange-50 p-6 text-center text-sm text-slate-600">No students have registered with your referral code yet. Share your link to get started.</p>
+        )}
       </section>
 
       {/* Withdrawal */}

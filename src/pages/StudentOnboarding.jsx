@@ -5,7 +5,7 @@ import { toast } from "react-toastify";
 import { FaPaperPlane, FaSpinner } from "react-icons/fa";
 import AuthFormShell from "../components/forms/AuthFormShell";
 import FormInput from "../components/forms/FormInput";
-import { createStudent } from "../service/userService";
+import { createStudent, validateReferralCode } from "../service/userService";
 import { login } from "../service/authService";
 import { storeActions } from "../store/useStore";
 import { userRegistrationSchema } from "../validator/userSchema";
@@ -40,7 +40,7 @@ const INITIAL_FORM = {
 const StudentOnboarding = () => {
   const navigate = useNavigate();
   const [searchParams] = useSearchParams();
-  const [form, setForm] = useState(() => ({ ...INITIAL_FORM, referral_code: searchParams.get("ref") || undefined }));
+  const [form, setForm] = useState(() => ({ ...INITIAL_FORM, referral_code: (searchParams.get("ref") || "").trim().toUpperCase() }));
   const [files, setFiles] = useState({ profileImage: null, resume: null });
   const [loading, setLoading] = useState(false);
   const [fieldErrors, setFieldErrors] = useState({});
@@ -71,7 +71,8 @@ const StudentOnboarding = () => {
     } else if (type === "checkbox") {
       setForm((prev) => ({ ...prev, [name]: checked }));
     } else {
-      setForm((prev) => ({ ...prev, [name]: value }));
+      const nextValue = name === "referral_code" ? value.toUpperCase() : value;
+      setForm((prev) => ({ ...prev, [name]: nextValue }));
       setFieldErrors((prev) => ({ ...prev, [name]: "" }));
     }
   };
@@ -106,6 +107,16 @@ const StudentOnboarding = () => {
     try {
       setLoading(true);
 
+      const referralCode = form.referral_code.trim().toUpperCase();
+      if (referralCode) {
+        const referralCheck = await validateReferralCode(referralCode);
+        if (!referralCheck.valid) {
+          setFieldErrors((previous) => ({ ...previous, referral_code: "This referral code is invalid or inactive" }));
+          toast.error("Please check the referral code and try again");
+          return;
+        }
+      }
+
       const profile_image = await uploadProfileImage(files.profileImage);
       let resume = "";
 
@@ -122,6 +133,7 @@ const StudentOnboarding = () => {
 
       await createStudent({
         ...parsed.data,
+        referral_code: referralCode || undefined,
         profile_image,
         resume,
       });
@@ -319,6 +331,17 @@ const StudentOnboarding = () => {
               {fieldErrors.course_interest && <p className="mt-1 text-xs font-medium text-red-500">{fieldErrors.course_interest}</p>}
               <p className="mt-1 text-xs text-slate-500">This records your interest. You can complete enrollment and payment separately.</p>
             </div>
+            <FieldErrorInput
+              label="Referral Code (optional)"
+              name="referral_code"
+              placeholder="Enter your friend's code, e.g. FTS..."
+              value={form.referral_code}
+              onChange={handleChange}
+              error={fieldErrors.referral_code}
+              maxLength={24}
+              autoComplete="off"
+            />
+            <p className="-mt-3 text-xs text-slate-500 md:col-span-2">Your referrer gets a reward after your first successful course payment. The referral code is optional.</p>
           </div>
         </div>
 
