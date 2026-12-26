@@ -206,9 +206,9 @@ const Footer = () => {
             {/* Copyright */}
 
             <p className="text-gray-400 text-sm text-center leading-6">
-              © {new Date().getFullYear()} First Track Skills Academy.
+              © {new Date().getFullYear()} First Track Skills Academy,
               <br className="block md:hidden" />
-              All Rights Reserved.
+              Powered by First Track Solution Technologies, All Rights Reserved.
             </p>
 
             {/* Footer Links */}
