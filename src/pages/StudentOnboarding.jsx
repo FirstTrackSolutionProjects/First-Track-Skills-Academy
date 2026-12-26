@@ -1,7 +1,7 @@
 ﻿import { useState, useRef, useEffect } from "react";
 import { useNavigate, Link, useSearchParams } from "react-router-dom";
 import { toast } from "react-toastify";
-import { FaPaperPlane, FaSpinner, FaEye, FaEyeSlash, FaCheckCircle, FaCloudUploadAlt } from "react-icons/fa";
+import { FaPaperPlane, FaSpinner, FaEye, FaEyeSlash, FaCheckCircle, FaCloudUploadAlt, FaArrowLeft, FaArrowRight, FaCheck } from "react-icons/fa";
 import { createStudent, validateReferralCode } from "../service/userService";
 import { login } from "../service/authService";
 import { storeActions } from "../store/useStore";
@@ -58,16 +58,18 @@ const Field = ({ label, error, type = "text", ...props }) => {
   );
 };
 
-const Section = ({ step, title, hint, children }) => (
-  <section className="rounded-3xl bg-white p-6 shadow-lg sm:p-9">
-    <div className="mb-6 flex items-center gap-4">
-      <span className="flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl bg-orange-500 text-xl font-black text-slate-900">{step}</span>
-      <div>
-        <h2 className="text-xl font-black text-slate-900">{title}</h2>
-        <p className="text-sm text-slate-500">{hint}</p>
-      </div>
-    </div>
-    <div className="grid gap-5 md:grid-cols-2">{children}</div>
+const STEPS = [
+  { title: "Personal details", hint: "Tell us who you are", fields: ["first_name", "middle_name", "last_name", "dob", "gender", "phone_number"] },
+  { title: "Account login", hint: "You will use these to log in", fields: ["email", "password", "confirm_password"] },
+  { title: "Address and education", hint: "Where you live and what you study", fields: ["district", "state", "pin", "qualification", "college", "course_interest", "referral_code"] },
+  { title: "Documents", hint: "Add your photo and resume", fields: ["profile_image", "resume"] },
+];
+const LAST_STEP = STEPS.length - 1;
+
+// Saare steps page par rehte hain, sirf current wala dikhta hai, taaki data aur files bane rahein
+const Section = ({ index, step, children }) => (
+  <section data-step={index} className={index === step ? "grid gap-5 md:grid-cols-2" : "hidden"}>
+    {children}
   </section>
 );
 
@@ -92,6 +94,8 @@ const StudentOnboarding = () => {
   const [fieldErrors, setFieldErrors] = useState({});
   const [courses, setCourses] = useState([]);
   const resumeRef = useRef(null);
+  const formRef = useRef(null);
+  const [step, setStep] = useState(0);
 
   useEffect(() => {
     let cancelled = false;
@@ -133,7 +137,10 @@ const StudentOnboarding = () => {
     const parsed = userRegistrationSchema.safeParse(form);
 
     if (!parsed.success) {
-      setFieldErrors(mapZodIssuesToFieldErrors(parsed.error));
+      const errors = mapZodIssuesToFieldErrors(parsed.error);
+      setFieldErrors(errors);
+      const wrongStep = STEPS.findIndex((item) => item.fields.some((name) => errors[name]));
+      if (wrongStep >= 0) setStep(wrongStep);
       toast.error("Please fix the highlighted errors");
       return;
     }
@@ -157,6 +164,7 @@ const StudentOnboarding = () => {
         const referralCheck = await validateReferralCode(referralCode);
         if (!referralCheck.valid) {
           setFieldErrors((previous) => ({ ...previous, referral_code: "This referral code is invalid or inactive" }));
+          setStep(2);
           toast.error("Please check the referral code and try again");
           return;
         }
@@ -198,22 +206,63 @@ const StudentOnboarding = () => {
 
   const bind = (name) => ({ name, value: form[name], onChange: handleChange, error: fieldErrors[name] });
 
+  const handleStepSubmit = (event) => {
+    event.preventDefault();
+    if (loading) return;
+    // Aakhri step par poora form check hota hai, warna sirf current step
+    const scope = step === LAST_STEP ? formRef.current : formRef.current.querySelector(`[data-step="${step}"]`);
+    const invalid = scope.querySelector("input:invalid, select:invalid");
+    if (invalid) {
+      const section = invalid.closest("[data-step]");
+      if (section) setStep(Number(section.dataset.step));
+      setTimeout(() => invalid.reportValidity(), 50);
+      return;
+    }
+    if (step < LAST_STEP) {
+      setStep(step + 1);
+      window.scrollTo({ top: 0, behavior: "smooth" });
+      return;
+    }
+    handleSubmit(event);
+  };
+
   return (
     <div className="min-h-screen bg-[#FFF8F0] px-4 pb-16 pt-32">
-      <div className="mx-auto max-w-4xl space-y-6">
-        {/* Hero */}
-        <header className="relative overflow-hidden rounded-3xl bg-slate-900 p-7 text-white shadow-xl sm:p-11">
-          <div aria-hidden="true" className="absolute -right-20 -top-24 h-72 w-72 rounded-full border-[28px] border-orange-500/70" />
-          <div className="relative max-w-xl">
-            <img src="/images/companylogo.jpg" alt="First Track" className="h-16 w-16 rounded-full border-2 border-orange-500 object-cover" />
-            <h1 className="mt-5 text-3xl font-black sm:text-5xl">Create your <span className="text-orange-500">student profile</span></h1>
-            <p className="mt-3 text-slate-300">Complete your profile to access all courses, live sessions and track your progress.</p>
-            <p className="mt-5 text-sm text-slate-300">Already registered? <Link to="/login" className="font-bold text-orange-400 underline">Log in</Link></p>
-          </div>
-        </header>
+      <div className="mx-auto grid max-w-6xl overflow-hidden rounded-[2rem] bg-white shadow-2xl lg:grid-cols-[320px_1fr]">
+        {/* Step list */}
+        <aside className="bg-gradient-to-b from-orange-500 to-amber-400 p-7 text-slate-900 sm:p-9">
+          <h1 className="text-3xl font-black leading-tight">Join First Track</h1>
+          <p className="mt-2 text-sm font-semibold">Four short steps to your student account.</p>
+          <ol className="mt-8 flex gap-3 lg:block lg:space-y-6">
+            {STEPS.map((item, index) => (
+              <li key={item.title}>
+                <button type="button" disabled={index > step || loading} onClick={() => setStep(index)} aria-current={index === step ? "step" : undefined} className="flex items-center gap-4 text-left enabled:cursor-pointer">
+                  <span className={`flex h-11 w-11 shrink-0 items-center justify-center rounded-full font-black ${index === step ? "bg-slate-900 text-white ring-4 ring-white/60" : index < step ? "bg-white text-emerald-600" : "bg-white/40"}`}>
+                    {index < step ? <FaCheck /> : index + 1}
+                  </span>
+                  <span className="hidden lg:block">
+                    <span className="block font-black">{item.title}</span>
+                    <span className="block text-xs font-semibold">{item.hint}</span>
+                  </span>
+                </button>
+              </li>
+            ))}
+          </ol>
+          <p className="mt-10 text-sm font-semibold">
+            Already registered? <Link to="/login" className="font-black underline">Log in</Link>
+          </p>
+        </aside>
 
-        <form onSubmit={handleSubmit} className="space-y-6">
-          <Section step="1" title="Personal details" hint="Your name and basic information">
+        <form ref={formRef} onSubmit={handleStepSubmit} noValidate className="flex min-w-0 flex-col p-6 sm:p-10">
+          <div className="mb-8">
+            <p className="text-sm font-bold text-orange-600">Step {step + 1} of {STEPS.length}</p>
+            <h2 className="mt-1 text-3xl font-black text-slate-900">{STEPS[step].title}</h2>
+            <div className="mt-4 h-2 overflow-hidden rounded-full bg-orange-100">
+              <div className="h-full rounded-full bg-orange-500 transition-all duration-500" style={{ width: `${((step + 1) / STEPS.length) * 100}%` }} />
+            </div>
+          </div>
+
+          <Section index={0} step={step}>
             <Field label="First Name" autoComplete="given-name" required {...bind("first_name")} />
             <Field label="Middle Name" autoComplete="additional-name" {...bind("middle_name")} />
             <Field label="Last Name" autoComplete="family-name" {...bind("last_name")} />
@@ -229,7 +278,7 @@ const StudentOnboarding = () => {
             <Field label="Phone Number" type="tel" autoComplete="tel" placeholder="+91 9876543210" required {...bind("phone_number")} />
           </Section>
 
-          <Section step="2" title="Account login" hint="You will use these to log in">
+          <Section index={1} step={step}>
             <div className="md:col-span-2">
               <Field label="Email Address" type="email" autoComplete="email" placeholder="you@example.com" required {...bind("email")} />
             </div>
@@ -237,7 +286,7 @@ const StudentOnboarding = () => {
             <Field label="Confirm Password" type="password" autoComplete="new-password" placeholder="Re-enter password" required {...bind("confirm_password")} />
           </Section>
 
-          <Section step="3" title="Address and education" hint="Where you live and what you study">
+          <Section index={2} step={step}>
             <Field label="District / City" required {...bind("district")} />
             <Field label="State" required {...bind("state")} />
             <Field label="PIN Code" inputMode="numeric" maxLength={6} required {...bind("pin")} />
@@ -262,22 +311,29 @@ const StudentOnboarding = () => {
             </div>
           </Section>
 
-          <Section step="4" title="Your documents" hint="Profile image and resume are required">
+          <Section index={3} step={step}>
             <FileBox label="Profile Image" hint="JPEG, PNG or WebP, up to 5 MB" name="profileImage" accept="image/jpeg,image/png,image/webp" file={files.profileImage} error={fieldErrors.profile_image} onChange={handleChange} />
             <FileBox label="Resume" hint="PDF, DOC or DOCX" name="resume" accept=".pdf,.doc,.docx" file={files.resume} error={fieldErrors.resume} inputRef={resumeRef} onChange={handleChange} />
           </Section>
 
-          <div className="rounded-3xl bg-white p-6 shadow-lg sm:p-9">
-            <label className="flex items-start gap-3 text-sm text-slate-600">
+          {step === LAST_STEP && (
+            <label className="mt-6 flex items-start gap-3 rounded-2xl bg-slate-50 p-4 text-sm text-slate-600">
               <input type="checkbox" name="agree" checked={form.agree} onChange={handleChange} required className="mt-0.5 h-5 w-5 accent-orange-500" />
               <span>
                 I agree to the <Link to="/terms-of-use" className="font-bold text-orange-600 underline">Terms &amp; Conditions</Link> and{" "}
                 <Link to="/privacy-policy" className="font-bold text-orange-600 underline">Privacy Policy</Link>.
               </span>
             </label>
-            <button type="submit" disabled={loading} className="mt-6 flex w-full items-center justify-center gap-3 rounded-full bg-orange-500 py-4 text-lg font-black text-slate-900 shadow-lg transition hover:bg-orange-400 disabled:opacity-60">
-              {loading ? "Registering & Setting Up Profile..." : "Register as Student"}
-              {loading ? <FaSpinner className="animate-spin" /> : <FaPaperPlane />}
+          )}
+
+          <div className="mt-auto flex flex-wrap items-center justify-between gap-3 pt-8">
+            {step > 0 ? (
+              <button type="button" disabled={loading} onClick={() => setStep(step - 1)} className="inline-flex items-center gap-2 rounded-full border-2 border-slate-200 px-6 py-3 font-bold text-slate-700 hover:border-orange-400 disabled:opacity-60">
+                <FaArrowLeft /> Back
+              </button>
+            ) : <span />}
+            <button type="submit" disabled={loading} className="inline-flex items-center gap-3 rounded-full bg-slate-900 px-8 py-4 font-black text-white shadow-lg transition hover:bg-slate-700 disabled:opacity-60">
+              {step < LAST_STEP ? <>Continue <FaArrowRight /></> : loading ? <>Registering... <FaSpinner className="animate-spin" /></> : <>Register as Student <FaPaperPlane /></>}
             </button>
           </div>
         </form>
