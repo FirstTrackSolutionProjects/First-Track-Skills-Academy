@@ -138,7 +138,9 @@ const StudentOnboarding = () => {
       });
 
       toast.success("Student account and profile created successfully!");
-      navigate("/dashboard");
+      const requestedReturn = searchParams.get("returnTo");
+      const safeReturn = requestedReturn?.startsWith("/") && !requestedReturn.startsWith("//") ? requestedReturn : "/dashboard";
+      navigate(safeReturn);
     } catch (error) {
       const message = error.response?.data?.message || error.message || "Failed to create account";
       toast.error(message);

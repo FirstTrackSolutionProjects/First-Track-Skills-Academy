@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { useNavigate, Link } from "react-router-dom";
+import { useNavigate, Link, useLocation } from "react-router-dom";
 import { toast } from "react-toastify";
 import { FaSpinner, FaSignInAlt } from "react-icons/fa";
 import AuthFormShell from "../components/forms/AuthFormShell";
@@ -11,6 +11,7 @@ import { mapZodIssuesToFieldErrors } from "../validator/validation";
 
 const Login = () => {
   const navigate = useNavigate();
+  const location = useLocation();
   const [loading, setLoading] = useState(false);
   const [form, setForm] = useState({ email: "", password: "" });
   const [fieldErrors, setFieldErrors] = useState({});
@@ -46,6 +47,8 @@ const Login = () => {
         navigate("/admin-dashboard");
       } else if (userRole === "COLLEGE") {
         navigate("/college-dashboard");
+      } else if (location.state?.from?.pathname) {
+        navigate(`${location.state.from.pathname}${location.state.from.search || ''}`);
       } else {
         navigate("/dashboard");
       }

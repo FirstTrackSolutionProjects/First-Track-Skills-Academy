@@ -56,6 +56,7 @@ const Enroll = () => {
   const location = useLocation();
   const { auth } = useStore();
   const isLoggedIn = Boolean(auth?.user);
+  const canEnroll = auth?.user?.role === "STUDENT";
 
   const [formData, setFormData] = useState(INITIAL_FORM_STATE);
   const [files, setFiles] = useState({ profileImage: null, resume: null });
@@ -172,6 +173,11 @@ const Enroll = () => {
 
   const handleSubmit = async (e) => {
     e.preventDefault();
+
+    if (!canEnroll) {
+      toast.error("Register and log in with a student account before enrolling");
+      return;
+    }
 
     if (!formData.agree) {
       toast.error("Please agree to the Terms & Conditions and Privacy Policy");
@@ -439,7 +445,17 @@ const Enroll = () => {
   return (
     <section className="bg-[#FFF8F0] py-20 min-h-[85vh] flex items-center">
       <div className="max-w-6xl mx-auto px-5 w-full">
-        {submitted && submittedData ? (
+        {!canEnroll ? (
+          <div className="mx-auto max-w-2xl rounded-3xl border border-orange-200 bg-white p-8 text-center shadow-xl sm:p-12">
+            <span className="mx-auto flex h-16 w-16 items-center justify-center rounded-2xl bg-orange-100 text-3xl text-orange-600"><FaLock /></span>
+            <h1 className="mt-5 text-3xl font-black text-slate-900">{isLoggedIn ? "Student account required" : "Create your student account first"}</h1>
+            <p className="mx-auto mt-3 max-w-xl leading-7 text-slate-600">{isLoggedIn ? "Course enrollment is available to registered student accounts. Sign in with a student account to continue." : "Course enrollment and payment are available after student registration. Register once, sign in, then return here to choose your course and batch."}</p>
+            <div className="mt-7 flex flex-wrap justify-center gap-3">
+              {!isLoggedIn && <Link to={`/student-onboarding?returnTo=${encodeURIComponent(`/enroll${location.search}`)}`} className="inline-flex items-center gap-2 rounded-xl bg-orange-500 px-6 py-3 font-extrabold text-white hover:bg-orange-600">Register as a student <FaArrowRight /></Link>}
+              <Link to="/login" state={{ from: { pathname: location.pathname, search: location.search } }} className="rounded-xl border border-slate-300 px-6 py-3 font-bold text-slate-700 hover:bg-slate-50">Already registered? Log in</Link>
+            </div>
+          </div>
+        ) : submitted && submittedData ? (
           <div className="bg-white rounded-3xl shadow-xl p-8 md:p-12 text-center max-w-2xl mx-auto border border-orange-100">
             <div className="mx-auto flex h-20 w-20 items-center justify-center rounded-full bg-emerald-50 text-emerald-600 mb-6 border border-emerald-200 shadow-sm">
               <FaCheck className="text-4xl" />
@@ -968,14 +984,6 @@ const Enroll = () => {
                 )}
               </button>
 
-              {!isLoggedIn && (
-                <p className="mt-4 text-center text-sm text-gray-500">
-                  Already have an account?{" "}
-                  <Link to="/login" className="font-semibold text-orange-600 hover:underline">
-                    Login here
-                  </Link>
-                </p>
-              )}
             </form>
           </>
         )}
