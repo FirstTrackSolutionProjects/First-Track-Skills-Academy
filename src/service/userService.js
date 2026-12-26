@@ -47,7 +47,7 @@ export const updateUserStatus = async (userId, payload) => {
 };
 
 export const updateUserProfile = async (userId, payload) => {
-  const response = await axiosUserInstance.patch(`/${userId}`, payload);
+  const response = await axiosUserInstance.patch(`/admin/${userId}/profile`, payload);
   return response.data;
 };
 

@@ -1745,6 +1745,12 @@ const EditUserProfileModal = ({ user, onCancel, onSuccess }) => {
             .filter((field) => payload[field] !== undefined)
             .map((field) => [field, ["middle_name", "last_name", "phone_number", "gender", "dob", "district", "state", "pin", "qualification", "college"].includes(field) && payload[field] === "" ? null : payload[field]])
         )
+      : isAdmin
+      ? Object.fromEntries(
+          ["first_name", "middle_name", "last_name", "email", "phone_number", "department"]
+            .filter((field) => payload[field] !== undefined)
+            .map((field) => [field, ["middle_name", "last_name", "phone_number", "department"].includes(field) && payload[field] === "" ? null : payload[field]])
+        )
       : payload;
 
     try {
@@ -1754,7 +1760,7 @@ const EditUserProfileModal = ({ user, onCancel, onSuccess }) => {
       } else if (isStudent) {
         await updateStudentProfileByAdmin(user.id, updatePayload);
       } else {
-        await updateUserProfile(user.id, payload);
+        await updateUserProfile(user.id, updatePayload);
       }
       toast.success("User profile updated successfully");
       await onSuccess?.();
@@ -1790,6 +1796,8 @@ const EditUserProfileModal = ({ user, onCancel, onSuccess }) => {
   ].filter((field) =>
     isStudent
       ? ["first_name", "middle_name", "last_name", "email", "phone_number", "gender", "dob", "district", "state", "pin", "qualification", "college"].includes(field.name)
+      : isAdmin
+      ? ["first_name", "middle_name", "last_name", "email", "phone_number", "department"].includes(field.name)
       : !isMentor || ["first_name", "middle_name", "last_name", "email", "phone_number", "subjects", "bio"].includes(field.name)
   );
 
