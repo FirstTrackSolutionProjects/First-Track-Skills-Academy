@@ -29,6 +29,7 @@ import UserCourseHistoryPanel from "../components/courses/UserCourseHistoryPanel
 import UserPaymentHistoryPanel from "../components/payments/UserPaymentHistoryPanel";
 import ReferralWalletPanel from "../components/referrals/ReferralWalletPanel";
 import StudentProfilePanel from "../components/profile/StudentProfilePanel";
+import StudentLeavePanel from "../components/attendance/StudentLeavePanel";
 import { formatCourseDuration } from "../utils/courseDuration";
 
 const roleCopy = {
@@ -85,6 +86,7 @@ const menuByRole = {
         { name: "Courses", icon: <FaBookOpen /> },
         { name: "Course History", icon: <FaHistory /> },
         { name: "Attendance", icon: <FaCalendarCheck /> },
+        { name: "Leave Requests", icon: <FaCalendarCheck /> },
       ],
     },
     {
@@ -458,6 +460,7 @@ const RoleDashboard = () => {
               {activeMenu === "Attendance" && isStudent && (
                 <StudentAttendancePanel />
               )}
+              {activeMenu === "Leave Requests" && isStudent && <StudentLeavePanel courses={courses} />}
               {activeMenu === "Profile" && (
                 isStudent ? <StudentProfilePanel auth={auth} /> : <ProfilePanel
                   user={auth.user}
