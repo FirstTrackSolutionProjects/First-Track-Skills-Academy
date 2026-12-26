@@ -136,7 +136,8 @@ const Login = () => {
               </button>
             </Field>
 
-            <div className="text-right">
+            <div className="flex items-center justify-between gap-4 text-sm font-bold">
+              <Link to={registerPath} className="text-orange-600 hover:underline">Register</Link>
               <Link to="/forgot-password" className="text-sm font-bold text-orange-600 hover:underline">Forgot Password?</Link>
             </div>
 
@@ -145,15 +146,6 @@ const Login = () => {
               {loading ? <FaSpinner className="animate-spin" /> : <FaSignInAlt />}
             </button>
           </form>
-          <div className="mt-6 border-t border-slate-100 pt-5 text-center">
-            <p className="text-sm text-slate-600">New to First Track Skills Academy?</p>
-            <Link
-              to={registerPath}
-              className="mt-3 inline-flex w-full items-center justify-center rounded-full border-2 border-orange-500 px-6 py-3 font-bold text-orange-700 transition hover:bg-orange-50 focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-orange-100"
-            >
-              Register as a Student
-            </Link>
-          </div>
         </div>
       </div>
     </div>
