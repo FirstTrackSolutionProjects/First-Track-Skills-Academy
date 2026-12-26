@@ -1,10 +1,7 @@
-﻿import { useState, useRef } from "react";
+﻿import { useState, useRef, useEffect } from "react";
 import { useNavigate, Link, useSearchParams } from "react-router-dom";
-import { useEffect } from "react";
 import { toast } from "react-toastify";
-import { FaPaperPlane, FaSpinner } from "react-icons/fa";
-import AuthFormShell from "../components/forms/AuthFormShell";
-import FormInput from "../components/forms/FormInput";
+import { FaPaperPlane, FaSpinner, FaEye, FaEyeSlash, FaCheckCircle, FaCloudUploadAlt } from "react-icons/fa";
 import { createStudent, validateReferralCode } from "../service/userService";
 import { login } from "../service/authService";
 import { storeActions } from "../store/useStore";
@@ -17,25 +14,74 @@ import { getCourses } from "../service/courseService";
 import { COURSES_ENUM } from "../constants/enums";
 
 const INITIAL_FORM = {
-  first_name: "",
-  middle_name: "",
-  last_name: "",
-  email: "",
-  password: "",
-  confirm_password: "",
-  phone_number: "",
-  dob: "",
-  gender: "Male",
-  district: "",
-  state: "",
-  pin: "",
-  qualification: "",
-  college: "",
-  course_interest: "",
-  role: "STUDENT",
-  referral_code: "",
-  agree: false,
+  first_name: "", middle_name: "", last_name: "", email: "", password: "", confirm_password: "",
+  phone_number: "", dob: "", gender: "Male", district: "", state: "", pin: "", qualification: "",
+  college: "", course_interest: "", role: "STUDENT", referral_code: "", agree: false,
 };
+
+const inputClass = (error) =>
+  `mt-2 w-full h-[52px] rounded-xl border-2 bg-slate-50 px-4 text-slate-900 outline-none transition focus:bg-white focus:ring-4 ${
+    error ? "border-red-400 focus:ring-red-100" : "border-slate-100 focus:border-orange-500 focus:ring-orange-100"
+  }`;
+
+const Label = ({ text, required }) => (
+  <span className="text-sm font-bold text-slate-700">
+    {text} {required && <span className="text-red-500">*</span>}
+  </span>
+);
+
+const ErrorText = ({ children }) => children ? <p className="mt-1.5 text-xs font-semibold text-red-600">{children}</p> : null;
+
+const Field = ({ label, error, type = "text", ...props }) => {
+  const [show, setShow] = useState(false);
+  const isPassword = type === "password";
+  return (
+    <div>
+      <label>
+        <Label text={label} required={props.required} />
+        <span className="relative block">
+          <input
+            type={isPassword && show ? "text" : type}
+            aria-invalid={Boolean(error)}
+            className={`${inputClass(error)} ${isPassword ? "pr-12" : ""}`}
+            {...props}
+          />
+          {isPassword && (
+            <button type="button" onClick={() => setShow(!show)} aria-label={show ? "Hide password" : "Show password"} className="absolute bottom-4 right-4 text-slate-500 hover:text-orange-600">
+              {show ? <FaEyeSlash /> : <FaEye />}
+            </button>
+          )}
+        </span>
+      </label>
+      <ErrorText>{error}</ErrorText>
+    </div>
+  );
+};
+
+const Section = ({ step, title, hint, children }) => (
+  <section className="rounded-3xl bg-white p-6 shadow-lg sm:p-9">
+    <div className="mb-6 flex items-center gap-4">
+      <span className="flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl bg-orange-500 text-xl font-black text-slate-900">{step}</span>
+      <div>
+        <h2 className="text-xl font-black text-slate-900">{title}</h2>
+        <p className="text-sm text-slate-500">{hint}</p>
+      </div>
+    </div>
+    <div className="grid gap-5 md:grid-cols-2">{children}</div>
+  </section>
+);
+
+const FileBox = ({ label, hint, file, error, inputRef, ...props }) => (
+  <div>
+    <label className={`block rounded-2xl border-2 border-dashed p-6 text-center transition ${file ? "border-emerald-400 bg-emerald-50" : "border-orange-300 bg-orange-50 hover:border-orange-500"}`}>
+      {file ? <FaCheckCircle className="mx-auto text-3xl text-emerald-500" /> : <FaCloudUploadAlt className="mx-auto text-3xl text-orange-500" />}
+      <span className="mt-2 block"><Label text={label} required /></span>
+      <span className="mt-1 block break-all text-xs text-slate-500">{file ? file.name : hint}</span>
+      <input ref={inputRef} type="file" required className="mt-4 w-full text-xs file:mr-3 file:cursor-pointer file:rounded-full file:border-0 file:bg-slate-900 file:px-4 file:py-2 file:font-bold file:text-white" {...props} />
+    </label>
+    <ErrorText>{error}</ErrorText>
+  </div>
+);
 
 const StudentOnboarding = () => {
   const navigate = useNavigate();
@@ -45,19 +91,18 @@ const StudentOnboarding = () => {
   const [loading, setLoading] = useState(false);
   const [fieldErrors, setFieldErrors] = useState({});
   const [courses, setCourses] = useState([]);
-
-  const profileRef = useRef(null);
   const resumeRef = useRef(null);
 
   useEffect(() => {
     let cancelled = false;
+    const fallback = () => Object.values(COURSES_ENUM).map((title) => ({ title }));
     getCourses()
       .then((response) => {
-        const activeCourses = Array.isArray(response) ? response.filter((course) => course?.is_active !== false) : [];
-        if (!cancelled) setCourses(activeCourses.length ? activeCourses : Object.values(COURSES_ENUM).map((title) => ({ title })));
+        const active = Array.isArray(response) ? response.filter((course) => course?.is_active !== false) : [];
+        if (!cancelled) setCourses(active.length ? active : fallback());
       })
       .catch(() => {
-        if (!cancelled) setCourses(Object.values(COURSES_ENUM).map((title) => ({ title })));
+        if (!cancelled) setCourses(fallback());
       });
     return () => { cancelled = true; };
   }, []);
@@ -118,31 +163,22 @@ const StudentOnboarding = () => {
       }
 
       const profile_image = await uploadProfileImage(files.profileImage);
-      let resume = "";
 
-      const uploadUrlObject = await getEnrollUploadUrls([{
-        inputName: "resume",
-        filename: files.resume.name,
-        filetype: files.resume.type || "application/octet-stream",
-      }]);
+      const resumeType = files.resume.type || "application/octet-stream";
+      const uploadUrlObject = await getEnrollUploadUrls([{ inputName: "resume", filename: files.resume.name, filetype: resumeType }]);
       if (!uploadUrlObject.resume?.uploadUrl || !uploadUrlObject.resume?.fileKey) {
         throw new Error("AWS did not return a usable resume upload URL");
       }
-      await putObjectService(uploadUrlObject.resume.uploadUrl, files.resume, files.resume.type || "application/octet-stream");
-      resume = uploadUrlObject.resume.fileKey;
+      await putObjectService(uploadUrlObject.resume.uploadUrl, files.resume, resumeType);
 
       await createStudent({
         ...parsed.data,
         referral_code: referralCode || undefined,
         profile_image,
-        resume,
+        resume: uploadUrlObject.resume.fileKey,
       });
 
-      const authData = await login({
-        email: parsed.data.email,
-        password: parsed.data.password,
-      });
-
+      const authData = await login({ email: parsed.data.email, password: parsed.data.password });
       storeActions.setAuth({
         user: authData.user,
         token: authData.tokens.access_token,
@@ -154,288 +190,100 @@ const StudentOnboarding = () => {
       const safeReturn = requestedReturn?.startsWith("/") && !requestedReturn.startsWith("//") ? requestedReturn : "/dashboard";
       navigate(safeReturn);
     } catch (error) {
-      const message = error.response?.data?.message || error.message || "Failed to create account";
-      toast.error(message);
+      toast.error(error.response?.data?.message || error.message || "Failed to create account");
     } finally {
       setLoading(false);
     }
   };
 
+  const bind = (name) => ({ name, value: form[name], onChange: handleChange, error: fieldErrors[name] });
+
   return (
-    <AuthFormShell
-      badge="Student Registration"
-      title="Create Student Profile"
-      subtitle="Complete your profile to access all courses, live sessions, and track your progress."
-    >
-      <form onSubmit={handleSubmit} className="space-y-8">
-        {/* Student Information */}
-        <div>
-          <h3 className="text-xl font-bold text-slate-900 mb-4 pb-2 border-b border-slate-100">
-            Student Information
-          </h3>
-          <div className="grid md:grid-cols-2 gap-5">
-            <FieldErrorInput
-              label="First Name"
-              name="first_name"
-              value={form.first_name}
-              onChange={handleChange}
-              error={fieldErrors.first_name}
-              required
-            />
-            <FieldErrorInput
-              label="Middle Name"
-              name="middle_name"
-              value={form.middle_name}
-              onChange={handleChange}
-              error={fieldErrors.middle_name}
-            />
-            <FieldErrorInput
-              label="Last Name"
-              name="last_name"
-              value={form.last_name}
-              onChange={handleChange}
-              error={fieldErrors.last_name}
-            />
-            <FieldErrorInput
-              label="Email Address"
-              type="email"
-              name="email"
-              value={form.email}
-              onChange={handleChange}
-              error={fieldErrors.email}
-              required
-            />
-            <FieldErrorInput
-              label="Password"
-              type="password"
-              name="password"
-              placeholder="Min 8 chars, 1 uppercase, 1 digit, 1 special"
-              value={form.password}
-              onChange={handleChange}
-              error={fieldErrors.password}
-              required
-            />
-            <FieldErrorInput
-              label="Confirm Password"
-              type="password"
-              name="confirm_password"
-              value={form.confirm_password}
-              onChange={handleChange}
-              error={fieldErrors.confirm_password}
-              required
-            />
-            <FieldErrorInput
-              label="Phone Number"
-              type="tel"
-              name="phone_number"
-              placeholder="+91 9876543210"
-              value={form.phone_number}
-              onChange={handleChange}
-              error={fieldErrors.phone_number}
-              required
-            />
-            <div>
-              <label className="block text-sm font-semibold text-slate-700 mb-2">
-                Date of Birth <span className="text-red-500">*</span>
-              </label>
-              <input
-                type="date"
-                name="dob"
-                value={form.dob}
-                onChange={handleChange}
-                required
-                className="w-full h-[50px] border border-slate-200 rounded-xl px-4 bg-white text-slate-800 focus:outline-none focus:ring-2 focus:ring-orange-500"
-              />
-            </div>
-            <div>
-              <label className="block text-sm font-semibold text-slate-700 mb-2">
-                Select Gender <span className="text-red-500">*</span>
-              </label>
-              <select
-                name="gender"
-                value={form.gender}
-                onChange={handleChange}
-                required
-                className="w-full h-[50px] border border-slate-200 rounded-xl px-4 bg-white text-slate-800 focus:outline-none focus:ring-2 focus:ring-orange-500"
-              >
+    <div className="min-h-screen bg-[#FFF8F0] px-4 pb-16 pt-32">
+      <div className="mx-auto max-w-4xl space-y-6">
+        {/* Hero */}
+        <header className="relative overflow-hidden rounded-3xl bg-slate-900 p-7 text-white shadow-xl sm:p-11">
+          <div aria-hidden="true" className="absolute -right-20 -top-24 h-72 w-72 rounded-full border-[28px] border-orange-500/70" />
+          <div className="relative max-w-xl">
+            <img src="/images/companylogo.jpg" alt="First Track" className="h-16 w-16 rounded-full border-2 border-orange-500 object-cover" />
+            <h1 className="mt-5 text-3xl font-black sm:text-5xl">Create your <span className="text-orange-500">student profile</span></h1>
+            <p className="mt-3 text-slate-300">Complete your profile to access all courses, live sessions and track your progress.</p>
+            <p className="mt-5 text-sm text-slate-300">Already registered? <Link to="/login" className="font-bold text-orange-400 underline">Log in</Link></p>
+          </div>
+        </header>
+
+        <form onSubmit={handleSubmit} className="space-y-6">
+          <Section step="1" title="Personal details" hint="Your name and basic information">
+            <Field label="First Name" autoComplete="given-name" required {...bind("first_name")} />
+            <Field label="Middle Name" autoComplete="additional-name" {...bind("middle_name")} />
+            <Field label="Last Name" autoComplete="family-name" {...bind("last_name")} />
+            <Field label="Date of Birth" type="date" max={new Date().toISOString().slice(0, 10)} required {...bind("dob")} />
+            <label>
+              <Label text="Gender" required />
+              <select name="gender" value={form.gender} onChange={handleChange} required className={inputClass()}>
                 <option value="Male">Male</option>
                 <option value="Female">Female</option>
                 <option value="Other">Other</option>
               </select>
-            </div>
-            <FieldErrorInput
-              label="District / City"
-              name="district"
-              value={form.district}
-              onChange={handleChange}
-              required
-            />
-            <FieldErrorInput
-              label="State"
-              name="state"
-              value={form.state}
-              onChange={handleChange}
-              required
-            />
-            <FieldErrorInput
-              label="PIN Code"
-              name="pin"
-              maxLength={6}
-              value={form.pin}
-              onChange={handleChange}
-              required
-            />
-          </div>
-        </div>
+            </label>
+            <Field label="Phone Number" type="tel" autoComplete="tel" placeholder="+91 9876543210" required {...bind("phone_number")} />
+          </Section>
 
-        {/* Education Information */}
-        <div>
-          <h3 className="text-xl font-bold text-slate-900 mb-4 pb-2 border-b border-slate-100">
-            Education
-          </h3>
-          <div className="grid md:grid-cols-2 gap-5">
-            <FieldErrorInput
-              label="Highest Qualification"
-              name="qualification"
-              placeholder="e.g. B.Tech / BCA / MCA / Diploma"
-              value={form.qualification}
-              onChange={handleChange}
-              required
-            />
-            <FieldErrorInput
-              label="College / University"
-              name="college"
-              placeholder="e.g. IIT, NIT, State University"
-              value={form.college}
-              onChange={handleChange}
-              required
-            />
+          <Section step="2" title="Account login" hint="You will use these to log in">
+            <div className="md:col-span-2">
+              <Field label="Email Address" type="email" autoComplete="email" placeholder="you@example.com" required {...bind("email")} />
+            </div>
+            <Field label="Password" type="password" autoComplete="new-password" placeholder="Min 8: A-Z, 0-9, symbol" required {...bind("password")} />
+            <Field label="Confirm Password" type="password" autoComplete="new-password" placeholder="Re-enter password" required {...bind("confirm_password")} />
+          </Section>
+
+          <Section step="3" title="Address and education" hint="Where you live and what you study">
+            <Field label="District / City" required {...bind("district")} />
+            <Field label="State" required {...bind("state")} />
+            <Field label="PIN Code" inputMode="numeric" maxLength={6} required {...bind("pin")} />
+            <Field label="Highest Qualification" placeholder="e.g. B.Tech / BCA / MCA / Diploma" required {...bind("qualification")} />
+            <Field label="College / University" placeholder="Your college name" required {...bind("college")} />
             <div>
-              <label htmlFor="course-interest" className="mb-2 block text-sm font-semibold text-slate-700">
-                Course of Interest <span className="text-red-500">*</span>
+              <label>
+                <Label text="Course of Interest" required />
+                <select name="course_interest" value={form.course_interest} onChange={handleChange} required aria-invalid={Boolean(fieldErrors.course_interest)} className={inputClass(fieldErrors.course_interest)}>
+                  <option value="">Select a course</option>
+                  {courses.map((course) => (
+                    <option key={course.id || course.title} value={course.title}>{course.title}</option>
+                  ))}
+                </select>
               </label>
-              <select
-                id="course-interest"
-                name="course_interest"
-                value={form.course_interest}
-                onChange={handleChange}
-                required
-                className="w-full h-[50px] rounded-xl border border-slate-200 bg-white px-4 text-slate-800 focus:outline-none focus:ring-2 focus:ring-orange-500"
-                aria-invalid={Boolean(fieldErrors.course_interest)}
-              >
-                <option value="">Select a course</option>
-                {courses.map((course) => (
-                  <option key={course.id || course.title} value={course.title}>{course.title}</option>
-                ))}
-              </select>
-              {fieldErrors.course_interest && <p className="mt-1 text-xs font-medium text-red-500">{fieldErrors.course_interest}</p>}
-              <p className="mt-1 text-xs text-slate-500">This records your interest. You can complete enrollment and payment separately.</p>
+              <ErrorText>{fieldErrors.course_interest}</ErrorText>
+              <p className="mt-1.5 text-xs text-slate-500">This records your interest. Enrollment and payment are done separately.</p>
             </div>
-            <FieldErrorInput
-              label="Referral Code (optional)"
-              name="referral_code"
-              placeholder="Enter your friend's code, e.g. FTS..."
-              value={form.referral_code}
-              onChange={handleChange}
-              error={fieldErrors.referral_code}
-              maxLength={24}
-              autoComplete="off"
-            />
-            <p className="-mt-3 text-xs text-slate-500 md:col-span-2">Your referrer gets a reward after your first successful course payment. The referral code is optional.</p>
+            <div className="md:col-span-2">
+              <Field label="Referral Code (optional)" placeholder="Enter your friend's code, e.g. FTS..." maxLength={24} autoComplete="off" {...bind("referral_code")} />
+              <p className="mt-1.5 text-xs text-slate-500">Your referrer gets a reward after your first successful course payment.</p>
+            </div>
+          </Section>
+
+          <Section step="4" title="Your documents" hint="Profile image and resume are required">
+            <FileBox label="Profile Image" hint="JPEG, PNG or WebP, up to 5 MB" name="profileImage" accept="image/jpeg,image/png,image/webp" file={files.profileImage} error={fieldErrors.profile_image} onChange={handleChange} />
+            <FileBox label="Resume" hint="PDF, DOC or DOCX" name="resume" accept=".pdf,.doc,.docx" file={files.resume} error={fieldErrors.resume} inputRef={resumeRef} onChange={handleChange} />
+          </Section>
+
+          <div className="rounded-3xl bg-white p-6 shadow-lg sm:p-9">
+            <label className="flex items-start gap-3 text-sm text-slate-600">
+              <input type="checkbox" name="agree" checked={form.agree} onChange={handleChange} required className="mt-0.5 h-5 w-5 accent-orange-500" />
+              <span>
+                I agree to the <Link to="/terms-of-use" className="font-bold text-orange-600 underline">Terms &amp; Conditions</Link> and{" "}
+                <Link to="/privacy-policy" className="font-bold text-orange-600 underline">Privacy Policy</Link>.
+              </span>
+            </label>
+            <button type="submit" disabled={loading} className="mt-6 flex w-full items-center justify-center gap-3 rounded-full bg-orange-500 py-4 text-lg font-black text-slate-900 shadow-lg transition hover:bg-orange-400 disabled:opacity-60">
+              {loading ? "Registering & Setting Up Profile..." : "Register as Student"}
+              {loading ? <FaSpinner className="animate-spin" /> : <FaPaperPlane />}
+            </button>
           </div>
-        </div>
-
-        {/* Upload Documents */}
-        <div>
-          <h3 className="text-xl font-bold text-slate-900 mb-1">
-            Required Student Documents
-          </h3>
-          <p className="text-xs text-slate-400 mb-4">Upload a profile image and resume to create your student account.</p>
-          <div className="grid md:grid-cols-2 gap-5">
-            <div>
-              <label className="block text-sm font-semibold text-slate-700 mb-2">
-                Profile Image <span className="text-red-500">*</span>
-              </label>
-              <input
-                ref={profileRef}
-                type="file"
-                name="profileImage"
-                accept="image/jpeg,image/png,image/webp"
-                required
-                onChange={handleChange}
-                className="w-full border border-slate-200 rounded-xl px-4 py-2.5 bg-white text-xs file:mr-3 file:bg-orange-500 file:text-white file:border-0 file:px-3.5 file:py-1.5 file:rounded-lg file:cursor-pointer"
-              />
-              {files.profileImage && <p className="text-xs text-emerald-600 mt-1">Selected: {files.profileImage.name}</p>}
-              <p className="mt-1 text-xs text-slate-500">JPEG, PNG, or WebP; up to 5 MB.</p>
-              {fieldErrors.profile_image && <p className="mt-1 text-xs font-medium text-red-500">{fieldErrors.profile_image}</p>}
-            </div>
-
-            <div>
-              <label className="block text-sm font-semibold text-slate-700 mb-2">
-                Upload Resume <span className="text-red-500">*</span>
-              </label>
-              <input
-                ref={resumeRef}
-                type="file"
-                name="resume"
-                accept=".pdf,.doc,.docx"
-                required
-                onChange={handleChange}
-                className="w-full border border-slate-200 rounded-xl px-4 py-2.5 bg-white text-xs file:mr-3 file:bg-orange-500 file:text-white file:border-0 file:px-3.5 file:py-1.5 file:rounded-lg file:cursor-pointer"
-              />
-              {files.resume && <p className="text-xs text-emerald-600 mt-1">Selected: {files.resume.name}</p>}
-              {fieldErrors.resume && <p className="mt-1 text-xs font-medium text-red-500">{fieldErrors.resume}</p>}
-            </div>
-          </div>
-        </div>
-
-        {/* Agreement */}
-        <div className="flex items-start gap-3 pt-2">
-          <input
-            type="checkbox"
-            name="agree"
-            id="agree"
-            checked={form.agree}
-            onChange={handleChange}
-            required
-            className="mt-1 h-4 w-4 rounded text-orange-500 focus:ring-orange-400"
-          />
-          <label htmlFor="agree" className="text-xs sm:text-sm text-slate-600">
-            I agree to the{" "}
-            <Link to="/terms-of-use" className="text-orange-500 underline hover:text-orange-600">
-              Terms &amp; Conditions
-            </Link>{" "}
-            and{" "}
-            <Link to="/privacy-policy" className="text-orange-500 underline hover:text-orange-600">
-              Privacy Policy
-            </Link>
-            .
-          </label>
-        </div>
-
-        <button
-          type="submit"
-          disabled={loading}
-          className="w-full bg-orange-500 hover:bg-orange-600 disabled:opacity-60 text-white py-4 rounded-xl text-lg font-bold flex items-center justify-center gap-3 transition shadow-lg hover:shadow-xl"
-        >
-          {loading ? "Registering & Setting Up Profile..." : "Register as Student"}
-          {loading ? <FaSpinner className="animate-spin" /> : <FaPaperPlane />}
-        </button>
-      </form>
-    </AuthFormShell>
+        </form>
+      </div>
+    </div>
   );
 };
-
-const FieldErrorInput = ({ error, label, ...props }) => (
-  <div>
-    <FormInput
-      label={label}
-      {...props}
-      className={error ? "border-red-400 focus:ring-red-300" : ""}
-      aria-invalid={Boolean(error)}
-    />
-    {error && <p className="mt-1 text-xs font-medium text-red-500">{error}</p>}
-  </div>
-);
 
 export default StudentOnboarding;
