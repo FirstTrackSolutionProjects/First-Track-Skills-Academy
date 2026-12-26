@@ -12,7 +12,7 @@ import {
   FaLayerGroup,
   FaHistory,
 } from "react-icons/fa";
-import { getAttendanceSessions } from "../../service/attendanceService";
+import { getAttendanceSessions, cancelLiveSession } from "../../service/attendanceService";
 
 const AttendanceSessionsPanel = ({ courses = [], batches = [], onEditSession }) => {
   const [sessions, setSessions] = useState([]);
@@ -56,6 +56,16 @@ const AttendanceSessionsPanel = ({ courses = [], batches = [], onEditSession }) 
     setSelectedBatchId("");
     setStartDate("");
     setEndDate("");
+  };
+
+  const handleCancelLiveSession = async (session) => {
+    if (session.session_status !== "SCHEDULED") return;
+    if (!window.confirm(`Cancel the live class “${session.session_topic || "Live class"}”? Students and the assigned mentor will be emailed.`)) return;
+    try {
+      await cancelLiveSession(session.id);
+      toast.success("Live class cancelled; notifications were queued");
+      await fetchSessions(page);
+    } catch (error) { toast.error(error.message || "Could not cancel live class"); }
   };
 
   return (
@@ -275,6 +285,7 @@ const AttendanceSessionsPanel = ({ courses = [], batches = [], onEditSession }) 
                           <FaEdit className="text-[11px]" />
                           <span>Edit Roster</span>
                         </button>
+                        {session.session_status === "SCHEDULED" && <button type="button" onClick={() => handleCancelLiveSession(session)} className="ml-2 inline-flex items-center rounded-lg border border-rose-200 bg-rose-50 px-3 py-1.5 text-xs font-bold text-rose-700 hover:bg-rose-100">Cancel class</button>}
                       </td>
                     </tr>
                   );

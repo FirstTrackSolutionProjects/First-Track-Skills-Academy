@@ -45,7 +45,7 @@ import PaymentTransactionsPanel from "../components/payments/PaymentTransactions
 import ReferralWithdrawalsAdminPanel from "../components/referrals/ReferralWithdrawalsAdminPanel";
 import useStore, { storeActions } from "../store/useStore";
 import { logoutUser } from "../service/authService";
-import { createAdmin, getAdminDashboardStats } from "../service/adminService";
+import { createAdmin, getAdminDashboardStats, getOperationsOverview, getAdminAuditLogs, getDeletedRecords, retryFailedNotifications } from "../service/adminService";
 import {
   getColleges,
   getSuperadminColleges,
@@ -68,7 +68,7 @@ import {
   updateBatchStatus,
   softDeleteBatch,
 } from "../service/batchService";
-import { createMentor, ensureAcademyMentorRoster, getMentors, updateMentorProfile } from "../service/mentorService";
+import { createMentor, ensureAcademyMentorRoster, getMentors, updateMentorProfile, getMentorUnavailability, addMentorUnavailability, removeMentorUnavailability } from "../service/mentorService";
 import { getUsers, updateUserProfile, updateStudentProfileByAdmin, updateUserStatus, softDeleteUser } from "../service/userService";
 import { collegeProfileIdParamSchema, updateCollegeProfileStatusSchema } from "../validator/collegeProfileSchema";
 import { createBatchSchema, createCourseSchema } from "../validator/courseSchema";
@@ -273,6 +273,7 @@ const menuSections = (role) =>
   role === "SUPERADMIN"
     ? [
         { title: "Overview", icon: <FaHome />, items: [{ name: "Dashboard", icon: <FaHome /> }] },
+        { title: "Operations", icon: <FaExclamationTriangle />, items: [{ name: "Operations", icon: <FaExclamationTriangle /> }] },
         {
           title: "Admin",
           icon: <FaUserShield />,
@@ -286,6 +287,7 @@ const menuSections = (role) =>
           icon: <FaUsers />,
           items: [
             { name: "Mentor Data", icon: <FaUsers /> },
+            { name: "Mentor Availability", icon: <FaCalendarCheck /> },
             { name: "Add Mentor", icon: <FaPlus /> },
           ],
         },
@@ -351,9 +353,11 @@ const menuSections = (role) =>
           icon: <FaUsers />,
           items: [
             { name: "Mentor Data", icon: <FaUsers /> },
+            { name: "Mentor Availability", icon: <FaCalendarCheck /> },
             { name: "Add Mentor", icon: <FaPlus /> },
           ],
         },
+        { title: "Operations", icon: <FaExclamationTriangle />, items: [{ name: "Operations", icon: <FaExclamationTriangle /> }] },
         {
           title: "Courses",
           icon: <FaBookOpen />,
@@ -1071,6 +1075,8 @@ const AdminDashboard = () => {
                   }
                 />
               )}
+              {activeMenu === "Mentor Availability" && <MentorAvailabilityPanel mentors={mentors} />}
+              {activeMenu === "Operations" && <OperationsPanel />}
               {activeMenu === "Course Data" && (
                 <CourseDataPanel
                   courses={courses}
@@ -2085,7 +2091,7 @@ const MentorDataPanel = ({ mentors, onOpenMentor, onSyncRoster }) => (
       </div>
       <div>
         <h3 className="text-2xl font-bold">Mentor Data</h3>
-        <p className="text-slate-500">Manage mentor profiles, skill areas, status and batch assignments. Emails can be added later.</p>
+        <p className="text-slate-500">Manage mentor profiles, contact details, expertise, account status and batch assignments.</p>
       </div>
       </div>
       <button
@@ -2111,6 +2117,116 @@ const MentorDataPanel = ({ mentors, onOpenMentor, onSyncRoster }) => (
     <UserTable users={mentors} emptyText="No mentors found." onOpenUser={onOpenMentor} />
   </Panel>
 );
+
+const mentorUserId = (mentor) => mentor?.user?.id || mentor?.user_id || mentor?.id;
+const mentorDisplayName = (mentor) => fullName(mentor?.user || mentor) || mentor?.user?.email || mentor?.email || "Mentor";
+
+const MentorAvailabilityPanel = ({ mentors = [] }) => {
+  const availableMentors = mentors.filter((mentor) => mentorUserId(mentor));
+  const [mentorId, setMentorId] = useState("");
+  const [items, setItems] = useState([]);
+  const [form, setForm] = useState({ start_date: "", end_date: "", reason: "" });
+  const [loading, setLoading] = useState(false);
+  const selectedMentor = availableMentors.find((mentor) => String(mentorUserId(mentor)) === String(mentorId));
+
+  useEffect(() => {
+    if (!mentorId && availableMentors.length) setMentorId(String(mentorUserId(availableMentors[0])));
+  }, [mentorId, availableMentors]);
+
+  const load = async () => {
+    if (!mentorId) { setItems([]); return; }
+    setLoading(true);
+    try { setItems(await getMentorUnavailability(mentorId)); }
+    catch (error) { toast.error(error.response?.data?.message || error.message || "Could not load mentor leave dates"); }
+    finally { setLoading(false); }
+  };
+  useEffect(() => { load(); }, [mentorId]);
+
+  const submit = async (event) => {
+    event.preventDefault();
+    if (!form.start_date || !form.end_date) return toast.error("Select a leave date range");
+    setLoading(true);
+    try {
+      await addMentorUnavailability(mentorId, form);
+      toast.success("Mentor leave dates saved. Conflicting live classes are blocked.");
+      setForm({ start_date: "", end_date: "", reason: "" });
+      await load();
+    } catch (error) { toast.error(error.response?.data?.message || error.message || "Could not save mentor leave dates"); }
+    finally { setLoading(false); }
+  };
+
+  const remove = async (item) => {
+    if (!window.confirm(`Remove leave dates ${item.start_date} to ${item.end_date}?`)) return;
+    try { await removeMentorUnavailability(mentorId, item.id); toast.success("Leave record removed"); await load(); }
+    catch (error) { toast.error(error.response?.data?.message || error.message || "Could not remove leave record"); }
+  };
+
+  return <Panel>
+    <div className="mb-6"><h3 className="text-2xl font-bold">Mentor availability &amp; leave</h3><p className="mt-1 text-slate-500">Record planned leave. The scheduler blocks classes that overlap leave or another scheduled class.</p></div>
+    {!availableMentors.length ? <p className="rounded-xl bg-amber-50 p-4 text-amber-800">No mentor profiles are available yet.</p> : <>
+      <label className="mb-5 block max-w-xl text-sm font-semibold text-slate-700">Mentor<select value={mentorId} onChange={(event) => setMentorId(event.target.value)} className="mt-1 block w-full rounded-xl border border-slate-300 bg-white px-3 py-3">{availableMentors.map((mentor) => <option key={mentorUserId(mentor)} value={mentorUserId(mentor)}>{mentorDisplayName(mentor)}</option>)}</select></label>
+      <form onSubmit={submit} className="mb-6 grid gap-4 rounded-2xl border border-slate-200 bg-slate-50 p-4 md:grid-cols-2">
+        <label className="text-sm font-semibold text-slate-700">Leave starts<input required type="date" value={form.start_date} onChange={(event) => setForm({ ...form, start_date: event.target.value })} className="mt-1 block w-full rounded-lg border border-slate-300 bg-white px-3 py-2" /></label>
+        <label className="text-sm font-semibold text-slate-700">Leave ends<input required type="date" min={form.start_date || undefined} value={form.end_date} onChange={(event) => setForm({ ...form, end_date: event.target.value })} className="mt-1 block w-full rounded-lg border border-slate-300 bg-white px-3 py-2" /></label>
+        <label className="text-sm font-semibold text-slate-700 md:col-span-2">Reason (optional)<input maxLength={500} value={form.reason} onChange={(event) => setForm({ ...form, reason: event.target.value })} className="mt-1 block w-full rounded-lg border border-slate-300 bg-white px-3 py-2" placeholder="Planned leave or unavailable dates" /></label>
+        <button disabled={loading} className="rounded-lg bg-orange-500 px-5 py-3 font-bold text-white disabled:opacity-60 md:col-span-2">{loading ? "Saving…" : "Save unavailable dates"}</button>
+      </form>
+      <h4 className="mb-3 font-bold">Recorded leave dates</h4>
+      {loading && !items.length ? <p className="text-slate-500">Loading…</p> : items.length ? <div className="space-y-2">{items.map((item) => <div key={item.id} className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-slate-200 p-4"><div><strong>{item.start_date} – {item.end_date}</strong><p className="text-sm text-slate-500">{item.reason || "No reason provided"}</p></div><button type="button" onClick={() => remove(item)} className="rounded-lg border border-rose-200 px-3 py-2 font-semibold text-rose-700">Remove</button></div>)}</div> : <p className="text-slate-500">No leave dates recorded for {mentorDisplayName(selectedMentor)}.</p>}
+    </>}
+  </Panel>;
+};
+
+const OperationsPanel = () => {
+  const [overview, setOverview] = useState(null);
+  const [logs, setLogs] = useState([]);
+  const [deleted, setDeleted] = useState({ users: [], courses: [], batches: [] });
+  const [loading, setLoading] = useState(true);
+  const [working, setWorking] = useState(false);
+  const load = async () => {
+    setLoading(true);
+    try {
+      const [ops, audit, records] = await Promise.all([getOperationsOverview(), getAdminAuditLogs({ page: 1, limit: 25 }), getDeletedRecords()]);
+      setOverview(ops); setLogs(audit.items || []); setDeleted(records || { users: [], courses: [], batches: [] });
+    } catch (error) { toast.error(error.response?.data?.message || error.message || "Could not load operations overview"); }
+    finally { setLoading(false); }
+  };
+  useEffect(() => { load(); }, []);
+
+  const retryEmails = async () => {
+    setWorking(true);
+    try { const result = await retryFailedNotifications(); toast.success(`Retried ${result.requeued || 0} failed notification(s)`); await load(); }
+    catch (error) { toast.error(error.response?.data?.message || error.message || "Could not retry emails"); }
+    finally { setWorking(false); }
+  };
+
+  const restore = async (type, record) => {
+    const label = record.first_name ? `${record.first_name} ${record.last_name || ""}`.trim() : record.title || record.batch_name;
+    if (!window.confirm(`Restore ${label}?`)) return;
+    setWorking(true);
+    try {
+      if (type === "user") await updateUserStatus(record.id, { is_deleted: false, is_active: true });
+      else if (type === "course") await updateCourseStatus(record.id, { is_deleted: false, is_active: true });
+      else await updateBatchStatus(record.id, { is_deleted: false, status: "ACTIVE" });
+      toast.success(`${label} restored`); await load();
+    } catch (error) { toast.error(error.response?.data?.message || error.message || "Could not restore record"); }
+    finally { setWorking(false); }
+  };
+
+  if (loading && !overview) return <Panel><div className="flex items-center gap-2 text-slate-500"><FaSpinner className="animate-spin" />Loading operations health…</div></Panel>;
+  return <div className="space-y-6">
+    <Panel>
+      <div className="mb-5 flex flex-wrap items-center justify-between gap-3"><div><h3 className="text-2xl font-bold">Operations health</h3><p className="mt-1 text-slate-500">Payment and email delivery queues, upcoming sessions, and active staffing.</p></div><button onClick={load} className="rounded-lg border border-slate-300 px-4 py-2 font-semibold">Refresh</button></div>
+      <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">{Object.entries(overview?.metrics || {}).map(([key, value]) => <div key={key} className="rounded-xl border border-slate-200 bg-slate-50 p-4"><div className="text-2xl font-black text-slate-900">{value}</div><div className="text-sm text-slate-500">{key.replaceAll("_", " ")}</div></div>)}</div>
+      <div className="mt-5 space-y-2">{overview?.alerts?.length ? overview.alerts.map((alert) => <div key={alert.code} className={`rounded-xl border p-3 text-sm ${alert.severity === "high" ? "border-rose-200 bg-rose-50 text-rose-800" : "border-amber-200 bg-amber-50 text-amber-800"}`}>{alert.message}</div>) : <p className="rounded-xl bg-emerald-50 p-3 text-emerald-800">No operational alerts right now.</p>}</div>
+      <button disabled={working || !(overview?.metrics?.failed_emails || overview?.metrics?.pending_emails)} onClick={retryEmails} className="mt-4 rounded-lg bg-orange-500 px-4 py-2 font-bold text-white disabled:opacity-50">Process / retry email queue</button>
+    </Panel>
+    <Panel><h3 className="mb-4 text-xl font-bold">Recently removed records</h3><p className="mb-4 text-sm text-slate-500">Restore requires confirmation. Restored accounts and courses are enabled; batches return to active status.</p>
+      {[['users', 'user', 'Users'], ['courses', 'course', 'Courses'], ['batches', 'batch', 'Batches']].map(([key, type, title]) => <div key={key} className="mb-5"><h4 className="mb-2 font-bold">{title} ({deleted[key]?.length || 0})</h4>{deleted[key]?.length ? <div className="space-y-2">{deleted[key].map((record) => <div key={record.id} className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-slate-200 px-4 py-3"><div><strong>{record.first_name ? `${record.first_name} ${record.last_name || ""}` : record.title || record.batch_name}</strong><p className="text-xs text-slate-500">{record.email || record.role || record.category || `ID ${record.id}`}</p></div><button disabled={working} onClick={() => restore(type, record)} className="rounded-lg border border-emerald-200 px-3 py-2 font-semibold text-emerald-700 disabled:opacity-50">Restore</button></div>)}</div> : <p className="text-sm text-slate-500">None</p>}</div>)}
+    </Panel>
+    <Panel><h3 className="mb-4 text-xl font-bold">Admin audit trail</h3>{logs.length ? <div className="overflow-x-auto"><table className="w-full min-w-[760px] text-left text-sm"><thead><tr className="border-b text-slate-500"><th className="p-3">When</th><th className="p-3">Actor</th><th className="p-3">Action</th><th className="p-3">Result</th><th className="p-3">IP</th></tr></thead><tbody>{logs.map((log) => <tr key={log.id} className="border-b border-slate-100"><td className="p-3">{new Date(log.created_at).toLocaleString()}</td><td className="p-3">{log.actor_role} #{log.actor_user_id}</td><td className="p-3">{log.action}</td><td className="p-3">{log.response_status}</td><td className="p-3">{log.ip_address || "—"}</td></tr>)}</tbody></table></div> : <p className="text-slate-500">No admin changes have been recorded yet.</p>}</Panel>
+  </div>;
+};
 
 const CourseDataPanel = ({ courses, onOpenCourse, isSuperadmin, onEditPricing, onEditDuration }) => (
   <Panel>

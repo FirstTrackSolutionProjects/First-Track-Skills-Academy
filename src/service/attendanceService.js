@@ -69,6 +69,8 @@ export const scheduleLiveSession = async (payload) => {
   return res.data.data;
 };
 
+export const cancelLiveSession = async (sessionId) => (await axiosAttendanceInstance.patch(`/live-sessions/${sessionId}/cancel`)).data.data;
+
 export const createAttendanceSelfieUploadUrl = async (contentType) => {
   const res = await axiosAttendanceInstance.post("/selfie-upload-url", { content_type: contentType });
   return res.data.data;
