@@ -51,6 +51,11 @@ export const updateUserProfile = async (userId, payload) => {
   return response.data;
 };
 
+export const updateStudentProfileByAdmin = async (userId, payload) => {
+  const response = await axiosUserInstance.patch(`/admin/${userId}/profile`, payload);
+  return response.data;
+};
+
 export const softDeleteUser = async (userId) => {
   const response = await axiosUserInstance.delete(`/${userId}`);
   return response.data;

@@ -69,7 +69,7 @@ import {
   softDeleteBatch,
 } from "../service/batchService";
 import { createMentor, ensureAcademyMentorRoster, getMentors, updateMentorProfile } from "../service/mentorService";
-import { getUsers, updateUserProfile, updateUserStatus, softDeleteUser } from "../service/userService";
+import { getUsers, updateUserProfile, updateStudentProfileByAdmin, updateUserStatus, softDeleteUser } from "../service/userService";
 import { collegeProfileIdParamSchema, updateCollegeProfileStatusSchema } from "../validator/collegeProfileSchema";
 import { createBatchSchema, createCourseSchema } from "../validator/courseSchema";
 import { adminOnboardingSchema, superadminUserProfileSchema } from "../validator/adminProfileSchema";
@@ -321,6 +321,7 @@ const menuSections = (role) =>
           icon: <FaUserGraduate />,
           items: [
             { name: "Students", icon: <FaUsers /> },
+            { name: "Student Accounts", icon: <FaUserGraduate /> },
             { name: "Student Allocation", icon: <FaLayerGroup /> },
           ],
         },
@@ -373,6 +374,7 @@ const menuSections = (role) =>
           icon: <FaUserGraduate />,
           items: [
             { name: "Students", icon: <FaUsers /> },
+            { name: "Student Accounts", icon: <FaUserGraduate /> },
             { name: "Student Allocation", icon: <FaLayerGroup /> },
           ],
         },
@@ -406,9 +408,11 @@ const AdminDashboard = () => {
   const [batches, setBatches] = useState([]);
   const [dashboardStats, setDashboardStats] = useState(null);
   const [studentsPage, setStudentsPage] = useState({ data: [], page: 1, limit: 20, totalPages: 1, count: 0 });
+  const [studentAccountsPage, setStudentAccountsPage] = useState({ data: [], page: 1, limit: 100, totalPages: 1, count: 0 });
   const [studentFilters, setStudentFilters] = useState(initialStudentFilters);
   const [loading, setLoading] = useState(true);
   const [studentsLoading, setStudentsLoading] = useState(false);
+  const [studentAccountsLoading, setStudentAccountsLoading] = useState(false);
   const [formLoading, setFormLoading] = useState(false);
   const [updatingId, setUpdatingId] = useState(null);
   const [activeMenu, setActiveMenu] = useState("Dashboard");
@@ -509,6 +513,19 @@ const AdminDashboard = () => {
     }
   }, [auth, isAdmin, studentFilters]);
 
+  const loadStudentAccounts = useCallback(async (page = 1) => {
+    if (!isAdmin) return;
+    try {
+      setStudentAccountsLoading(true);
+      const result = await getUsers(auth.token, { page, limit: 100, filters: { role: "STUDENT" } });
+      setStudentAccountsPage(result || { data: [], page, limit: 100, totalPages: 1, count: 0 });
+    } catch (error) {
+      toast.error(error.response?.data?.message || error.message || "Failed to load student accounts");
+    } finally {
+      setStudentAccountsLoading(false);
+    }
+  }, [auth, isAdmin]);
+
   useEffect(() => {
     if (isAdmin) {
       Promise.resolve().then(() => loadBaseData(false));
@@ -520,6 +537,12 @@ const AdminDashboard = () => {
       Promise.resolve().then(loadStudents);
     }
   }, [activeMenu, loadStudents]);
+
+  useEffect(() => {
+    if (activeMenu === "Student Accounts") {
+      Promise.resolve().then(loadStudentAccounts);
+    }
+  }, [activeMenu, loadStudentAccounts]);
 
   const metrics = useMemo(() => ({
     total: dashboardStats?.colleges?.total ?? null,
@@ -1118,7 +1141,7 @@ const AdminDashboard = () => {
                       type: "USER",
                       role: "STUDENT",
                       id: student.student_id || student.id,
-                      entity: student,
+                      entity: { ...student, role: "STUDENT" },
                       is_active: student.is_active !== false,
                     })
                   }
@@ -1138,6 +1161,23 @@ const AdminDashboard = () => {
                       type: "USER",
                       role: "STUDENT",
                       id: student.student_id || student.id,
+                      entity: { ...student, role: "STUDENT" },
+                      is_active: student.is_active !== false,
+                    })
+                  }
+                />
+              )}
+
+              {activeMenu === "Student Accounts" && (
+                <StudentAccountsPanel
+                  studentsPage={studentAccountsPage}
+                  loading={studentAccountsLoading}
+                  onPageChange={loadStudentAccounts}
+                  onOpenStudent={(student) =>
+                    openDetail("Student Details", getStudentRows(student), {
+                      type: "USER",
+                      role: "STUDENT",
+                      id: student.id,
                       entity: student,
                       is_active: student.is_active !== false,
                     })
@@ -1156,7 +1196,7 @@ const AdminDashboard = () => {
                       type: "USER",
                       role: "STUDENT",
                       id: student.student_id || student.id,
-                      entity: student,
+                      entity: { ...student, role: "STUDENT" },
                       is_active: student.is_active !== false,
                     })
                   }
@@ -1279,6 +1319,7 @@ const AdminDashboard = () => {
           onRefresh={async () => {
             await loadBaseData(false);
             if (activeMenu === "Students") await loadStudents();
+            if (activeMenu === "Student Accounts") await loadStudentAccounts(studentAccountsPage.page);
           }}
         />
       )}
@@ -1335,7 +1376,7 @@ const DetailModal = ({ title, rows, target, onClose, onRefresh, currentUser, onE
 
   const isSelf = target?.type === "USER" && target?.id === currentUser?.id;
   const isSuperadminTarget = target?.type === "USER" && (target?.role === "SUPERADMIN" || target?.entity?.role === "SUPERADMIN");
-  const canEditUserProfile = currentUser?.role === "SUPERADMIN" && target?.type === "USER";
+  const canEditUserProfile = ["ADMIN", "SUPERADMIN"].includes(currentUser?.role) && target?.type === "USER";
   const isActive = target?.is_active !== false;
 
   const handleExecuteAction = async () => {
@@ -1659,6 +1700,7 @@ const EditUserProfileModal = ({ user, onCancel, onSuccess }) => {
   const [saving, setSaving] = useState(false);
   const isAdmin = ["ADMIN", "SUPERADMIN"].includes(user.role);
   const isMentor = user.role === "MENTOR";
+  const isStudent = user.role === "STUDENT";
 
   const handleChange = (event) => {
     const { name, value } = event.target;
@@ -1697,12 +1739,20 @@ const EditUserProfileModal = ({ user, onCancel, onSuccess }) => {
             .filter((field) => payload[field] !== undefined)
             .map((field) => [field, payload[field]])
         )
+      : isStudent
+      ? Object.fromEntries(
+          ["first_name", "middle_name", "last_name", "email", "phone_number", "gender", "dob", "district", "state", "pin", "qualification", "college"]
+            .filter((field) => payload[field] !== undefined)
+            .map((field) => [field, ["middle_name", "last_name", "phone_number", "gender", "dob", "district", "state", "pin", "qualification", "college"].includes(field) && payload[field] === "" ? null : payload[field]])
+        )
       : payload;
 
     try {
       setSaving(true);
       if (isMentor) {
         await updateMentorProfile(user.id, updatePayload);
+      } else if (isStudent) {
+        await updateStudentProfileByAdmin(user.id, updatePayload);
       } else {
         await updateUserProfile(user.id, payload);
       }
@@ -1738,8 +1788,9 @@ const EditUserProfileModal = ({ user, onCancel, onSuccess }) => {
         ]
       : []),
   ].filter((field) =>
-    !isMentor ||
-    ["first_name", "middle_name", "last_name", "email", "phone_number", "subjects", "bio"].includes(field.name)
+    isStudent
+      ? ["first_name", "middle_name", "last_name", "email", "phone_number", "gender", "dob", "district", "state", "pin", "qualification", "college"].includes(field.name)
+      : !isMentor || ["first_name", "middle_name", "last_name", "email", "phone_number", "subjects", "bio"].includes(field.name)
   );
 
   return (
@@ -4600,6 +4651,78 @@ const StudentsPanel = ({ colleges, courseOptions, filters, studentsPage, loading
     )}
   </Panel>
 );
+
+const StudentAccountsPanel = ({ studentsPage, loading, onPageChange, onOpenStudent }) => {
+  const [search, setSearch] = useState("");
+  const students = studentsPage.data || [];
+  const visibleStudents = students.filter((student) =>
+    [fullName(student), student.email, student.student_profile?.college, student.student_profile?.course_interest]
+      .filter(Boolean)
+      .join(" ")
+      .toLowerCase()
+      .includes(search.trim().toLowerCase())
+  );
+
+  return (
+    <Panel>
+      <div className="mb-6 flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
+        <div>
+          <h3 className="text-2xl font-bold">Registered Student Accounts</h3>
+          <p className="mt-1 text-slate-500">Student accounts include learners who have not enrolled in a course yet.</p>
+        </div>
+        <div className="w-full sm:max-w-sm">
+          <TextInput label="Search students" value={search} onChange={setSearch} placeholder="Name, email, college or course interest" />
+        </div>
+      </div>
+      {loading ? (
+        <div className="flex min-h-[220px] items-center justify-center gap-3 font-semibold text-blue-700">
+          <FaSpinner className="animate-spin" /> Loading student accounts...
+        </div>
+      ) : visibleStudents.length ? (
+        <div className="overflow-x-auto">
+          <table className="w-full text-left">
+            <thead>
+              <tr className="border-b border-slate-200 text-sm text-slate-500">
+                <th className="py-3 pr-4">STUDENT</th>
+                <th className="py-3 pr-4">EMAIL</th>
+                <th className="py-3 pr-4">COURSE INTEREST</th>
+                <th className="py-3 pr-4">ACCOUNT STATUS</th>
+                <th className="py-3 pr-4 text-right">ACTION</th>
+              </tr>
+            </thead>
+            <tbody>
+              {visibleStudents.map((student) => (
+                <tr key={student.id} className="border-b border-slate-100 last:border-0 hover:bg-slate-50">
+                  <td className="py-4 pr-4 font-semibold text-slate-900">{fullName(student) || "Unnamed Student"}</td>
+                  <td className="py-4 pr-4 text-slate-600">{student.email}</td>
+                  <td className="py-4 pr-4 text-slate-600">{student.student_profile?.course_interest || "Not selected"}</td>
+                  <td className="py-4 pr-4"><StatusBadge status={student.is_active === false ? "INACTIVE" : "ACTIVE"} /></td>
+                  <td className="py-4 pr-4 text-right">
+                    <button
+                      type="button"
+                      onClick={() => onOpenStudent(student)}
+                      className="inline-flex items-center gap-1.5 rounded-lg border border-orange-200 bg-orange-50 px-3 py-1.5 text-xs font-bold text-orange-700 hover:bg-orange-100"
+                    >
+                      <FaEye /> View / Manage
+                    </button>
+                  </td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      ) : (
+        <EmptyState text={search ? "No student accounts match your search." : "No registered student accounts found."} />
+      )}
+      {!loading && (
+        <div className="mt-4 flex flex-wrap items-center justify-between gap-3 text-xs text-slate-500">
+          <span>Showing {visibleStudents.length} of {studentsPage.count} accounts on page {studentsPage.page}.</span>
+          <Pagination page={studentsPage.page} totalPages={studentsPage.totalPages} onPageChange={onPageChange} />
+        </div>
+      )}
+    </Panel>
+  );
+};
 
 const SidebarSection = ({ section, activeMenu, isOpen, onToggle, openSections, onMenuClick }) => (
   <div>
