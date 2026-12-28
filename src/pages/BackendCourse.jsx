@@ -200,7 +200,7 @@ const BackendCourse = () => {
 
                 <div className="flex justify-between border-b border-white/20 pb-3">
                   <span>Projects</span>
-                  <strong>8+ Live Projects</strong>
+                  <strong>Live Projects</strong>
                 </div>
 
                 <div className="flex justify-between border-b border-white/20 pb-3">
