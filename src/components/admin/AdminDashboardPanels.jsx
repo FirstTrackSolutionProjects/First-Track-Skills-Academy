@@ -9,6 +9,7 @@ import { formatCourseDuration } from "../../utils/courseDuration";
 import { MiniMetric, MetricCard, CollegeList, ActionButtons, CollegeDetails, UserTable, Pagination, TextInput, SelectInput, SearchBox, StatusBadge, InfoBox, EmptyState, Panel } from "./AdminDashboardWidgets";
 import { StudentMiniTable } from "./AdminDashboardWidgets";
 import { FormHeader, FormField, SelectField, TextAreaField, SubmitButton } from "./AdminDashboardFormFields";
+import { CourseTable } from "./AdminDashboardCourseComponents";
 
 const fullName = (user) => [user?.first_name, user?.middle_name, user?.last_name].filter(Boolean).join(" ");
 const isActiveMentor = (mentor) => mentor?.is_active !== false && mentor?.user?.is_active !== false;
