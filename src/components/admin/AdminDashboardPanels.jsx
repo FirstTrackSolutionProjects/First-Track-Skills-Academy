@@ -355,20 +355,89 @@ export const MentorAvailabilityPanel = ({ mentors = [] }) => {
     catch (error) { toast.error(error.response?.data?.message || error.message || "Could not remove leave record"); }
   };
 
-  return <Panel>
-    <div className="mb-6"><h3 className="text-2xl font-black">Mentor availability &amp; leave</h3><p className="mt-1 text-slate-500">Record planned leave. The scheduler blocks classes that overlap leave or another scheduled class.</p></div>
-    {!availableMentors.length ? <p className="rounded-xl bg-amber-50 p-4 text-amber-800">No mentor profiles are available yet.</p> : <>
-      <label className="mb-5 block max-w-xl text-sm font-semibold text-slate-700">Mentor<select value={mentorId} onChange={(event) => setMentorId(event.target.value)} className="mt-1 block w-full rounded-xl border-2 border-slate-100 bg-slate-50 px-3 py-2.5 outline-none focus:border-orange-500">{availableMentors.map((mentor) => <option key={mentorUserId(mentor)} value={mentorUserId(mentor)}>{mentorDisplayName(mentor)}</option>)}</select></label>
-      <form onSubmit={submit} className="mb-6 grid gap-4 rounded-2xl border border-slate-200 bg-slate-50 p-4 md:grid-cols-2">
-        <label className="text-sm font-semibold text-slate-700">Leave starts<input required type="date" value={form.start_date} onChange={(event) => setForm({ ...form, start_date: event.target.value })} className="mt-1 block w-full rounded-xl border-2 border-slate-100 bg-slate-50 px-3 py-2.5 outline-none focus:border-orange-500" /></label>
-        <label className="text-sm font-semibold text-slate-700">Leave ends<input required type="date" min={form.start_date || undefined} value={form.end_date} onChange={(event) => setForm({ ...form, end_date: event.target.value })} className="mt-1 block w-full rounded-xl border-2 border-slate-100 bg-slate-50 px-3 py-2.5 outline-none focus:border-orange-500" /></label>
-        <label className="text-sm font-semibold text-slate-700 md:col-span-2">Reason (optional)<input maxLength={500} value={form.reason} onChange={(event) => setForm({ ...form, reason: event.target.value })} className="mt-1 block w-full rounded-xl border-2 border-slate-100 bg-slate-50 px-3 py-2.5 outline-none focus:border-orange-500" placeholder="Planned leave or unavailable dates" /></label>
-        <button disabled={loading} className="rounded-full bg-orange-500 px-5 py-3 font-black text-slate-900 disabled:opacity-60 md:col-span-2">{loading ? "Saving…" : "Save unavailable dates"}</button>
-      </form>
-      <h4 className="mb-3 font-bold">Recorded leave dates</h4>
-      {loading && !items.length ? <p className="text-slate-500">Loading…</p> : items.length ? <div className="space-y-2">{items.map((item) => <div key={item.id} className="flex flex-wrap items-center justify-between gap-3 rounded-xl bg-slate-50 p-4"><div><strong>{item.start_date} – {item.end_date}</strong><p className="text-sm text-slate-500">{item.reason || "No reason provided"}</p></div><button type="button" onClick={() => remove(item)} className="rounded-lg border border-rose-200 px-3 py-2 font-semibold text-rose-700">Remove</button></div>)}</div> : <p className="text-slate-500">No leave dates recorded for {mentorDisplayName(selectedMentor)}.</p>}
-    </>}
-  </Panel>;
+  const dayCount = (from, to) => Math.round((new Date(to) - new Date(from)) / 86400000) + 1;
+  const niceDate = (value) => new Date(value).toLocaleDateString("en-IN", { day: "numeric", month: "short", year: "numeric" });
+  const selectedDays = form.start_date && form.end_date && form.end_date >= form.start_date ? dayCount(form.start_date, form.end_date) : 0;
+  const input = "mt-1.5 h-12 w-full rounded-xl border border-slate-200 bg-white px-4 text-sm text-slate-900 outline-none focus:border-orange-500 focus:ring-4 focus:ring-orange-100";
+
+  return (
+    <div className="space-y-5">
+      <header className="rounded-3xl bg-slate-900 p-6 text-white sm:p-8">
+        <h3 className="text-3xl font-black">Mentor availability</h3>
+        <p className="mt-1 text-sm text-slate-300">Record planned leave. Classes that overlap leave or another scheduled class are blocked.</p>
+      </header>
+
+      {!availableMentors.length ? (
+        <p className="rounded-3xl border border-dashed border-slate-300 bg-white p-12 text-center text-slate-500">No mentor profiles are available yet.</p>
+      ) : (
+        <div className="grid items-start gap-5 xl:grid-cols-[18rem_1fr]">
+          <section className="rounded-3xl border border-slate-200 bg-white p-3">
+            <h4 className="px-2 py-2 text-sm font-extrabold text-slate-900">Choose a mentor</h4>
+            <ul className="max-h-60 space-y-1 overflow-y-auto xl:max-h-[32rem]">
+              {availableMentors.map((mentor) => {
+                const id = String(mentorUserId(mentor));
+                const selected = id === String(mentorId);
+                return (
+                  <li key={id}>
+                    <button type="button" aria-pressed={selected} disabled={loading} onClick={() => { setItems([]); setMentorId(id); }} className={`w-full rounded-xl px-3 py-3 text-left text-sm font-bold disabled:cursor-wait ${selected ? "bg-orange-500 text-slate-900" : "text-slate-700 hover:bg-slate-100"}`}>
+                      {mentorDisplayName(mentor)}
+                    </button>
+                  </li>
+                );
+              })}
+            </ul>
+          </section>
+
+          <div className="space-y-5">
+            <form onSubmit={submit} className="rounded-3xl border border-slate-200 bg-white p-5 sm:p-6">
+              <h4 className="text-lg font-extrabold text-slate-900">Add leave for {mentorDisplayName(selectedMentor)}</h4>
+              <div className="mt-4 grid gap-4 md:grid-cols-2">
+                <label className="text-sm font-semibold text-slate-700">First day
+                  <input required type="date" value={form.start_date} onChange={(event) => setForm({ ...form, start_date: event.target.value })} className={input} />
+                </label>
+                <label className="text-sm font-semibold text-slate-700">Last day
+                  <input required type="date" min={form.start_date || undefined} value={form.end_date} onChange={(event) => setForm({ ...form, end_date: event.target.value })} className={input} />
+                </label>
+                <label className="text-sm font-semibold text-slate-700 md:col-span-2">Reason (optional)
+                  <input maxLength={500} value={form.reason} onChange={(event) => setForm({ ...form, reason: event.target.value })} placeholder="e.g. Family function, exam duty" className={input} />
+                </label>
+              </div>
+              <div className="mt-5 flex flex-wrap items-center justify-between gap-3">
+                <p className="text-sm text-slate-500">{selectedDays ? `${selectedDays} ${selectedDays === 1 ? "day" : "days"} selected` : "Select both dates."}</p>
+                <button disabled={loading} className="rounded-xl bg-orange-500 px-6 py-3 text-sm font-black text-slate-900 hover:bg-orange-400 disabled:opacity-60">
+                  {loading ? "Please wait…" : "Save leave"}
+                </button>
+              </div>
+            </form>
+
+            <section className="rounded-3xl border border-slate-200 bg-white p-5 sm:p-6">
+              <h4 className="text-lg font-extrabold text-slate-900">Recorded leave</h4>
+              {loading && !items.length ? (
+                <p className="mt-3 text-sm text-slate-500">Loading…</p>
+              ) : items.length ? (
+                <ul className="mt-2 divide-y divide-slate-100">
+                  {items.map((item) => (
+                    <li key={item.id} className="flex flex-wrap items-center gap-4 py-4">
+                      <span className="w-20 rounded-xl bg-orange-50 py-2 text-center text-sm font-black text-orange-800">
+                        {dayCount(item.start_date, item.end_date)} {dayCount(item.start_date, item.end_date) === 1 ? "day" : "days"}
+                      </span>
+                      <div className="min-w-0 flex-1">
+                        <p className="text-sm font-bold text-slate-900">{niceDate(item.start_date)} to {niceDate(item.end_date)}</p>
+                        <p className="break-words text-sm text-slate-500">{item.reason || "No reason added"}</p>
+                      </div>
+                      <button type="button" onClick={() => remove(item)} className="rounded-xl px-3 py-2 text-sm font-bold text-rose-700 hover:bg-rose-50">Remove</button>
+                    </li>
+                  ))}
+                </ul>
+              ) : (
+                <p className="mt-3 rounded-2xl border border-dashed border-slate-300 p-6 text-center text-sm text-slate-500">No leave recorded for {mentorDisplayName(selectedMentor)}.</p>
+              )}
+            </section>
+          </div>
+        </div>
+      )}
+    </div>
+  );
 };
 
 export const StudentLeaveRequestsPanel = () => {
