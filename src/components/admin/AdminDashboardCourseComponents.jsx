@@ -9,7 +9,7 @@ export const CourseTable = ({ courses, onOpenCourse, isSuperadmin, onEditPricing
   courses.length ? (
     <div className="overflow-x-auto">
       <table className="w-full text-left text-sm">
-        <thead>
+        <thead className="bg-slate-900 text-xs font-bold uppercase text-white">
           <tr className="border-b border-slate-200 text-slate-500">
             <th className="py-3 pr-4">COURSE</th>
             <th className="py-3 pr-4">CATEGORY</th>
@@ -39,7 +39,7 @@ export const CourseTable = ({ courses, onOpenCourse, isSuperadmin, onEditPricing
                         target="_blank"
                         rel="noreferrer"
                         onClick={(e) => e.stopPropagation()}
-                        className="inline-flex items-center gap-1 rounded bg-blue-50 border border-blue-200 px-1.5 py-0.5 text-[10px] font-bold text-blue-700 hover:bg-blue-100 transition"
+                        className="inline-flex items-center gap-1 rounded bg-orange-50 border border-orange-200 px-1.5 py-0.5 text-[10px] font-bold text-orange-700 hover:bg-orange-100 transition"
                         title="Open Google Classroom"
                       >
                         <span>Classroom</span>
@@ -82,10 +82,10 @@ export const CourseTable = ({ courses, onOpenCourse, isSuperadmin, onEditPricing
                             e.stopPropagation();
                             onEditDuration?.(course);
                           }}
-                          className="inline-flex items-center gap-1 rounded-lg border border-blue-200 bg-blue-50 px-2.5 py-1.5 text-xs font-bold text-blue-700 shadow-2xs hover:bg-blue-100 transition cursor-pointer"
+                          className="inline-flex items-center gap-1 rounded-lg border border-orange-200 bg-orange-50 px-2.5 py-1.5 text-xs font-bold text-orange-700 shadow-2xs hover:bg-orange-100 transition cursor-pointer"
                           title="Edit Course Duration (Superadmin Only)"
                         >
-                          <FaEdit className="text-[10px] text-blue-600" />
+                          <FaEdit className="text-[10px] text-orange-600" />
                           <span>Duration</span>
                         </button>
                         <button
@@ -94,10 +94,10 @@ export const CourseTable = ({ courses, onOpenCourse, isSuperadmin, onEditPricing
                             e.stopPropagation();
                             onEditPricing?.(course);
                           }}
-                          className="inline-flex items-center gap-1 rounded-lg border border-purple-200 bg-purple-50 px-2.5 py-1.5 text-xs font-bold text-purple-700 shadow-2xs hover:bg-purple-100 transition cursor-pointer"
+                          className="inline-flex items-center gap-1 rounded-lg border border-orange-200 bg-orange-50 px-2.5 py-1.5 text-xs font-bold text-orange-700 shadow-2xs hover:bg-orange-100 transition cursor-pointer"
                           title="Edit Course Pricing & Discount (Superadmin Only)"
                         >
-                          <FaTag className="text-[10px] text-purple-600" />
+                          <FaTag className="text-[10px] text-orange-600" />
                           <span>Pricing</span>
                         </button>
                       </>
@@ -152,11 +152,11 @@ export const EditCourseDurationModal = ({ course, onClose, onSuccess }) => {
   };
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/60 p-4 backdrop-blur-xs">
-      <div className="w-full max-w-md rounded-2xl border border-slate-200 bg-white p-6 shadow-2xl">
+    <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/80 p-4 backdrop-blur-sm">
+      <div className="w-full max-w-md rounded-3xl border-t-8 border-orange-500 bg-white p-6 shadow-2xl">
         <div className="mb-5 flex items-start justify-between gap-4">
           <div>
-            <span className="rounded border border-blue-200 bg-blue-50 px-2 py-0.5 text-[10px] font-black uppercase tracking-wider text-blue-700">
+            <span className="rounded border border-orange-200 bg-orange-50 px-2 py-0.5 text-[10px] font-black uppercase tracking-wider text-orange-700">
               Superadmin Only
             </span>
             <h3 className="mt-2 text-lg font-bold text-slate-900">Edit Course Duration</h3>
@@ -184,7 +184,7 @@ export const EditCourseDurationModal = ({ course, onClose, onSuccess }) => {
             required
             value={durationWeeks}
             onChange={(event) => setDurationWeeks(event.target.value)}
-            className="mt-2 w-full rounded-xl border border-slate-300 px-4 py-3 text-sm font-semibold text-slate-900 focus:border-blue-500 focus:outline-hidden focus:ring-2 focus:ring-blue-200"
+            className="mt-2 w-full rounded-xl border border-slate-300 px-4 py-3 text-sm font-semibold text-slate-900 focus:border-orange-500 focus:outline-hidden focus:ring-2 focus:ring-orange-200"
           />
           <p className="mt-2 text-xs text-slate-500">
             Public course pages and backend responses use this value.
@@ -193,7 +193,7 @@ export const EditCourseDurationModal = ({ course, onClose, onSuccess }) => {
             <button type="button" onClick={onClose} disabled={saving} className="rounded-xl px-4 py-2.5 text-sm font-semibold text-slate-600 hover:bg-slate-100 disabled:opacity-50">
               Cancel
             </button>
-            <button type="submit" disabled={saving} className="rounded-xl bg-blue-600 px-4 py-2.5 text-sm font-bold text-white hover:bg-blue-700 disabled:opacity-50">
+            <button type="submit" disabled={saving} className="rounded-full bg-orange-500 px-6 py-2.5 text-sm font-black text-slate-900 hover:bg-orange-400 disabled:opacity-50">
               {saving ? "Saving..." : "Save Duration"}
             </button>
           </div>
@@ -262,15 +262,15 @@ export const EditCoursePricingModal = ({ course, onClose, onSuccess }) => {
   const previewTotal = Math.round((discountPrice + previewGst + Number.EPSILON) * 100) / 100;
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/60 p-4 backdrop-blur-xs">
-      <div className="w-full max-w-lg rounded-2xl border border-slate-200 bg-white p-6 shadow-2xl animate-in fade-in zoom-in-95 duration-150">
+    <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/80 p-4 backdrop-blur-sm">
+      <div className="w-full max-w-lg rounded-3xl border-t-8 border-orange-500 bg-white p-6 shadow-2xl animate-in fade-in zoom-in-95 duration-150">
         <div className="flex items-center justify-between border-b border-slate-100 pb-4">
           <div className="flex items-center gap-3">
-            <div className="flex h-11 w-11 items-center justify-center rounded-xl bg-purple-100 text-purple-700 font-bold">
+            <div className="flex h-11 w-11 items-center justify-center rounded-xl bg-orange-100 text-orange-700 font-bold">
               <FaTag className="text-lg" />
             </div>
             <div>
-              <span className="text-[10px] font-black uppercase tracking-wider text-purple-700 bg-purple-50 border border-purple-200 rounded px-2 py-0.5">
+              <span className="text-[10px] font-black uppercase tracking-wider text-orange-700 bg-orange-50 border border-orange-200 rounded px-2 py-0.5">
                 Superadmin Only
               </span>
               <h3 className="text-lg font-bold text-slate-900 mt-1">Manage Course Pricing &amp; Discount</h3>
@@ -303,7 +303,7 @@ export const EditCoursePricingModal = ({ course, onClose, onSuccess }) => {
                 step="0.01"
                 value={basePrice}
                 onChange={(e) => handleBasePriceChange(e.target.value)}
-                className="w-full rounded-xl border border-slate-300 pl-8 pr-4 py-2.5 text-sm font-semibold text-slate-900 focus:border-purple-500 focus:ring-2 focus:ring-purple-200 outline-hidden transition"
+                className="w-full rounded-xl border border-slate-300 pl-8 pr-4 py-2.5 text-sm font-semibold text-slate-900 focus:border-orange-500 focus:ring-2 focus:ring-orange-200 outline-hidden transition"
                 required
               />
             </div>
@@ -323,7 +323,7 @@ export const EditCoursePricingModal = ({ course, onClose, onSuccess }) => {
                   step="0.5"
                   value={discountPercentage}
                   onChange={(e) => handleDiscountPercentageChange(e.target.value)}
-                  className="w-full rounded-xl border border-slate-300 px-3 py-2.5 text-sm font-semibold text-slate-900 focus:border-purple-500 focus:ring-2 focus:ring-purple-200 outline-hidden transition"
+                  className="w-full rounded-xl border border-slate-300 px-3 py-2.5 text-sm font-semibold text-slate-900 focus:border-orange-500 focus:ring-2 focus:ring-orange-200 outline-hidden transition"
                 />
                 <span className="absolute inset-y-0 right-0 pr-3 flex items-center font-bold text-slate-400 text-sm">%</span>
               </div>
@@ -341,7 +341,7 @@ export const EditCoursePricingModal = ({ course, onClose, onSuccess }) => {
                   step="0.01"
                   value={discountPrice}
                   onChange={(e) => handleDiscountPriceChange(e.target.value)}
-                  className="w-full rounded-xl border border-slate-300 pl-8 pr-4 py-2.5 text-sm font-semibold text-slate-900 focus:border-purple-500 focus:ring-2 focus:ring-purple-200 outline-hidden transition"
+                  className="w-full rounded-xl border border-slate-300 pl-8 pr-4 py-2.5 text-sm font-semibold text-slate-900 focus:border-orange-500 focus:ring-2 focus:ring-orange-200 outline-hidden transition"
                 />
               </div>
             </div>
@@ -360,7 +360,7 @@ export const EditCoursePricingModal = ({ course, onClose, onSuccess }) => {
                   onClick={() => handleDiscountPercentageChange(pct)}
                   className={`rounded-lg px-2.5 py-1 text-xs font-bold border transition cursor-pointer ${
                     discountPercentage === pct
-                      ? "bg-purple-600 text-white border-purple-600 shadow-2xs"
+                      ? "bg-slate-900 text-white border-slate-900 shadow-2xs"
                       : "bg-slate-50 text-slate-700 border-slate-200 hover:bg-slate-100"
                   }`}
                 >
@@ -416,7 +416,7 @@ export const EditCoursePricingModal = ({ course, onClose, onSuccess }) => {
             <button
               type="submit"
               disabled={saving}
-              className="inline-flex items-center gap-2 rounded-xl bg-purple-600 hover:bg-purple-700 px-5 py-2.5 text-xs font-bold text-white shadow-md transition disabled:opacity-60 cursor-pointer"
+              className="inline-flex items-center gap-2 rounded-full bg-orange-500 hover:bg-orange-400 px-6 py-2.5 text-xs font-black text-slate-900 shadow-md transition disabled:opacity-60 cursor-pointer"
             >
               {saving ? <FaSpinner className="animate-spin" /> : <FaCheck />}
               <span>Save Pricing &amp; Discount</span>
@@ -427,4 +427,3 @@ export const EditCoursePricingModal = ({ course, onClose, onSuccess }) => {
     </div>
   );
 };
-

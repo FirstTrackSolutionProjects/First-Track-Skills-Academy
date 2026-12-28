@@ -79,7 +79,7 @@ function App() {
         <Route path="/reset-password" element={<ResetPassword />} />
         <Route path="/college-onboarding" element={<CollegeOnboarding />} />
         <Route path="/student-onboarding" element={<StudentOnboarding />} />
-        <Route path="/admin-dashboard" element={<AdminDashboard />} />
+        <Route path="/admin-dashboard/*" element={<AdminDashboard />} />
         <Route path="/admin-onboarding" element={<Navigate to="/dashboard" replace />} />
         <Route path="/mentor-onboarding" element={<Navigate to="/dashboard" replace />} />
         <Route path="/admin/approvals" element={<Navigate to="/admin-dashboard" replace />} />

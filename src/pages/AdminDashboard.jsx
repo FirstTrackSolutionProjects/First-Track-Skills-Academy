@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
-import { Link, Navigate } from "react-router-dom";
+import { Link, Navigate, useLocation, useNavigate } from "react-router-dom";
 import { toast } from "react-toastify";
 import { FaSpinner } from "react-icons/fa";
 import MarkAttendancePanel from "../components/attendance/MarkAttendancePanel";
@@ -106,6 +106,46 @@ const initialBatchForm = {
   start_date: "",
   end_date: "",
   status: "ACTIVE",
+};
+
+const adminMenuRouteSlugs = {
+  Dashboard: "dashboard",
+  Operations: "operations",
+  "Admin Data": "admin-data",
+  "Add Admin": "add-admin",
+  "Mentor Data": "mentor-data",
+  "Mentor Availability": "mentor-availability",
+  "Add Mentor": "add-mentor",
+  "Course Data": "course-data",
+  "Add Course": "add-course",
+  "Batch Data": "batch-data",
+  "Add Batch": "add-batch",
+  "College Names": "college-names",
+  "College Verification": "college-verification",
+  Pending: "pending-colleges",
+  Approved: "approved-colleges",
+  Rejected: "rejected-colleges",
+  "All Colleges": "all-colleges",
+  Students: "students",
+  "Student Accounts": "student-accounts",
+  "Student Leave Requests": "student-leave-requests",
+  "Student Allocation": "student-allocation",
+  "Mark Attendance": "mark-attendance",
+  "Attendance Sessions": "attendance-sessions",
+  "Schedule Live Class": "schedule-live-class",
+  Transactions: "transactions",
+  "Referral Withdrawals": "referral-withdrawals",
+  Profile: "profile",
+};
+
+const adminMenuByRouteSlug = Object.fromEntries(
+  Object.entries(adminMenuRouteSlugs).map(([label, slug]) => [slug, label])
+);
+
+const getAdminMenuFromPath = (pathname, role) => {
+  const routeSlug = pathname.split("/").filter(Boolean).at(-1);
+  const menu = adminMenuByRouteSlug[routeSlug] || "Dashboard";
+  return role && role !== "SUPERADMIN" && ["Admin Data", "Add Admin"].includes(menu) ? "Dashboard" : menu;
 };
 
 const fullName = (user) =>
@@ -228,6 +268,8 @@ const getBatchRows = (batch) => [
 
 const AdminDashboard = () => {
   const { auth } = useStore();
+  const location = useLocation();
+  const navigate = useNavigate();
   const [colleges, setColleges] = useState([]);
   const [users, setUsers] = useState([]);
   const [mentors, setMentors] = useState([]);
@@ -243,7 +285,7 @@ const AdminDashboard = () => {
   const [studentAccountsLoading, setStudentAccountsLoading] = useState(false);
   const [formLoading, setFormLoading] = useState(false);
   const [updatingId, setUpdatingId] = useState(null);
-  const [activeMenu, setActiveMenu] = useState("Dashboard");
+  const [activeMenu, setActiveMenu] = useState(() => getAdminMenuFromPath(location.pathname, auth?.user?.role));
   const [openSections, setOpenSections] = useState({
     Overview: true,
     Admin: false,
@@ -372,6 +414,15 @@ const AdminDashboard = () => {
     }
   }, [activeMenu, loadStudentAccounts]);
 
+  useEffect(() => {
+    const menuFromUrl = getAdminMenuFromPath(location.pathname, role);
+    setActiveMenu((currentMenu) => (menuFromUrl === currentMenu ? currentMenu : menuFromUrl));
+    const routeSlug = location.pathname.split("/").filter(Boolean).at(-1);
+    if (menuFromUrl === "Dashboard" && routeSlug !== "dashboard" && routeSlug !== "admin-dashboard") {
+      navigate("/admin-dashboard/dashboard", { replace: true });
+    }
+  }, [location.pathname, navigate, role]);
+
   const metrics = useMemo(() => ({
     total: dashboardStats?.colleges?.total ?? null,
     pending: dashboardStats?.colleges?.pending ?? null,
@@ -440,6 +491,8 @@ const AdminDashboard = () => {
 
   const handleMenuClick = (name) => {
     setActiveMenu(name);
+    const routeSlug = adminMenuRouteSlugs[name];
+    if (routeSlug) navigate(`/admin-dashboard/${routeSlug}`);
     setFieldErrors({});
     setSelectedDetail(null);
     if (name !== "College Details") setSelectedCollege(null);
@@ -457,6 +510,7 @@ const AdminDashboard = () => {
       searchTerm: batch.batch_name || "",
     });
     setActiveMenu("Batch Data");
+    navigate(`/admin-dashboard/${adminMenuRouteSlugs["Batch Data"]}`);
     openDetail("Batch Details", getBatchRows(batch), {
       type: "BATCH",
       id: batch.id,
@@ -468,6 +522,7 @@ const AdminDashboard = () => {
   const openCourseBatches = (courseId) => {
     setBatchDataNavigation({ courseId: String(courseId), searchTerm: "" });
     setActiveMenu("Batch Data");
+    navigate(`/admin-dashboard/${adminMenuRouteSlugs["Batch Data"]}`);
     setSelectedDetail(null);
   };
 
@@ -862,6 +917,7 @@ const AdminDashboard = () => {
                   onEditSession={({ batchId, date }) => {
                     setAttendancePreselection({ batchId, date });
                     setActiveMenu("Mark Attendance");
+                    navigate(`/admin-dashboard/${adminMenuRouteSlugs["Mark Attendance"]}`);
                   }}
                 />
               )}
