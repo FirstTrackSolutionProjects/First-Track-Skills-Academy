@@ -216,10 +216,10 @@ const PeopleDirectory = ({ title, subtitle, users, onOpen, emptyText, action, no
 
   return (
     <div className="space-y-5">
-      <header className="flex flex-wrap items-center justify-between gap-4 rounded-3xl bg-slate-900 p-6 text-white sm:p-8">
+      <header className="flex flex-wrap items-center justify-between gap-4">
         <div>
-          <h3 className="text-3xl font-black tracking-tight">{title}</h3>
-          <p className="mt-1 max-w-xl text-sm text-slate-300">{subtitle}</p>
+          <h3 className="text-xl font-bold text-slate-900">{title}</h3>
+          <p className="mt-1 max-w-xl text-sm text-slate-500">{subtitle}</p>
         </div>
         {action}
       </header>
@@ -362,9 +362,9 @@ export const MentorAvailabilityPanel = ({ mentors = [] }) => {
 
   return (
     <div className="space-y-5">
-      <header className="rounded-3xl bg-slate-900 p-6 text-white sm:p-8">
-        <h3 className="text-3xl font-black">Mentor availability</h3>
-        <p className="mt-1 text-sm text-slate-300">Record planned leave. Classes that overlap leave or another scheduled class are blocked.</p>
+      <header>
+        <h3 className="text-xl font-bold text-slate-900">Mentor availability</h3>
+        <p className="mt-1 text-sm text-slate-500">Record planned leave. Classes that overlap leave or another scheduled class are blocked.</p>
       </header>
 
       {!availableMentors.length ? (
@@ -519,11 +519,8 @@ export const OperationsPanel = () => {
 };
 
 export const CourseDataPanel = ({ courses, onOpenCourse, isSuperadmin, onEditPricing, onEditDuration }) => (
-  <div className="space-y-5">
-    <header className="rounded-3xl bg-slate-900 p-6 text-white sm:p-8">
-      <h3 className="text-3xl font-black">Courses</h3>
-      <p className="mt-1 text-sm text-slate-300">{courses.length} courses available for enrollment and batch creation.</p>
-    </header>
+  <div className="space-y-3">
+    <p className="text-sm text-slate-500">{courses.length} courses</p>
     <CourseTable courses={courses} onOpenCourse={onOpenCourse} isSuperadmin={isSuperadmin} onEditPricing={onEditPricing} onEditDuration={onEditDuration} />
   </div>
 );
@@ -559,9 +556,9 @@ export const BatchDataPanel = ({
 
   return (
     <div className="space-y-5">
-      <header className="rounded-3xl bg-slate-900 p-6 text-white sm:p-8">
-        <h3 className="text-3xl font-black">Batches</h3>
-        <p className="mt-1 text-sm text-slate-300">Manage mentors, substitute cover and student rosters.</p>
+      <header>
+        <h3 className="text-xl font-bold text-slate-900">Batches</h3>
+        <p className="mt-1 text-sm text-slate-500">Manage mentors, substitute cover and student rosters.</p>
       </header>
       <div className="flex flex-wrap justify-end gap-3">
         <select aria-label="Filter by course" value={filterCourse} onChange={(e) => setFilterCourse(e.target.value)} className={control}>
@@ -605,7 +602,7 @@ const PageBar = ({ title, subtitle, buttonText, onAdd, stats = [] }) => (
     <div className="relative flex flex-wrap items-center justify-between gap-4">
       <div>
         <h3 className="text-2xl font-black">{title}</h3>
-        <p className="text-sm text-slate-300">{subtitle}</p>
+        <p className="text-sm text-slate-500">{subtitle}</p>
       </div>
       <button type="button" onClick={onAdd} className="inline-flex items-center gap-2 rounded-xl bg-orange-500 px-5 py-3 text-sm font-black text-slate-900 hover:bg-orange-400">
         <FaPlus /> {buttonText}
@@ -668,7 +665,7 @@ const FormPopup = ({ title, subtitle, icon, loading, submitText, onClose, onSubm
         <span className="flex h-11 w-11 items-center justify-center rounded-xl bg-orange-500 text-slate-900">{icon}</span>
         <div>
           <h3 className="text-lg font-black">{title}</h3>
-          <p className="text-sm text-slate-300">{subtitle}</p>
+          <p className="text-sm text-slate-500">{subtitle}</p>
         </div>
         <button type="button" onClick={onClose} aria-label="Close" className="ml-auto rounded-lg p-2 text-slate-300 hover:bg-white/10 hover:text-white"><FaTimes /></button>
       </div>

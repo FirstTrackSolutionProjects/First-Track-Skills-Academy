@@ -1,53 +1,53 @@
 import { useState } from "react";
 import { toast } from "react-toastify";
-import { FaBookOpen, FaCheck, FaEdit, FaExternalLinkAlt, FaEye, FaSpinner, FaTag, FaTimes } from "react-icons/fa";
+import { FaBookOpen, FaCheck, FaSpinner, FaTag, FaTimes } from "react-icons/fa";
 import { updateCourseDuration, updateCoursePricing } from "../../service/courseService";
 import { formatCoursePrice, getCoursePricing } from "../../utils/coursePricing";
 import { formatCourseDuration } from "../../utils/courseDuration";
 import { EmptyState, StatusBadge } from "./AdminDashboardWidgets";
-const smallButton = "inline-flex flex-1 items-center justify-center gap-1.5 rounded-xl border border-slate-200 px-3 py-2 text-xs font-bold text-slate-700 hover:border-orange-500 hover:bg-orange-50";
+const quietButton = "rounded-lg px-3 py-1.5 text-sm font-medium text-slate-600 hover:bg-slate-100 hover:text-slate-900";
+const columns = "lg:grid lg:grid-cols-[minmax(0,1fr)_7rem_11rem_6rem_15rem] lg:items-center lg:gap-4";
 
 export const CourseTable = ({ courses, onOpenCourse, isSuperadmin, onEditPricing, onEditDuration }) =>
   courses.length ? (
-    <ul className="grid gap-4 md:grid-cols-2 2xl:grid-cols-3">
-      {courses.map((course) => {
-        const { basePrice, effectivePrice, hasDiscount, discountPercentage } = getCoursePricing(course);
-        const active = course.is_active !== false;
-        return (
-          <li key={course.id} className="flex flex-col rounded-3xl border border-slate-200 bg-white p-5 transition hover:border-orange-400 hover:shadow-lg">
-            <div className="flex items-center justify-between gap-2">
-              <span className="rounded-full bg-orange-50 px-3 py-1 text-xs font-bold text-orange-800">{String(course.category || "Course").replace("_", " / ")}</span>
-              <StatusBadge status={active ? "ACTIVE" : "INACTIVE"} />
-            </div>
-            <h4 className="mt-4 text-xl font-extrabold text-slate-900">{course.title}</h4>
-            <p className="text-sm text-slate-500">{formatCourseDuration(course.duration_weeks)}</p>
-            {course.google_classroom_link && (
-              <a href={course.google_classroom_link} target="_blank" rel="noreferrer" className="mt-2 inline-flex items-center gap-1.5 text-xs font-bold text-orange-700 hover:underline">
-                Google Classroom <FaExternalLinkAlt />
-              </a>
-            )}
-            <div className="my-4 mt-auto pt-4">
-              <p className="text-3xl font-black text-slate-900">₹{formatCoursePrice(effectivePrice)} <span className="text-sm font-semibold text-slate-500">+ 18% GST</span></p>
-              {hasDiscount && (
-                <p className="mt-1 text-sm">
-                  <span className="text-slate-400 line-through">₹{formatCoursePrice(basePrice)}</span>
-                  <span className="ml-2 font-bold text-emerald-700">{discountPercentage > 0 ? `${discountPercentage}% off` : `Save ₹${formatCoursePrice(basePrice - effectivePrice)}`}</span>
-                </p>
-              )}
-            </div>
-            <div className="flex gap-2 border-t border-slate-100 pt-4">
-              {isSuperadmin && (
-                <>
-                  <button type="button" onClick={() => onEditPricing?.(course)} className={smallButton}><FaTag /> Pricing</button>
-                  <button type="button" onClick={() => onEditDuration?.(course)} className={smallButton}><FaEdit /> Duration</button>
-                </>
-              )}
-              <button type="button" onClick={() => onOpenCourse?.(course)} className={`${smallButton} !border-slate-900 !bg-slate-900 !text-white`}><FaEye /> View</button>
-            </div>
-          </li>
-        );
-      })}
-    </ul>
+    <div className="overflow-hidden rounded-xl border border-slate-200 bg-white">
+      <div className={`hidden border-b border-slate-200 px-5 py-3 text-xs font-medium text-slate-500 ${columns}`}>
+        <span>Course</span><span>Duration</span><span>Fee before GST</span><span>Status</span><span />
+      </div>
+      <ul className="divide-y divide-slate-100">
+        {courses.map((course) => {
+          const { basePrice, effectivePrice, hasDiscount } = getCoursePricing(course);
+          const active = course.is_active !== false;
+          return (
+            <li key={course.id} className={`flex flex-col gap-2 px-5 py-3.5 hover:bg-slate-50 ${columns}`}>
+              <div className="min-w-0">
+                <button type="button" onClick={() => onOpenCourse?.(course)} className="text-left text-sm font-semibold text-slate-900 hover:text-orange-700">{course.title}</button>
+                {course.google_classroom_link && (
+                  <a href={course.google_classroom_link} target="_blank" rel="noreferrer" className="ml-2 text-xs text-slate-500 underline">Classroom</a>
+                )}
+              </div>
+              <span className="text-sm text-slate-600">{formatCourseDuration(course.duration_weeks)}</span>
+              <span className="text-sm font-semibold tabular-nums text-slate-900">
+                ₹{formatCoursePrice(effectivePrice)}
+                {hasDiscount && <span className="ml-2 font-normal text-slate-400 line-through">₹{formatCoursePrice(basePrice)}</span>}
+              </span>
+              <span className="flex items-center gap-2 text-sm text-slate-600">
+                <span className={`h-1.5 w-1.5 rounded-full ${active ? "bg-emerald-500" : "bg-slate-300"}`} />{active ? "Active" : "Inactive"}
+              </span>
+              <div className="flex flex-wrap gap-1 lg:justify-end">
+                {isSuperadmin && (
+                  <>
+                    <button type="button" onClick={() => onEditPricing?.(course)} className={quietButton}>Pricing</button>
+                    <button type="button" onClick={() => onEditDuration?.(course)} className={quietButton}>Duration</button>
+                  </>
+                )}
+                <button type="button" onClick={() => onOpenCourse?.(course)} className={quietButton}>View</button>
+              </div>
+            </li>
+          );
+        })}
+      </ul>
+    </div>
   ) : (
     <EmptyState text="No courses found." />
   );
