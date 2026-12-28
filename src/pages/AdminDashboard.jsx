@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { Link, Navigate, useLocation, useNavigate } from "react-router-dom";
 import { toast } from "react-toastify";
-import { FaSpinner } from "react-icons/fa";
+import { FaSpinner, FaEnvelope, FaPhoneAlt, FaBuilding, FaShieldAlt, FaSignOutAlt, FaChalkboardTeacher, FaBookOpen, FaLayerGroup, FaUniversity, FaUserGraduate, FaUserCog, FaChevronRight } from "react-icons/fa";
 import MarkAttendancePanel from "../components/attendance/MarkAttendancePanel";
 import AttendanceSessionsPanel from "../components/attendance/AttendanceSessionsPanel";
 import ScheduleLiveSessionPanel from "../components/attendance/ScheduleLiveSessionPanel";
@@ -936,47 +936,81 @@ const AdminDashboard = () => {
               )}
 
               {activeMenu === "Profile" && (
-                <div className="mx-auto max-w-4xl overflow-hidden rounded-2xl border border-slate-200 bg-white">
-                  <header className="flex flex-wrap items-center gap-5 border-b-4 border-orange-500 bg-slate-900 p-6 sm:px-8">
-                    <span className="flex h-16 w-16 shrink-0 items-center justify-center rounded-full bg-white/10 text-2xl font-bold text-orange-400 ring-2 ring-orange-500">
-                      {(auth?.user?.first_name?.[0] || auth?.user?.name?.[0] || "A").toUpperCase()}
-                    </span>
-                    <div className="min-w-0 flex-1">
-                      <h3 className="break-words text-xl font-bold text-white">
+                <div className="mx-auto grid max-w-6xl items-start gap-6 lg:grid-cols-[20rem_1fr]">
+                  <aside className="overflow-hidden rounded-3xl bg-slate-900 text-white shadow-xl shadow-slate-900/10">
+                    <div className="h-24 bg-gradient-to-br from-orange-500 to-orange-600" />
+                    <div className="px-6 pb-6 text-center">
+                      <span className="mx-auto -mt-12 flex h-24 w-24 items-center justify-center rounded-full bg-white text-4xl font-extrabold text-orange-600 ring-4 ring-slate-900">
+                        {(auth?.user?.first_name?.[0] || auth?.user?.name?.[0] || (isSuperadmin ? "F" : "A")).toUpperCase()}
+                      </span>
+                      <h3 className="mt-4 break-words text-xl font-bold leading-snug text-white">
                         {fullName(auth?.user) || auth?.user?.name || (isSuperadmin ? "First Track Solution Technologies" : "Administrator")}
                       </h3>
-                      <p className="text-sm text-slate-300">{isSuperadmin ? "Superadmin" : "Admin"}</p>
-                    </div>
-                    <button type="button" onClick={logoutUser} className="rounded-lg border border-white/30 px-4 py-2 text-sm font-semibold text-white hover:bg-white/10">Log out</button>
-                  </header>
+                      <span className="mt-2 inline-flex items-center gap-2 rounded-full bg-orange-500/15 px-3 py-1 text-sm font-semibold text-orange-300">
+                        <FaShieldAlt /> {isSuperadmin ? "Superadmin" : "Admin"}
+                      </span>
 
-                  <div className="grid grid-cols-2 divide-x divide-slate-200 border-b border-slate-200 sm:grid-cols-4">
-                    {[
-                      ["Mentor Data", "Mentors", mentors.length],
-                      ["Course Data", "Courses", courses.length],
-                      ["Batch Data", "Batches", batches.length],
-                      ["All Colleges", "Colleges", colleges.length],
-                    ].map(([menu, label, count]) => (
-                      <button key={menu} type="button" onClick={() => handleMenuClick(menu)} className="group px-4 py-5 text-center hover:bg-orange-50">
-                        <span className="block text-2xl font-bold tabular-nums text-slate-900 group-hover:text-orange-700">{count}</span>
-                        <span className="text-sm text-slate-500">{label}</span>
+                      <ul className="mt-6 space-y-4 border-t border-white/10 pt-6 text-left text-sm">
+                        {[
+                          [FaEnvelope, auth?.user?.email, auth?.user?.email && `mailto:${auth.user.email}`],
+                          [FaPhoneAlt, auth?.user?.phone_number || (isSuperadmin ? "8240742313" : ""), `tel:${auth?.user?.phone_number || (isSuperadmin ? "8240742313" : "")}`],
+                          [FaBuilding, auth?.user?.department || "Operations & Administration"],
+                        ].map(([Icon, value, href], index) => (
+                          <li key={index} className="flex items-center gap-3">
+                            <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-white/10 text-orange-400"><Icon /></span>
+                            {value && href ? (
+                              <a href={href} className="min-w-0 break-all text-slate-200 hover:text-orange-300">{value}</a>
+                            ) : (
+                              <span className="min-w-0 break-words text-slate-200">{value || "Not added"}</span>
+                            )}
+                          </li>
+                        ))}
+                      </ul>
+
+                      <button type="button" onClick={logoutUser} className="mt-6 flex w-full items-center justify-center gap-2 rounded-xl border border-white/20 py-3 text-sm font-semibold hover:border-rose-400 hover:bg-rose-500/10 hover:text-rose-300">
+                        <FaSignOutAlt /> Log out
                       </button>
-                    ))}
-                  </div>
+                    </div>
+                  </aside>
 
-                  <dl className="divide-y divide-slate-100 px-6 py-2 sm:px-8">
-                    {[
-                      ["Email", auth?.user?.email],
-                      ["Phone", auth?.user?.phone_number || (isSuperadmin ? "8240742313" : "")],
-                      ["Department", auth?.user?.department || "Operations & Administration"],
-                      ["Access", isSuperadmin ? "All operations" : "Administrator operations"],
-                    ].map(([label, value]) => (
-                      <div key={label} className="grid gap-1 py-4 text-sm sm:grid-cols-[10rem_1fr]">
-                        <dt className="text-slate-500">{label}</dt>
-                        <dd className="break-all font-semibold text-slate-900">{value || "Not added"}</dd>
+                  <div className="space-y-6">
+                    <div className="grid grid-cols-2 gap-4">
+                      {[
+                        ["Mentor Data", "Mentors", mentors.length, FaChalkboardTeacher, "bg-orange-100 text-orange-600"],
+                        ["Course Data", "Courses", courses.length, FaBookOpen, "bg-blue-100 text-blue-600"],
+                        ["Batch Data", "Batches", batches.length, FaLayerGroup, "bg-emerald-100 text-emerald-600"],
+                        ["All Colleges", "Colleges", colleges.length, FaUniversity, "bg-violet-100 text-violet-600"],
+                      ].map(([menu, label, count, Icon, tone]) => (
+                        <button key={menu} type="button" onClick={() => handleMenuClick(menu)} className="group flex items-center gap-4 rounded-2xl border border-slate-200 bg-white p-4 text-left transition hover:border-orange-300 hover:shadow-md sm:p-5">
+                          <span className={`hidden h-12 w-12 shrink-0 items-center justify-center rounded-2xl text-xl sm:flex ${tone}`}><Icon /></span>
+                          <span className="flex-1">
+                            <span className="block text-3xl font-extrabold tabular-nums text-slate-900">{count}</span>
+                            <span className="text-sm text-slate-500">{label}</span>
+                          </span>
+                          <FaChevronRight className="text-slate-300 group-hover:text-orange-500" />
+                        </button>
+                      ))}
+                    </div>
+
+                    <section className="rounded-2xl border border-slate-200 bg-white p-6">
+                      <h4 className="text-lg font-bold text-slate-900">Your access</h4>
+                      <p className="mt-1 text-sm text-slate-500">
+                        {isSuperadmin ? "You can manage all operations across the academy." : "You can manage administrator operations."}
+                      </p>
+                      <div className="mt-5 grid gap-3 sm:grid-cols-2">
+                        {[
+                          ["Students", "Manage students", FaUserGraduate],
+                          ["Student Accounts", "Student accounts", FaUserCog],
+                        ].map(([menu, label, Icon]) => (
+                          <button key={menu} type="button" onClick={() => handleMenuClick(menu)} className="flex items-center gap-3 rounded-xl bg-slate-50 px-4 py-4 text-sm font-semibold text-slate-800 hover:bg-orange-50 hover:text-orange-700">
+                            <Icon className="text-lg text-orange-500" />
+                            <span className="flex-1 text-left">{label}</span>
+                            <FaChevronRight className="text-xs opacity-40" />
+                          </button>
+                        ))}
                       </div>
-                    ))}
-                  </dl>
+                    </section>
+                  </div>
                 </div>
               )}
             </div>
