@@ -675,7 +675,7 @@ const AdminDashboard = () => {
     <div className="min-h-screen bg-slate-100 text-slate-950">
       <AdminDashboardSidebar role={role} isSuperadmin={isSuperadmin} mobileMenuOpen={mobileMenuOpen} setMobileMenuOpen={setMobileMenuOpen} activeMenu={activeMenu} openSections={openSections} setOpenSections={setOpenSections} onMenuClick={handleMenuClick} onLogout={logoutUser} />
 
-      <section className="min-h-screen lg:ml-[255px]">
+      <section className="min-h-screen lg:ml-[230px]">
         <AdminDashboardHeader activeMenu={activeMenu} isSuperadmin={isSuperadmin} role={role} onOpenMenu={() => setMobileMenuOpen(true)} onLogout={logoutUser} />
 
         <main className="p-4 sm:p-6 lg:p-8">
