@@ -134,53 +134,82 @@ export const StudentsPanel = ({ colleges, courseOptions, filters, studentsPage, 
 export const StudentAccountsPanel = ({ studentsPage, loading, onPageChange, onOpenStudent }) => {
   const [search, setSearch] = useState("");
   const term = search.trim().toLowerCase();
-  const visibleStudents = (studentsPage.data || []).filter((student) =>
+  // admin, mentor aur college accounts ko list se hatao
+  const students = (studentsPage.data || []).filter((user) => !user.role || user.role === "STUDENT");
+  const visible = students.filter((student) =>
     [fullName(student), student.email, student.student_profile?.college, student.student_profile?.course_interest]
       .filter(Boolean).join(" ").toLowerCase().includes(term)
   );
+  const activeCount = students.filter((student) => student.is_active !== false).length;
 
   return (
-    <Panel>
-      <Hero icon={FaUserGraduate} title="Student Accounts" text="Includes learners who have not enrolled in a course yet." count={studentsPage.count} countLabel="Accounts" />
-      <div className="mb-6 max-w-md">
-        <TextInput label="Search students" value={search} onChange={setSearch} placeholder="Name, email, college or course interest" />
-      </div>
-
-      {loading ? (
-        <Loading text="Loading student accounts..." />
-      ) : visibleStudents.length ? (
-        <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-3">
-          {visibleStudents.map((student) => (
-            <article key={student.id} className="flex flex-col rounded-2xl bg-white p-5 shadow-md transition hover:-translate-y-1 hover:shadow-xl">
-              <div className="flex items-center gap-4">
-                <span className="flex h-14 w-14 shrink-0 items-center justify-center rounded-full bg-slate-900 text-xl font-black text-orange-400">
-                  {(fullName(student) || "S")[0].toUpperCase()}
-                </span>
-                <div className="min-w-0">
-                  <h4 className="truncate font-black text-slate-900">{fullName(student) || "Unnamed Student"}</h4>
-                  <p className="truncate text-xs text-slate-500">{student.email}</p>
-                </div>
-              </div>
-              <div className="mt-4 flex items-center justify-between gap-3 border-t border-slate-100 pt-4 text-sm">
-                <span className="text-slate-600">{student.student_profile?.course_interest || "No course selected"}</span>
-                <StatusBadge status={student.is_active === false ? "INACTIVE" : "ACTIVE"} />
-              </div>
-              <button type="button" onClick={() => onOpenStudent(student)} className="mt-4 inline-flex w-full items-center justify-center gap-2 rounded-full bg-slate-900 py-2.5 text-sm font-bold text-white hover:bg-orange-500 hover:text-slate-900">
-                <FaEye /> View / Manage
-              </button>
-            </article>
+    <div className="space-y-4">
+      <div className="relative overflow-hidden rounded-3xl bg-gradient-to-br from-slate-900 via-slate-900 to-orange-950 p-6 text-white">
+        <div aria-hidden="true" className="absolute -right-10 -top-24 h-56 w-56 rounded-full border-[22px] border-orange-500/30" />
+        <h3 className="relative text-2xl font-black">Student Accounts</h3>
+        <p className="relative text-sm text-slate-300">Includes learners who have not enrolled in a course yet.</p>
+        <div className="relative mt-4 flex flex-wrap gap-3">
+          {[["Students", students.length], ["Active", activeCount], ["Inactive", students.length - activeCount]].map(([label, value]) => (
+            <div key={label} className="min-w-28 rounded-2xl bg-white/10 px-4 py-2">
+              <p className="text-2xl font-black">{value}</p>
+              <p className="text-xs text-slate-300">{label}</p>
+            </div>
           ))}
         </div>
-      ) : (
-        <EmptyState text={search ? "No student accounts match your search." : "No registered student accounts found."} />
-      )}
+      </div>
 
-      {!loading && (
-        <div className="mt-4 flex flex-wrap items-center justify-between gap-3 text-xs text-slate-500">
-          <span>Showing {visibleStudents.length} of {studentsPage.count} accounts on page {studentsPage.page}.</span>
-          <Pagination page={studentsPage.page} totalPages={studentsPage.totalPages} onPageChange={onPageChange} />
+      <section className="overflow-hidden rounded-2xl border border-slate-200 bg-white">
+        <div className="border-b border-slate-100 p-3">
+          <input value={search} onChange={(event) => setSearch(event.target.value)} placeholder="Search name, email, college or course" aria-label="Search students" className="h-10 w-full max-w-sm rounded-xl border border-slate-200 px-3 text-sm outline-none focus:border-orange-500" />
         </div>
-      )}
-    </Panel>
+
+        {loading ? (
+          <Loading text="Loading student accounts..." />
+        ) : visible.length ? (
+          <div className="overflow-x-auto">
+            <table className="w-full min-w-[720px] text-left text-sm">
+              <thead className="bg-slate-50 text-slate-500">
+                <tr>
+                  {["Student", "College", "Course interest", "Status", "Action"].map((head) => (
+                    <th key={head} className="px-4 py-3 font-semibold">{head}</th>
+                  ))}
+                </tr>
+              </thead>
+              <tbody className="divide-y divide-slate-100">
+                {visible.map((student) => (
+                  <tr key={student.id} className="hover:bg-orange-50">
+                    <td className="px-4 py-3">
+                      <div className="flex items-center gap-3">
+                        <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-slate-900 text-sm font-black text-orange-400">
+                          {(fullName(student) || "S")[0].toUpperCase()}
+                        </span>
+                        <div>
+                          <p className="font-bold text-slate-900">{fullName(student) || "Unnamed Student"}</p>
+                          <p className="text-xs text-slate-500">{student.email}</p>
+                        </div>
+                      </div>
+                    </td>
+                    <td className="px-4 py-3 text-slate-600">{student.student_profile?.college || "Not added"}</td>
+                    <td className="px-4 py-3 text-slate-600">{student.student_profile?.course_interest || "Not selected"}</td>
+                    <td className="px-4 py-3"><StatusBadge status={student.is_active === false ? "INACTIVE" : "ACTIVE"} /></td>
+                    <td className="px-4 py-3">
+                      <button type="button" onClick={() => onOpenStudent(student)} className="inline-flex items-center gap-2 rounded-lg border border-slate-200 px-3 py-1.5 text-xs font-bold text-slate-700 hover:border-orange-500 hover:bg-orange-500 hover:text-slate-900">
+                        <FaEye /> View
+                      </button>
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        ) : (
+          <div className="p-4">
+            <EmptyState text={search ? "No student accounts match your search." : "No registered student accounts found."} />
+          </div>
+        )}
+      </section>
+
+      {!loading && <Pagination page={studentsPage.page} totalPages={studentsPage.totalPages} onPageChange={onPageChange} />}
+    </div>
   );
 };
