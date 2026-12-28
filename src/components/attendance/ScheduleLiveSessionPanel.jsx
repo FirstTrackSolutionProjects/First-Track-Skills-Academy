@@ -8,6 +8,20 @@ const today = () => {
   return `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, "0")}-${String(date.getDate()).padStart(2, "0")}`;
 };
 
+const inputClass = "mt-1.5 block h-12 w-full rounded-xl border border-slate-200 bg-white px-4 text-sm text-slate-900 outline-none focus:border-orange-500 focus:ring-4 focus:ring-orange-100 disabled:bg-slate-100 disabled:text-slate-400";
+const labelClass = "block text-sm font-semibold text-slate-700";
+
+const Section = ({ color, title, children }) => (
+  <fieldset className="rounded-2xl border border-slate-200 bg-white p-5">
+    <legend className="sr-only">{title}</legend>
+    <h4 className="mb-4 flex items-center gap-2 text-base font-extrabold text-slate-900">
+      <span aria-hidden="true" className={`h-5 w-1.5 rounded-full ${color}`} />
+      {title}
+    </h4>
+    {children}
+  </fieldset>
+);
+
 const ScheduleLiveSessionPanel = ({ batches = [], courses = [] }) => {
   const activeCourses = useMemo(() => {
     const available = courses.filter((course) => course.is_active !== false && !course.is_deleted);
@@ -47,19 +61,70 @@ const ScheduleLiveSessionPanel = ({ batches = [], courses = [] }) => {
     } finally { setSaving(false); }
   };
 
-  return <section className="rounded-2xl border border-blue-100 bg-white p-6 shadow-sm">
-    <div className="mb-5 flex items-center gap-3"><span className="rounded-xl bg-blue-50 p-3 text-blue-600"><FaVideo /></span><div><h2 className="text-xl font-bold text-slate-900">Schedule a live class</h2><p className="text-sm text-slate-500">Choose any active course. Select a batch to target that batch, or leave it unselected to notify all enrolled students in the course.</p></div></div>
-    <form onSubmit={submit} className="grid gap-4 md:grid-cols-2">
-      <label className="text-sm font-semibold text-slate-700">Course<select required value={form.course_id} onChange={(event) => setForm((current) => ({ ...current, course_id: event.target.value, batch_id: "" }))} className="mt-1 block w-full rounded-lg border border-slate-300 px-3 py-2"><option value="">Choose a course</option>{activeCourses.map((course) => <option key={course.id} value={course.id}>{course.title}</option>)}</select></label>
-      <label className="text-sm font-semibold text-slate-700">Batch (optional)<select value={form.batch_id} onChange={(event) => update("batch_id", event.target.value)} disabled={!form.course_id || !courseBatches.length} className="mt-1 block w-full rounded-lg border border-slate-300 px-3 py-2"><option value="">All enrolled students in course</option>{courseBatches.map((batch) => <option key={batch.id} value={batch.id}>{batch.batch_name}</option>)}</select></label>
-      <label className="text-sm font-semibold text-slate-700">Class topic<input required minLength={3} maxLength={255} value={form.topic} onChange={(event) => update("topic", event.target.value)} placeholder="e.g. React state and hooks" className="mt-1 block w-full rounded-lg border border-slate-300 px-3 py-2" /></label>
-      <label className="text-sm font-semibold text-slate-700">Date<input required type="date" value={form.session_date} onChange={(event) => update("session_date", event.target.value)} className="mt-1 block w-full rounded-lg border border-slate-300 px-3 py-2" /></label>
-      <div className="grid grid-cols-2 gap-3"><label className="text-sm font-semibold text-slate-700">Start<input required type="time" value={form.start} onChange={(event) => update("start", event.target.value)} className="mt-1 block w-full rounded-lg border border-slate-300 px-3 py-2" /></label><label className="text-sm font-semibold text-slate-700">End<input required type="time" value={form.end} onChange={(event) => update("end", event.target.value)} className="mt-1 block w-full rounded-lg border border-slate-300 px-3 py-2" /></label></div>
-      <label className="text-sm font-semibold text-slate-700 md:col-span-2">Google Meet link<input required type="url" value={form.meet_url} onChange={(event) => update("meet_url", event.target.value)} placeholder="https://meet.google.com/abc-defg-hij" className="mt-1 block w-full rounded-lg border border-slate-300 px-3 py-2" /></label>
-      <button disabled={saving || !activeCourses.length} className="inline-flex items-center justify-center gap-2 rounded-lg bg-blue-600 px-5 py-3 font-bold text-white disabled:opacity-50 md:col-span-2"><FaCalendarPlus />{saving ? "Scheduling…" : "Schedule live class"}</button>
-      {!activeCourses.length && <p className="text-sm text-amber-700 md:col-span-2">No active courses were returned. Refresh the admin dashboard or activate courses first.</p>}
-    </form>
-  </section>;
+  return (
+    <div className="space-y-4">
+      <header className="flex items-center gap-4 rounded-2xl bg-gradient-to-r from-orange-500 to-orange-400 px-6 py-5 text-slate-900">
+        <span className="flex h-12 w-12 shrink-0 items-center justify-center rounded-xl bg-slate-900 text-xl text-orange-400"><FaVideo /></span>
+        <div>
+          <h2 className="text-2xl font-black">Schedule a live class</h2>
+          <p className="text-sm font-medium">Pick a batch to notify only that batch, or notify everyone in the course.</p>
+        </div>
+      </header>
+
+      <form onSubmit={submit} className="space-y-4">
+        <div className="grid gap-4 xl:grid-cols-2">
+          <Section color="bg-orange-500" title="Who is it for">
+            <div className="space-y-4">
+              <label className={labelClass}>Course
+                <select required value={form.course_id} onChange={(event) => setForm((current) => ({ ...current, course_id: event.target.value, batch_id: "" }))} className={inputClass}>
+                  <option value="">Choose a course</option>
+                  {activeCourses.map((course) => <option key={course.id} value={course.id}>{course.title}</option>)}
+                </select>
+              </label>
+              <label className={labelClass}>Batch (optional)
+                <select value={form.batch_id} onChange={(event) => update("batch_id", event.target.value)} disabled={!form.course_id || !courseBatches.length} className={inputClass}>
+                  <option value="">All enrolled students in course</option>
+                  {courseBatches.map((batch) => <option key={batch.id} value={batch.id}>{batch.batch_name}</option>)}
+                </select>
+              </label>
+            </div>
+          </Section>
+
+          <Section color="bg-indigo-600" title="When">
+            <div className="grid grid-cols-2 gap-4">
+              <label className={`${labelClass} col-span-2`}>Date
+                <input required type="date" value={form.session_date} onChange={(event) => update("session_date", event.target.value)} className={inputClass} />
+              </label>
+              <label className={labelClass}>Start time
+                <input required type="time" value={form.start} onChange={(event) => update("start", event.target.value)} className={inputClass} />
+              </label>
+              <label className={labelClass}>End time
+                <input required type="time" value={form.end} onChange={(event) => update("end", event.target.value)} className={inputClass} />
+              </label>
+            </div>
+          </Section>
+        </div>
+
+        <Section color="bg-emerald-600" title="Class details">
+          <div className="grid gap-4 md:grid-cols-2">
+            <label className={labelClass}>Class topic
+              <input required minLength={3} maxLength={255} value={form.topic} onChange={(event) => update("topic", event.target.value)} placeholder="e.g. React state and hooks" className={inputClass} />
+            </label>
+            <label className={labelClass}>Google Meet link
+              <input required type="url" value={form.meet_url} onChange={(event) => update("meet_url", event.target.value)} placeholder="https://meet.google.com/abc-defg-hij" className={inputClass} />
+            </label>
+          </div>
+          <div className="mt-5 flex justify-end">
+            <button disabled={saving || !activeCourses.length} className="inline-flex items-center gap-2 rounded-xl bg-orange-500 px-6 py-3 text-sm font-black text-white hover:bg-orange-600 disabled:opacity-50">
+              <FaCalendarPlus />{saving ? "Scheduling…" : "Schedule live class"}
+            </button>
+          </div>
+        </Section>
+
+        {!activeCourses.length && <p className="text-sm text-amber-700">No active courses were returned. Refresh the admin dashboard or activate courses first.</p>}
+      </form>
+    </div>
+  );
 };
 
 export default ScheduleLiveSessionPanel;
