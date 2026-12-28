@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useState } from "react";
 import { toast } from "react-toastify";
+import { Link } from "react-router-dom";
 import { FaBookOpen, FaBuilding, FaCalendarCheck, FaCheck, FaChevronDown, FaClipboardList, FaCreditCard, FaExchangeAlt, FaExclamationTriangle, FaExternalLinkAlt, FaEye, FaEyeSlash, FaGraduationCap, FaHistory, FaLayerGroup, FaPaperPlane, FaPlus, FaSearch, FaSpinner, FaSyncAlt, FaTag, FaTimes, FaTrashAlt, FaUserCheck, FaUserGraduate, FaUserShield, FaUserTie, FaUserTimes, FaUsers, FaBan, FaCheckCircle } from "react-icons/fa";
 import { getOperationsOverview, getAdminAuditLogs, getDeletedRecords, retryFailedNotifications } from "../../service/adminService";
 import { getStudentLeaveRequests, reviewStudentLeaveRequest } from "../../service/leaveService";
@@ -13,31 +14,70 @@ import { CourseTable } from "./AdminDashboardCourseComponents";
 
 const fullName = (user) => [user?.first_name, user?.middle_name, user?.last_name].filter(Boolean).join(" ");
 const isActiveMentor = (mentor) => mentor?.is_active !== false && mentor?.user?.is_active !== false;
+const dashboardPath = (slug) => `/admin-dashboard/${slug}`;
+
 export const HeroPanel = ({ isSuperadmin }) => (
-  <section className="flex flex-wrap items-center justify-between gap-2 rounded-2xl border-l-4 border-orange-500 bg-slate-900 px-5 py-4 text-white">
-    <h2 className="text-lg font-black">{isSuperadmin ? "Academy Control Dashboard" : "College Partner Dashboard"}</h2>
-    <p className="text-sm text-slate-300">{new Date().toLocaleDateString("en-IN", { weekday: "long", day: "numeric", month: "long" })}</p>
+  <section className="relative overflow-hidden rounded-3xl bg-gradient-to-br from-slate-900 via-slate-900 to-slate-800 p-6 text-white">
+    <div aria-hidden="true" className="absolute -right-12 -top-20 h-56 w-56 rounded-full border-[22px] border-orange-500/60" />
+    <div className="relative">
+      <p className="text-sm text-slate-400">{new Date().toLocaleDateString("en-IN", { weekday: "long", day: "numeric", month: "long" })}</p>
+      <h2 className="mt-1 text-2xl font-black">{isSuperadmin ? "Academy Control Dashboard" : "College Partner Dashboard"}</h2>
+      <div className="mt-4 flex flex-wrap gap-2">
+        <Link to={dashboardPath("add-batch")} className="rounded-xl bg-orange-500 px-4 py-2 text-sm font-bold text-slate-900 hover:bg-orange-400">Add batch</Link>
+        {[["Add course", "add-course"], ["Add mentor", "add-mentor"], ["Mark attendance", "mark-attendance"]].map(([label, slug]) => (
+          <Link key={slug} to={dashboardPath(slug)} className="rounded-xl bg-white/10 px-4 py-2 text-sm font-semibold hover:bg-white/20">{label}</Link>
+        ))}
+      </div>
+    </div>
   </section>
 );
 
-const StatCard = ({ title, icon, total, rows }) => (
-  <section className="rounded-2xl border border-slate-200 bg-white p-4">
-    <div className="flex items-center gap-3">
-      <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-orange-50 text-orange-600">{icon}</span>
-      <h3 className="flex-1 font-semibold text-slate-600">{title}</h3>
-      <p className="text-3xl font-black text-slate-900">{total ?? "—"}</p>
-    </div>
-    <dl className="mt-3 flex flex-wrap gap-x-4 gap-y-1 border-t border-slate-100 pt-3 text-xs">
-      {rows.map(([label, value, dot]) => (
-        <div key={label} className="flex items-center gap-1.5">
-          <span className={`h-2 w-2 rounded-full ${dot}`} />
-          <dt className="text-slate-500">{label}</dt>
-          <dd className="font-bold text-slate-900">{value ?? "—"}</dd>
-        </div>
-      ))}
-    </dl>
-  </section>
-);
+const StatCard = ({ title, icon, total, part, partLabel, slug }) => {
+  const percent = total ? Math.min(100, Math.round(((part || 0) / total) * 100)) : 0;
+  return (
+    <Link to={dashboardPath(slug)} className="block rounded-2xl border border-slate-200 bg-white p-4 transition hover:border-orange-400 hover:shadow-md">
+      <div className="flex items-center justify-between">
+        <h3 className="font-semibold text-slate-500">{title}</h3>
+        <span className="flex h-10 w-10 items-center justify-center rounded-xl bg-orange-50 text-orange-600">{icon}</span>
+      </div>
+      <p className="text-4xl font-black text-slate-900">{total ?? "—"}</p>
+      <div className="mt-3 h-1.5 overflow-hidden rounded-full bg-slate-100">
+        <div className="h-full rounded-full bg-emerald-500" style={{ width: `${percent}%` }} />
+      </div>
+      <p className="mt-2 text-xs text-slate-500">
+        <span className="font-bold text-slate-900">{part ?? "—"}</span> {partLabel}
+      </p>
+    </Link>
+  );
+};
+
+const AttentionPanel = ({ metrics, batches }) => {
+  const noMentor = batches.filter((batch) => batch.status === "ACTIVE" && !batch.mentor).length;
+  const notEnrolled = metrics.students != null && metrics.enrolledStudents != null ? metrics.students - metrics.enrolledStudents : 0;
+  const tasks = [
+    [noMentor, "active batches without a mentor", "batch-data"],
+    [metrics.pending, "colleges waiting for approval", "pending-colleges"],
+    [notEnrolled, "students not enrolled yet", "student-accounts"],
+    [metrics.inactiveMentors, "inactive mentor accounts", "mentor-data"],
+  ].filter(([count]) => count > 0);
+
+  if (!tasks.length) return null;
+
+  return (
+    <section className="rounded-2xl border border-amber-200 bg-amber-50 p-4">
+      <h3 className="font-bold text-slate-900">Needs your attention</h3>
+      <div className="mt-3 grid gap-2 md:grid-cols-2">
+        {tasks.map(([count, label, slug]) => (
+          <Link key={slug} to={dashboardPath(slug)} className="flex items-center gap-3 rounded-xl bg-white px-3 py-2.5 text-sm hover:bg-orange-100">
+            <span className="min-w-8 text-center text-xl font-black text-orange-600">{count}</span>
+            <span className="flex-1 text-slate-700">{label}</span>
+            <span className="font-bold text-slate-900">Review</span>
+          </Link>
+        ))}
+      </div>
+    </section>
+  );
+};
 
 const CoursesAndBatchesSection = ({ activeBatches, courses, batches, onOpenBatch, onOpenCourse }) => {
   const grouped = courses.map((course) => ({
@@ -76,6 +116,9 @@ const CoursesAndBatchesSection = ({ activeBatches, courses, batches, onOpenBatch
                   </td>
                   <td className="px-4 py-3 text-slate-600">
                     {Number(batch.student_count ?? batch.enrollment_count ?? batch.enrollments?.length ?? 0)} / {batch.max_capacity ?? 50}
+                    <div className="mt-1 h-1.5 w-24 overflow-hidden rounded-full bg-slate-100">
+                      <div className="h-full bg-orange-500" style={{ width: `${Math.min(100, (Number(batch.student_count ?? batch.enrollment_count ?? batch.enrollments?.length ?? 0) / (batch.max_capacity || 50)) * 100)}%` }} />
+                    </div>
                   </td>
                   <td className="whitespace-nowrap px-4 py-3 text-slate-600">
                     {batch.start_date ? new Date(batch.start_date).toLocaleDateString("en-IN", { day: "numeric", month: "short", year: "numeric" }) : "Not set"}
@@ -106,16 +149,13 @@ const CoursesAndBatchesSection = ({ activeBatches, courses, batches, onOpenBatch
 
 export const MetricSection = ({ metrics, courses, batches, onOpenBatch, onOpenCourse }) => (
   <div className="space-y-4">
-    <div className="grid gap-3 sm:grid-cols-2 2xl:grid-cols-4">
-      <StatCard title="Students" icon={<FaUserGraduate />} total={metrics.students}
-        rows={[["Enrolled", metrics.enrolledStudents, "bg-emerald-500"]]} />
-      <StatCard title="Mentors" icon={<FaUsers />} total={metrics.mentors}
-        rows={[["Active", metrics.activeMentors, "bg-emerald-500"], ["Inactive", metrics.inactiveMentors, "bg-rose-500"]]} />
-      <StatCard title="Colleges" icon={<FaBuilding />} total={metrics.total}
-        rows={[["Active", metrics.activeColleges, "bg-emerald-500"], ["Approved", metrics.approved, "bg-blue-500"], ["Pending", metrics.pending, "bg-amber-400"], ["Rejected", metrics.rejected, "bg-rose-500"]]} />
-      <StatCard title="Admins" icon={<FaUserShield />} total={metrics.admins}
-        rows={[["Active", metrics.activeAdmins, "bg-emerald-500"], ["Inactive", metrics.inactiveAdmins, "bg-rose-500"]]} />
+    <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
+      <StatCard title="Students" icon={<FaUserGraduate />} total={metrics.students} part={metrics.enrolledStudents} partLabel="enrolled" slug="student-accounts" />
+      <StatCard title="Mentors" icon={<FaUsers />} total={metrics.mentors} part={metrics.activeMentors} partLabel="active" slug="mentor-data" />
+      <StatCard title="Colleges" icon={<FaBuilding />} total={metrics.total} part={metrics.approved} partLabel="approved" slug="all-colleges" />
+      <StatCard title="Admins" icon={<FaUserShield />} total={metrics.admins} part={metrics.activeAdmins} partLabel="active" slug="admin-data" />
     </div>
+    <AttentionPanel metrics={metrics} batches={batches} />
     <CoursesAndBatchesSection
       activeBatches={metrics.activeBatches}
       courses={courses}
