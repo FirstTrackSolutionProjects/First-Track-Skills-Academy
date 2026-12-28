@@ -87,222 +87,141 @@ export const DetailModal = ({ title, rows, target, onClose, onRefresh, currentUs
     );
   }
 
-  return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/80 p-4 backdrop-blur-sm animate-fadeIn">
-      <div className="w-full max-w-2xl rounded-3xl bg-white p-6 sm:p-8 shadow-2xl overflow-hidden max-h-[90vh] flex flex-col">
-        {/* Header */}
-        <div className="-mx-6 -mt-6 flex shrink-0 items-start justify-between bg-slate-900 p-6 sm:-mx-8 sm:-mt-8">
-          <div className="flex items-center gap-4">
-            <div className={`flex h-14 w-14 shrink-0 items-center justify-center rounded-2xl text-xl font-black shadow-md ${
-              target?.type === "COURSE" 
-                ? "bg-orange-500 text-slate-900"
-                : target?.type === "BATCH"
-                ? "bg-orange-500 text-slate-900"
-                : "bg-orange-500 text-slate-900"
-            }`}>
-              {(nameRow?.value?.[0] || "U").toUpperCase()}
-            </div>
-            <div>
-              <div className="flex items-center gap-2 flex-wrap">
-                <h3 className="text-xl font-black text-white">{title}</h3>
-                {roleRow && (
-                  <span className="rounded-full bg-blue-50 border border-blue-200 px-2.5 py-0.5 text-xs font-bold text-blue-700">
-                    {roleRow.value}
-                  </span>
-                )}
-                {statusRow && (
-                  <span className={`rounded-full px-2.5 py-0.5 text-xs font-bold border ${
-                    !isActive || statusRow.value?.toLowerCase().includes("disabled") || statusRow.value?.toLowerCase().includes("inactive") || statusRow.value?.toLowerCase().includes("cancelled")
-                      ? "bg-rose-50 text-rose-700 border-rose-200"
-                      : "bg-emerald-50 text-emerald-700 border-emerald-200"
-                  }`}>
-                    {!isActive ? "Disabled" : statusRow.value}
-                  </span>
-                )}
-              </div>
-              <p className="text-xs text-slate-300 mt-1">
-                {target?.type === "COURSE"
-                  ? "Skills Academy curriculum and course configuration record."
-                  : target?.type === "BATCH"
-                  ? "Cohort allocation, schedule, and capacity details."
-                  : "Complete profile and directory record from Skills Academy directory."}
-              </p>
-            </div>
-          </div>
-          <button
-            onClick={onClose}
-            className="rounded-full bg-white/10 p-2 text-white hover:bg-red-500 transition"
-          >
-            <FaTimes className="text-lg" />
-          </button>
-        </div>
+  const entity = target?.entity || {};
+  const photo = target?.type === "USER"
+    ? entity.mentor_profile?.profile_image || entity.student_profile?.profile_image || entity.admin_profile?.profile_image || entity.profile_image
+    : null;
+  const designation = rows?.find((r) => r.label === "Designation");
+  const subjectsRow = rows?.find((r) => r.label.includes("Subjects"));
+  const longRows = rows?.filter((r) => r.label.includes("Bio") || r.label === "Description") || [];
+  const metaRows = rows?.filter((r) => ["Account ID", "Account Created", "Course ID", "Batch ID", "Created At"].includes(r.label)) || [];
+  const shownElsewhere = [nameRow, roleRow, statusRow, designation, subjectsRow, ...longRows, ...metaRows];
+  const detailRows = rows?.filter((r) => !shownElsewhere.includes(r)) || [];
+  const isOff = !isActive || /disabled|inactive|cancelled/i.test(String(statusRow?.value || ""));
+  const noun = target?.type === "USER" ? "Account" : target?.type === "COURSE" ? "Course" : "Batch";
 
-        {/* Rows */}
-        <div className="mt-6 overflow-y-auto pr-1 grid sm:grid-cols-2 gap-4 flex-1">
-          {rows?.map((row) => (
-            <div
-              key={row.label}
-              className={`rounded-2xl border-l-4 border-orange-500 bg-slate-50 p-4 ${
-                row.label.includes("Bio") || row.label.includes("Subjects") || row.label.includes("Description") || row.label.includes("Address")
-                  ? "sm:col-span-2"
-                  : ""
-              }`}
-            >
-              <p className="text-[11px] font-bold uppercase tracking-wider text-slate-400">{row.label}</p>
-              {row.href ? (
-                <a
-                  href={row.href}
-                  target="_blank"
-                  rel="noreferrer"
-                  className="mt-1 inline-block break-all text-sm font-semibold text-orange-700 underline"
-                >
-                  {row.value}
-                </a>
-              ) : (
-                <p className="mt-1 break-words text-sm font-semibold text-slate-800">{row.value}</p>
+  const askToggle = () => setConfirmAction({
+    type: isActive ? "DISABLE" : "ENABLE",
+    label: `${isActive ? "Disable" : "Enable"} this ${noun.toLowerCase()}?`,
+    message: target.type === "USER"
+      ? (isActive ? "The user will be blocked from logging in until re-enabled." : "The user will be able to log in immediately.")
+      : target.type === "COURSE"
+      ? (isActive ? "It will become unavailable for new batch creation." : "The course will be active again.")
+      : (isActive ? "The batch will be cancelled and ongoing activities paused." : "The batch will be active again."),
+  });
+  const askRemove = () => setConfirmAction({
+    type: "REMOVE",
+    label: `Remove this ${noun.toLowerCase()}?`,
+    message: "It will be removed from active directories. Historical records stay safe in the database.",
+  });
+
+  const button = "inline-flex items-center gap-2 rounded-xl px-4 py-2.5 text-sm font-bold disabled:opacity-50";
+
+  return (
+    <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/70 p-4 backdrop-blur-sm">
+      <div role="dialog" aria-modal="true" aria-label={title} className="flex max-h-[92vh] w-full max-w-2xl flex-col overflow-hidden rounded-3xl bg-white shadow-2xl">
+        <div className="flex shrink-0 items-center gap-4 bg-slate-900 p-5 sm:p-6">
+          {photo ? (
+            <img src={photo} alt="" className="h-20 w-20 shrink-0 rounded-2xl object-cover object-top ring-2 ring-orange-500" />
+          ) : (
+            <span aria-hidden="true" className="flex h-20 w-20 shrink-0 items-center justify-center rounded-2xl bg-orange-500 text-3xl font-black text-slate-900">
+              {String(nameRow?.value?.[0] || "U").toUpperCase()}
+            </span>
+          )}
+          <div className="min-w-0 flex-1">
+            <h3 className="break-words text-2xl font-black text-white">{nameRow?.value || title}</h3>
+            <p className="text-sm text-slate-300">{designation?.value || title}</p>
+            <div className="mt-2 flex flex-wrap gap-2 text-xs font-bold">
+              {roleRow && <span className="rounded-full bg-white/10 px-3 py-1 text-white">{roleRow.value}</span>}
+              {statusRow && (
+                <span className={`rounded-full px-3 py-1 ${isOff ? "bg-rose-100 text-rose-700" : "bg-emerald-100 text-emerald-700"}`}>
+                  {isActive ? statusRow.value : "Disabled"}
+                </span>
               )}
             </div>
-          ))}
+          </div>
+          <button type="button" onClick={onClose} aria-label="Close" className="self-start rounded-full bg-white/10 p-2.5 text-white hover:bg-white/20">
+            <FaTimes />
+          </button>
         </div>
 
-        {/* Confirmation banner if action chosen */}
-        {confirmAction && (
-          <div className="mt-4 rounded-xl border border-rose-200 bg-rose-50 p-4 shrink-0 animate-fadeIn">
-            <div className="flex items-start gap-3">
-              <FaExclamationTriangle className="text-rose-500 mt-0.5 text-base shrink-0" />
-              <div className="flex-1">
-                <p className="text-sm font-bold text-rose-900">{confirmAction.label}</p>
-                <p className="text-xs text-rose-700 mt-1 leading-relaxed">{confirmAction.message}</p>
-                <div className="mt-3 flex items-center gap-2">
-                  <button
-                    type="button"
-                    disabled={actionLoading}
-                    onClick={handleExecuteAction}
-                    className="rounded-lg bg-rose-600 hover:bg-rose-700 text-white px-3.5 py-1.5 text-xs font-bold transition shadow-xs disabled:opacity-50 inline-flex items-center gap-1.5"
-                  >
-                    {actionLoading && <FaSpinner className="animate-spin text-xs" />}
-                    Confirm &amp; Proceed
-                  </button>
-                  <button
-                    type="button"
-                    disabled={actionLoading}
-                    onClick={() => setConfirmAction(null)}
-                    className="rounded-lg border border-slate-300 bg-white hover:bg-slate-100 text-slate-700 px-3.5 py-1.5 text-xs font-semibold transition"
-                  >
-                    Cancel
-                  </button>
-                </div>
+        <div className="min-h-0 flex-1 overflow-y-auto p-5 sm:p-6">
+          <dl className="grid gap-x-6 gap-y-4 sm:grid-cols-2">
+            {detailRows.map((row) => (
+              <div key={row.label} className="min-w-0">
+                <dt className="text-xs text-slate-500">{row.label}</dt>
+                <dd className="mt-0.5 break-words text-sm font-bold text-slate-900">
+                  {row.href ? <a href={row.href} target="_blank" rel="noreferrer" className="text-orange-700 underline">{row.value}</a> : row.value}
+                </dd>
               </div>
+            ))}
+          </dl>
+
+          {subjectsRow && (
+            <section className="mt-5 border-t border-slate-100 pt-5">
+              <h4 className="text-sm font-extrabold text-slate-900">Expertise</h4>
+              <ul className="mt-2 flex flex-wrap gap-2">
+                {String(subjectsRow.value).split(",").map((subject) => (
+                  <li key={subject} className="rounded-full bg-orange-50 px-3 py-1.5 text-xs font-bold text-orange-800">{subject.trim()}</li>
+                ))}
+              </ul>
+            </section>
+          )}
+
+          {longRows.map((row) => (
+            <section key={row.label} className="mt-5 border-t border-slate-100 pt-5">
+              <h4 className="text-sm font-extrabold text-slate-900">{row.label}</h4>
+              <p className="mt-2 whitespace-pre-wrap break-words text-sm leading-6 text-slate-600">{row.value}</p>
+            </section>
+          ))}
+
+          {metaRows.length > 0 && (
+            <div className="mt-5 flex flex-wrap gap-x-6 gap-y-1 border-t border-slate-100 pt-4 text-xs text-slate-500">
+              {metaRows.map((row) => <span key={row.label}>{row.label}: {row.value}</span>)}
             </div>
-          </div>
-        )}
+          )}
+        </div>
 
-        {/* Footer */}
-        <div className="mt-6 pt-4 border-t border-slate-100 flex flex-wrap items-center justify-between gap-3 shrink-0">
-          <div className="flex items-center gap-2 flex-wrap">
-            {canEditUserProfile && (
-              <button
-                type="button"
-                onClick={() => setEditingProfile(true)}
-                className="inline-flex items-center gap-1.5 rounded-full border border-blue-200 bg-blue-50 px-3.5 py-2 text-xs font-bold text-blue-700 shadow-2xs hover:bg-blue-100 transition"
-              >
-                <FaEdit />
-                <span>Edit Profile</span>
+        <div className="shrink-0 border-t border-slate-200 bg-slate-50 px-5 py-4 sm:px-6">
+          {confirmAction ? (
+            <div role="alert" className="flex flex-wrap items-center gap-3">
+              <FaExclamationTriangle className="text-rose-600" />
+              <div className="min-w-48 flex-1">
+                <p className="text-sm font-extrabold text-slate-900">{confirmAction.label}</p>
+                <p className="text-xs text-slate-600">{confirmAction.message}</p>
+              </div>
+              <button type="button" disabled={actionLoading} onClick={() => setConfirmAction(null)} className={`${button} border border-slate-300 bg-white text-slate-700`}>Cancel</button>
+              <button type="button" disabled={actionLoading} onClick={handleExecuteAction} className={`${button} ${confirmAction.type === "ENABLE" ? "bg-emerald-600" : "bg-rose-600"} text-white`}>
+                {actionLoading && <FaSpinner className="animate-spin" />}
+                Yes, {confirmAction.type.toLowerCase()}
               </button>
-            )}
-            {target && !isSuperadminTarget && !isSelf && (
-              <>
-                {/* Disable / Enable Button */}
-                <button
-                  type="button"
-                  disabled={actionLoading}
-                  onClick={() => {
-                    if (isActive) {
-                      setConfirmAction({
-                        type: "DISABLE",
-                        label: `Disable ${target.type === "USER" ? (target.role || "Account") : target.type === "COURSE" ? "Course" : "Batch"}`,
-                        message: target.type === "USER"
-                          ? "Are you sure you want to disable this account? The user will be blocked from logging into the platform until re-enabled."
-                          : target.type === "COURSE"
-                          ? "Are you sure you want to disable this course? It will become unavailable for new batch creation."
-                          : "Are you sure you want to cancel this batch? Ongoing activities will be paused.",
-                      });
-                    } else {
-                      setConfirmAction({
-                        type: "ENABLE",
-                        label: `Enable ${target.type === "USER" ? (target.role || "Account") : target.type === "COURSE" ? "Course" : "Batch"}`,
-                        message: target.type === "USER"
-                          ? "Are you sure you want to re-enable this account? The user will be able to log in immediately."
-                          : target.type === "COURSE"
-                          ? "Are you sure you want to re-activate this course?"
-                          : "Are you sure you want to reactivate this batch?",
-                      });
-                    }
-                  }}
-                  className={`inline-flex items-center gap-1.5 rounded-full px-3.5 py-2 text-xs font-bold transition border shadow-2xs ${
-                    isActive
-                      ? "border-amber-200 bg-amber-50 text-amber-800 hover:bg-amber-100"
-                      : "border-emerald-200 bg-emerald-50 text-emerald-800 hover:bg-emerald-100"
-                  }`}
-                  title={isActive ? "Disable / Lock" : "Re-enable Access"}
-                >
-                  {isActive ? <FaBan className="text-amber-600" /> : <FaCheckCircle className="text-emerald-600" />}
-                  <span>{isActive ? `Disable ${target.type === "USER" ? "Account" : target.type === "COURSE" ? "Course" : "Batch"}` : `Enable ${target.type === "USER" ? "Account" : target.type === "COURSE" ? "Course" : "Batch"}`}</span>
+            </div>
+          ) : (
+            <div className="flex flex-wrap items-center gap-3">
+              {target && !isSuperadminTarget && !isSelf && (
+                <button type="button" onClick={askToggle} className={`${button} ${isActive ? "border border-amber-300 bg-white text-amber-800 hover:bg-amber-50" : "bg-emerald-600 text-white hover:bg-emerald-700"}`}>
+                  {isActive ? <FaBan /> : <FaCheckCircle />} {isActive ? "Disable" : "Enable"} {noun.toLowerCase()}
                 </button>
-
-                {/* Remove (Soft Delete) Button */}
-                <button
-                  type="button"
-                  disabled={actionLoading}
-                  onClick={() => {
-                    setConfirmAction({
-                      type: "REMOVE",
-                      label: `Remove ${target.type === "USER" ? (target.role || "Account") : target.type === "COURSE" ? "Course" : "Batch"}`,
-                      message: `Are you sure you want to remove this ${target.type.toLowerCase()}? It will be soft-deleted and removed from active directories. Historical records are safely preserved in the database.`,
-                    });
-                  }}
-                  className="inline-flex items-center gap-1.5 rounded-full border border-rose-200 bg-rose-50 px-3.5 py-2 text-xs font-bold text-rose-700 shadow-2xs hover:bg-rose-100 transition"
-                  title="Remove from system"
-                >
-                  <FaTrashAlt className="text-rose-500" />
-                  <span>Remove {target.type === "USER" ? (target.role ? target.role.charAt(0) + target.role.slice(1).toLowerCase() : "User") : target.type === "COURSE" ? "Course" : "Batch"}</span>
+              )}
+              {canEditUserProfile && (
+                <button type="button" onClick={() => setEditingProfile(true)} className={`${button} border border-slate-300 bg-white text-slate-800 hover:border-orange-500`}>
+                  <FaEdit /> Edit profile
                 </button>
-
-                {target?.type === "COURSE" && currentUser?.role === "SUPERADMIN" && (
-                  <button
-                    type="button"
-                    onClick={() => {
-                      onEditPricing?.(target.entity);
-                      onClose();
-                    }}
-                    className="inline-flex items-center gap-1.5 rounded-full border border-purple-200 bg-purple-50 px-3.5 py-2 text-xs font-bold text-purple-700 shadow-2xs hover:bg-purple-100 transition cursor-pointer"
-                    title="Change Course Pricing & Discount (Superadmin Only)"
-                  >
-                    <FaTag className="text-purple-600" />
-                    <span>Edit Pricing &amp; Discount</span>
-                  </button>
-                )}
-              </>
-            )}
-
-            {isSelf && (
-              <span className="text-xs text-slate-400 italic">
-                (This is your active logged-in account)
-              </span>
-            )}
-            {isSuperadminTarget && !isSelf && (
-              <span className="text-xs text-slate-400 italic">
-                (Superadmin accounts cannot be disabled or removed)
-              </span>
-            )}
-          </div>
-
-          <button
-            onClick={onClose}
-            className="rounded-full bg-slate-900 px-5 py-2.5 text-xs font-bold text-white hover:bg-slate-800 transition shadow-sm ml-auto"
-          >
-            Close Details
-          </button>
+              )}
+              {target?.type === "COURSE" && currentUser?.role === "SUPERADMIN" && (
+                <button type="button" onClick={() => { onEditPricing?.(target.entity); onClose(); }} className={`${button} border border-slate-300 bg-white text-slate-800 hover:border-orange-500`}>
+                  <FaTag /> Edit pricing
+                </button>
+              )}
+              {isSelf && <span className="text-xs text-slate-500">This is your own account.</span>}
+              {isSuperadminTarget && !isSelf && <span className="text-xs text-slate-500">Superadmin accounts cannot be disabled or removed.</span>}
+              {target && !isSuperadminTarget && !isSelf && (
+                <button type="button" onClick={askRemove} className={`${button} ml-auto text-rose-700 hover:bg-rose-100`}>
+                  <FaTrashAlt /> Remove
+                </button>
+              )}
+            </div>
+          )}
         </div>
       </div>
     </div>
