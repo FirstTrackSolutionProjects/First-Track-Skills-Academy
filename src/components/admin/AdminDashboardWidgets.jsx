@@ -81,6 +81,57 @@ export const CollegeList = ({ colleges, updatingId, onOpen, onStatus, emptyText 
     <EmptyState text={emptyText} />
   );
 
+const collegeTabs = [
+  ["All Colleges", "All", null, "Every registered college partner."],
+  ["Pending", "Pending", "PENDING", "New requests waiting for your decision."],
+  ["Approved", "Approved", "APPROVED", "Colleges that currently have access."],
+  ["Rejected", "Rejected", "REJECTED", "Requests that were turned down."],
+];
+const emptyMessages = {
+  PENDING: ["No requests waiting", "New college registrations will appear here."],
+  APPROVED: ["No approved colleges yet", "Approve a pending request to see it here."],
+  REJECTED: ["No rejected colleges", "Colleges you reject will appear here."],
+};
+
+export const CollegePage = ({ activeMenu, allColleges, colleges, search, onSearch, onTab, updatingId, onOpen, onStatus }) => {
+  const menu = activeMenu === "College Verification" ? "Pending" : activeMenu;
+  const [, , status, subtitle] = collegeTabs.find(([key]) => key === menu) || collegeTabs[0];
+  const [emptyTitle, emptyHint] = search.trim()
+    ? ["No match found", "Try a different name, city or email."]
+    : emptyMessages[status] || ["No colleges yet", "Registered colleges will appear here."];
+
+  return (
+    <div className="space-y-5">
+      <header className="rounded-3xl bg-slate-900 p-6 text-white sm:p-8">
+        <h3 className="text-3xl font-black">Colleges</h3>
+        <p className="mt-1 text-sm text-slate-300">{subtitle}</p>
+      </header>
+
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <nav aria-label="College status" className="flex flex-wrap gap-1 rounded-2xl border border-slate-200 bg-white p-1">
+          {collegeTabs.map(([key, label, value]) => (
+            <button key={key} type="button" aria-current={menu === key ? "page" : undefined} onClick={() => onTab(key)} className={`rounded-xl px-4 py-2 text-sm font-bold ${menu === key ? "bg-orange-500 text-slate-900" : "text-slate-600 hover:bg-slate-100"}`}>
+              {label} <span className="ml-1 tabular-nums opacity-70">{value ? allColleges.filter((college) => college.status === value).length : allColleges.length}</span>
+            </button>
+          ))}
+        </nav>
+        <SearchBox value={search} onChange={onSearch} placeholder="Search colleges" />
+      </div>
+
+      {colleges.length ? (
+        <div className="rounded-2xl bg-white">
+          <CollegeList colleges={colleges} updatingId={updatingId} onOpen={onOpen} onStatus={onStatus} />
+        </div>
+      ) : (
+        <div className="rounded-3xl border border-dashed border-slate-300 bg-white px-6 py-14 text-center">
+          <p className="text-lg font-extrabold text-slate-900">{emptyTitle}</p>
+          <p className="mt-1 text-sm text-slate-500">{emptyHint}</p>
+        </div>
+      )}
+    </div>
+  );
+};
+
 export const ActionButtons = ({ college, updatingId, onStatus }) => (
   <div className="flex flex-wrap gap-3">
     {college.status !== "APPROVED" && (
