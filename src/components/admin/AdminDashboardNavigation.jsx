@@ -1,8 +1,8 @@
-import { Link } from "react-router-dom";
+import { Link, useNavigate } from "react-router-dom";
 import {
   FaBars, FaBookOpen, FaBuilding, FaCheck, FaChevronDown, FaClipboardList, FaCreditCard, FaExchangeAlt,
   FaExclamationTriangle, FaHome, FaHistory, FaLayerGroup, FaPlus, FaSignOutAlt, FaTimes, FaUserGraduate,
-  FaUserShield, FaUsers, FaCalendarCheck,
+  FaUserShield, FaUsers, FaCalendarCheck, FaArrowLeft,
 } from "react-icons/fa";
 
 const item = (name, Icon, items) => ({ name, icon: <Icon />, items });
@@ -73,11 +73,24 @@ export const AdminDashboardSidebar = ({ role, isSuperadmin, mobileMenuOpen, setM
   );
 };
 
+const BackButton = () => {
+  const navigate = useNavigate();
+  const goBack = () =>
+    window.history.state?.idx > 0 ? navigate(-1) : navigate("/admin-dashboard/dashboard");
+
+  return (
+    <button type="button" onClick={goBack} aria-label="Go back" className="flex h-10 shrink-0 items-center gap-2 rounded-xl border border-slate-200 px-3 text-sm font-bold text-slate-700 hover:border-orange-500 hover:bg-orange-50">
+      <FaArrowLeft /> <span className="hidden sm:inline">Back</span>
+    </button>
+  );
+};
+
 export const AdminDashboardHeader = ({ activeMenu, isSuperadmin, role, onOpenMenu, onLogout }) => (
   <header className="sticky top-0 z-20 border-b border-slate-200 bg-white/95 px-3 py-2.5 backdrop-blur-md sm:px-5">
     <div className="flex items-center justify-between gap-3">
       <div className="flex min-w-0 items-center gap-3">
         <button type="button" onClick={onOpenMenu} aria-label="Open Navigation Menu" className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-orange-500 text-slate-900 lg:hidden"><FaBars /></button>
+        {activeMenu !== "Dashboard" && <BackButton />}
         <div className="min-w-0">
           <h2 className="truncate text-xl font-black text-slate-900">{activeMenu}</h2>
           <p className="text-xs text-slate-500">{isSuperadmin ? "Superadmin Panel" : "Admin Panel"}</p>
