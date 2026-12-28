@@ -936,54 +936,47 @@ const AdminDashboard = () => {
               )}
 
               {activeMenu === "Profile" && (
-                <div className="space-y-5">
-                  <section className="overflow-hidden rounded-3xl border border-slate-200 bg-white shadow-sm">
-                    <div className="h-28 bg-gradient-to-r from-orange-500 via-orange-400 to-amber-300" />
-                    <div className="flex flex-wrap items-end gap-5 px-6 pb-6">
-                      <span className="-mt-12 flex h-24 w-24 shrink-0 items-center justify-center rounded-3xl border-4 border-white bg-slate-900 text-4xl font-black text-orange-400 shadow-lg">
-                        {(auth?.user?.first_name?.[0] || auth?.user?.name?.[0] || "A").toUpperCase()}
-                      </span>
-                      <div className="min-w-0 flex-1 pt-4">
-                        <h3 className="break-words text-2xl font-black text-slate-900">
-                          {fullName(auth?.user) || auth?.user?.name || (isSuperadmin ? "First Track Solution Technologies" : "Administrator")}
-                        </h3>
-                        <p className="break-all text-sm text-slate-500">{auth?.user?.email}</p>
-                        <span className="mt-2 inline-block rounded-full bg-orange-100 px-3 py-1 text-xs font-bold text-orange-800">{isSuperadmin ? "Superadmin" : "Admin"}</span>
-                      </div>
-                      <button type="button" onClick={logoutUser} className="rounded-xl bg-rose-600 px-5 py-2.5 text-sm font-bold text-white hover:bg-rose-700">Logout</button>
+                <div className="mx-auto max-w-4xl overflow-hidden rounded-2xl border border-slate-200 bg-white">
+                  <header className="flex flex-wrap items-center gap-5 border-b-4 border-orange-500 bg-slate-900 p-6 sm:px-8">
+                    <span className="flex h-16 w-16 shrink-0 items-center justify-center rounded-full bg-white/10 text-2xl font-bold text-orange-400 ring-2 ring-orange-500">
+                      {(auth?.user?.first_name?.[0] || auth?.user?.name?.[0] || "A").toUpperCase()}
+                    </span>
+                    <div className="min-w-0 flex-1">
+                      <h3 className="break-words text-xl font-bold text-white">
+                        {fullName(auth?.user) || auth?.user?.name || (isSuperadmin ? "First Track Solution Technologies" : "Administrator")}
+                      </h3>
+                      <p className="text-sm text-slate-300">{isSuperadmin ? "Superadmin" : "Admin"}</p>
                     </div>
-                  </section>
+                    <button type="button" onClick={logoutUser} className="rounded-lg border border-white/30 px-4 py-2 text-sm font-semibold text-white hover:bg-white/10">Log out</button>
+                  </header>
 
-                  <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
+                  <div className="grid grid-cols-2 divide-x divide-slate-200 border-b border-slate-200 sm:grid-cols-4">
                     {[
-                      ["Mentor Data", "Mentors", mentors.length, "bg-indigo-600"],
-                      ["Course Data", "Courses", courses.length, "bg-emerald-600"],
-                      ["Batch Data", "Batches", batches.length, "bg-orange-500"],
-                      ["All Colleges", "Colleges", colleges.length, "bg-slate-900"],
-                    ].map(([menu, label, count, color]) => (
-                      <button key={menu} type="button" onClick={() => handleMenuClick(menu)} className={`rounded-2xl p-5 text-left text-white shadow-sm transition hover:-translate-y-0.5 hover:shadow-lg ${color}`}>
-                        <span className="block text-3xl font-black">{count}</span>
-                        <span className="mt-1 flex justify-between text-sm font-bold"><span>{label}</span><span aria-hidden="true">→</span></span>
+                      ["Mentor Data", "Mentors", mentors.length],
+                      ["Course Data", "Courses", courses.length],
+                      ["Batch Data", "Batches", batches.length],
+                      ["All Colleges", "Colleges", colleges.length],
+                    ].map(([menu, label, count]) => (
+                      <button key={menu} type="button" onClick={() => handleMenuClick(menu)} className="group px-4 py-5 text-center hover:bg-orange-50">
+                        <span className="block text-2xl font-bold tabular-nums text-slate-900 group-hover:text-orange-700">{count}</span>
+                        <span className="text-sm text-slate-500">{label}</span>
                       </button>
                     ))}
                   </div>
 
-                  <section className="rounded-3xl border border-slate-200 bg-white p-6">
-                    <h4 className="text-lg font-extrabold text-slate-900">Account details</h4>
-                    <dl className="mt-3 grid gap-x-10 md:grid-cols-2">
-                      {[
-                        ["Email", auth?.user?.email],
-                        ["Phone", auth?.user?.phone_number || (isSuperadmin ? "8240742313" : "")],
-                        ["Department", auth?.user?.department || "Operations & Administration"],
-                        ["Access", isSuperadmin ? "All operations" : "Administrator operations"],
-                      ].map(([label, value]) => (
-                        <div key={label} className="flex flex-wrap justify-between gap-2 border-b border-slate-100 py-4 text-sm">
-                          <dt className="text-slate-500">{label}</dt>
-                          <dd className="break-all font-bold text-slate-900">{value || "Not added"}</dd>
-                        </div>
-                      ))}
-                    </dl>
-                  </section>
+                  <dl className="divide-y divide-slate-100 px-6 py-2 sm:px-8">
+                    {[
+                      ["Email", auth?.user?.email],
+                      ["Phone", auth?.user?.phone_number || (isSuperadmin ? "8240742313" : "")],
+                      ["Department", auth?.user?.department || "Operations & Administration"],
+                      ["Access", isSuperadmin ? "All operations" : "Administrator operations"],
+                    ].map(([label, value]) => (
+                      <div key={label} className="grid gap-1 py-4 text-sm sm:grid-cols-[10rem_1fr]">
+                        <dt className="text-slate-500">{label}</dt>
+                        <dd className="break-all font-semibold text-slate-900">{value || "Not added"}</dd>
+                      </div>
+                    ))}
+                  </dl>
                 </div>
               )}
             </div>
