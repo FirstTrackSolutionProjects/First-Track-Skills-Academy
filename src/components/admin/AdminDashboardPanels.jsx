@@ -14,185 +14,108 @@ import { CourseTable } from "./AdminDashboardCourseComponents";
 const fullName = (user) => [user?.first_name, user?.middle_name, user?.last_name].filter(Boolean).join(" ");
 const isActiveMentor = (mentor) => mentor?.is_active !== false && mentor?.user?.is_active !== false;
 export const HeroPanel = ({ isSuperadmin }) => (
-  <section className="relative overflow-hidden rounded-3xl bg-slate-900 p-7 text-white shadow-xl sm:p-10">
-    <div aria-hidden="true" className="absolute -right-20 -top-24 h-80 w-80 rounded-full border-[28px] border-orange-500/70" />
-    <div className="relative">
-      <span className="inline-flex items-center gap-2 rounded-full bg-orange-500 px-4 py-2 text-xs font-black text-slate-900">
-        <FaUserShield /> LIVE {isSuperadmin ? "SUPERADMIN" : "ADMIN"} OPERATIONS
-      </span>
-      <h2 className="mt-6 max-w-2xl text-3xl font-black sm:text-5xl">
-        {isSuperadmin ? "Academy Control Dashboard" : "College Partner Dashboard"}
-      </h2>
-      <p className="mt-3 max-w-2xl text-lg text-slate-300">
-        {isSuperadmin
-          ? "Monitor administrators, colleges, mentors, and student enrollment across the academy."
-          : "Monitor academy-wide college onboarding, mentors, and student enrollment."}
-      </p>
-    </div>
+  <section className="flex flex-wrap items-center justify-between gap-2 rounded-2xl border-l-4 border-orange-500 bg-slate-900 px-5 py-4 text-white">
+    <h2 className="text-lg font-black">{isSuperadmin ? "Academy Control Dashboard" : "College Partner Dashboard"}</h2>
+    <p className="text-sm text-slate-300">{new Date().toLocaleDateString("en-IN", { weekday: "long", day: "numeric", month: "long" })}</p>
   </section>
 );
 
-const MetricGroup = ({ title, description, icon, metrics }) => (
-  <section>
-    <div className="mb-4 flex items-center gap-4">
-      <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl bg-slate-900 text-lg text-orange-400">{icon}</div>
-      <div>
-        <h3 className="text-2xl font-black text-slate-900">{title}</h3>
-        <p className="text-sm text-slate-500">{description}</p>
-      </div>
+const StatCard = ({ title, icon, total, rows }) => (
+  <section className="rounded-2xl border border-slate-200 bg-white p-4">
+    <div className="flex items-center gap-3">
+      <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-orange-50 text-orange-600">{icon}</span>
+      <h3 className="flex-1 font-semibold text-slate-600">{title}</h3>
+      <p className="text-3xl font-black text-slate-900">{total ?? "—"}</p>
     </div>
-    <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
-      {metrics.map((metric) => (
-        <MetricCard key={metric.label} {...metric} />
+    <dl className="mt-3 flex flex-wrap gap-x-4 gap-y-1 border-t border-slate-100 pt-3 text-xs">
+      {rows.map(([label, value, dot]) => (
+        <div key={label} className="flex items-center gap-1.5">
+          <span className={`h-2 w-2 rounded-full ${dot}`} />
+          <dt className="text-slate-500">{label}</dt>
+          <dd className="font-bold text-slate-900">{value ?? "—"}</dd>
+        </div>
       ))}
-    </div>
+    </dl>
   </section>
 );
 
-const CoursesAndBatchesSection = ({ activeBatches, courses, batches, onOpenBatch, onOpenCourse }) => (
-  <Panel>
-    <div className="mb-6 flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
-      <div className="flex items-center gap-4">
-        <div className="flex h-12 w-12 items-center justify-center rounded-2xl bg-orange-500 text-xl text-slate-900">
-          <FaLayerGroup />
-        </div>
-        <div>
-          <h3 className="text-xl font-black">Courses and Batches</h3>
-          <p className="text-sm text-slate-500">Batches grouped by course, with student counts and mentor details.</p>
-        </div>
-      </div>
-      <div className="rounded-xl border border-blue-100 bg-blue-50 px-4 py-3 text-sm">
-        <span className="font-semibold text-blue-700">Active Batches</span>
-        <span className="ml-3 text-xl font-black text-blue-900">{activeBatches ?? "—"}</span>
-      </div>
-    </div>
+const CoursesAndBatchesSection = ({ activeBatches, courses, batches, onOpenBatch, onOpenCourse }) => {
+  const grouped = courses.map((course) => ({
+    course,
+    list: batches.filter((batch) => String(batch.course_id ?? batch.course?.id) === String(course.id)),
+  }));
+  const rows = grouped.flatMap(({ course, list }) => list.map((batch) => ({ course, batch })));
+  const empty = grouped.filter(({ list }) => !list.length);
 
-    {courses.length ? (
-      <div className="space-y-6">
-        {courses.map((course) => {
-          const courseBatches = batches.filter((batch) =>
-            String(batch.course_id ?? batch.course?.id) === String(course.id)
-          );
-          return (
-            <section key={course.id} className="border-t border-slate-100 pt-5 first:border-0 first:pt-0">
-              <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
-                <div>
-                  <h4 className="text-lg font-bold text-slate-900">{course.title}</h4>
-                  <p className="text-xs text-slate-500">
-                    {course.category || "Course"} | {courseBatches.length} batches
-                  </p>
-                </div>
-                <button
-                  type="button"
-                  onClick={() => onOpenCourse(course.id)}
-                  className="rounded-lg border border-slate-200 bg-white px-3 py-1.5 text-xs font-bold text-slate-700 transition hover:border-orange-300 hover:bg-orange-50 hover:text-orange-700"
-                >
-                  View course batches
-                </button>
-              </div>
-              {courseBatches.length ? (
-                <div className="grid gap-3 md:grid-cols-2 xl:grid-cols-3">
-                  {courseBatches.map((batch) => (
-                    <button
-                      key={batch.id}
-                      type="button"
-                      onClick={() => onOpenBatch(batch)}
-                      className="rounded-2xl border-t-4 border-orange-500 bg-white p-5 text-left shadow-lg transition hover:-translate-y-1 hover:shadow-2xl focus:outline-hidden focus:ring-2 focus:ring-orange-200"
-                    >
-                      <div className="flex items-start justify-between gap-3">
-                        <div>
-                          <h5 className="font-bold text-slate-900">{batch.batch_name || "Unnamed batch"}</h5>
-                          <p className="mt-1 text-xs text-slate-500">{batch.batch_timing || "Timing not set"}</p>
-                        </div>
-                        <StatusBadge status={batch.status} />
-                      </div>
-                      <div className="mt-4 grid grid-cols-2 gap-3 border-t border-slate-100 pt-3 text-xs">
-                        <div>
-                          <p className="text-slate-400">Students</p>
-                          <p className="mt-0.5 font-bold text-slate-800">
-                            {Number(batch.student_count ?? batch.enrollment_count ?? batch.enrollments?.length ?? 0)}
-                          </p>
-                        </div>
-                        <div>
-                          <p className="text-slate-400">Mentor</p>
-                          <p
-                            className="mt-0.5 truncate font-bold text-slate-800"
-                            title={batch.mentor ? fullName(batch.mentor) || batch.mentor.email : undefined}
-                          >
-                            {batch.mentor ? fullName(batch.mentor) || batch.mentor.email : "Unassigned"}
-                          </p>
-                        </div>
-                        <div>
-                          <p className="text-slate-400">Start date</p>
-                          <p className="mt-0.5 font-semibold text-slate-700">
-                            {batch.start_date ? new Date(batch.start_date).toLocaleDateString() : "Not set"}
-                          </p>
-                        </div>
-                        <div>
-                          <p className="text-slate-400">Capacity</p>
-                          <p className="mt-0.5 font-semibold text-slate-700">{batch.max_capacity ?? 50} seats</p>
-                        </div>
-                      </div>
-                      <p className="mt-3 text-right text-xs font-bold text-orange-700">View batch details</p>
-                    </button>
-                  ))}
-                </div>
-              ) : (
-                <EmptyState text="No batches created for this course yet." />
-              )}
-            </section>
-          );
-        })}
+  return (
+    <section className="overflow-hidden rounded-2xl border border-slate-200 bg-white">
+      <div className="flex items-center justify-between px-4 py-3">
+        <h3 className="font-bold text-slate-900">Courses and batches</h3>
+        <span className="rounded-full bg-emerald-50 px-3 py-1 text-xs font-bold text-emerald-700">{activeBatches ?? "—"} active</span>
       </div>
-    ) : (
-      <EmptyState text="No courses found." />
-    )}
-  </Panel>
-);
+
+      {rows.length > 0 ? (
+        <div className="overflow-x-auto">
+          <table className="w-full min-w-[640px] text-left text-sm">
+            <thead className="border-y border-slate-100 bg-slate-50 text-slate-500">
+              <tr>
+                {["Batch", "Course", "Mentor", "Students", "Starts", "Status"].map((head) => (
+                  <th key={head} className="px-4 py-2 font-semibold">{head}</th>
+                ))}
+              </tr>
+            </thead>
+            <tbody className="divide-y divide-slate-100">
+              {rows.map(({ course, batch }) => (
+                <tr key={batch.id} onClick={() => onOpenBatch(batch)} className="cursor-pointer hover:bg-orange-50">
+                  <td className="px-4 py-3">
+                    <button type="button" className="font-bold text-slate-900">{batch.batch_name || "Unnamed batch"}</button>
+                  </td>
+                  <td className="px-4 py-3 text-slate-600">{course.title}</td>
+                  <td className={`px-4 py-3 ${batch.mentor ? "text-slate-600" : "font-semibold text-rose-600"}`}>
+                    {batch.mentor ? fullName(batch.mentor) || batch.mentor.email : "Unassigned"}
+                  </td>
+                  <td className="px-4 py-3 text-slate-600">
+                    {Number(batch.student_count ?? batch.enrollment_count ?? batch.enrollments?.length ?? 0)} / {batch.max_capacity ?? 50}
+                  </td>
+                  <td className="whitespace-nowrap px-4 py-3 text-slate-600">
+                    {batch.start_date ? new Date(batch.start_date).toLocaleDateString("en-IN", { day: "numeric", month: "short", year: "numeric" }) : "Not set"}
+                  </td>
+                  <td className="px-4 py-3"><StatusBadge status={batch.status} /></td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      ) : (
+        <p className="border-t border-slate-100 px-4 py-4 text-sm text-slate-500">No batches created yet.</p>
+      )}
+
+      {empty.length > 0 && (
+        <div className="flex flex-wrap items-center gap-2 border-t border-slate-100 px-4 py-3">
+          <span className="text-sm text-slate-500">Courses without batches:</span>
+          {empty.map(({ course }) => (
+            <button key={course.id} type="button" onClick={() => onOpenCourse(course.id)} className="rounded-full border border-slate-200 px-3 py-1 text-xs font-semibold text-slate-700 hover:border-orange-400 hover:bg-orange-50">
+              {course.title}
+            </button>
+          ))}
+        </div>
+      )}
+    </section>
+  );
+};
 
 export const MetricSection = ({ metrics, courses, batches, onOpenBatch, onOpenCourse }) => (
-  <div className="space-y-10">
-    <MetricGroup
-      title="Admins"
-      description="Administrator accounts across the academy."
-      icon={<FaUserShield />}
-      metrics={[
-        { label: "Total Admins", value: metrics.admins, icon: <FaUserShield />, tone: "blue" },
-        { label: "Active Admins", value: metrics.activeAdmins, icon: <FaUserCheck />, tone: "green" },
-        { label: "Inactive Admins", value: metrics.inactiveAdmins, icon: <FaUserTimes />, tone: "rose" },
-      ]}
-    />
-    <MetricGroup
-      title="Colleges"
-      description="Active colleges have at least one enrolled or in-progress cohort student; individual enrollments are excluded."
-      icon={<FaBuilding />}
-      metrics={[
-        { label: "Total Colleges", value: metrics.total, icon: <FaBuilding />, tone: "blue" },
-        { label: "Active Colleges", value: metrics.activeColleges, icon: <FaCheckCircle />, tone: "green" },
-        { label: "Pending Colleges", value: metrics.pending, icon: <FaClipboardList />, tone: "amber" },
-        { label: "Approved Colleges", value: metrics.approved, icon: <FaCheck />, tone: "green" },
-        { label: "Rejected Colleges", value: metrics.rejected, icon: <FaUserTimes />, tone: "rose" },
-      ]}
-    />
-    <MetricGroup
-      title="Mentors"
-      description="Mentor account activity across the academy."
-      icon={<FaUsers />}
-      metrics={[
-        { label: "Total Mentors", value: metrics.mentors, icon: <FaUsers />, tone: "blue" },
-        { label: "Active Mentors", value: metrics.activeMentors, icon: <FaUserCheck />, tone: "green" },
-        { label: "Inactive Mentors", value: metrics.inactiveMentors, icon: <FaUserTimes />, tone: "rose" },
-      ]}
-    />
-    <MetricGroup
-      title="Students"
-      description="Student accounts and active learning participation."
-      icon={<FaUserGraduate />}
-      metrics={[
-        { label: "Student Accounts", value: metrics.students, icon: <FaUserGraduate />, tone: "rose" },
-        { label: "Enrolled Students", value: metrics.enrolledStudents, icon: <FaGraduationCap />, tone: "green" },
-      ]}
-    />
+  <div className="space-y-4">
+    <div className="grid gap-3 sm:grid-cols-2 2xl:grid-cols-4">
+      <StatCard title="Students" icon={<FaUserGraduate />} total={metrics.students}
+        rows={[["Enrolled", metrics.enrolledStudents, "bg-emerald-500"]]} />
+      <StatCard title="Mentors" icon={<FaUsers />} total={metrics.mentors}
+        rows={[["Active", metrics.activeMentors, "bg-emerald-500"], ["Inactive", metrics.inactiveMentors, "bg-rose-500"]]} />
+      <StatCard title="Colleges" icon={<FaBuilding />} total={metrics.total}
+        rows={[["Active", metrics.activeColleges, "bg-emerald-500"], ["Approved", metrics.approved, "bg-blue-500"], ["Pending", metrics.pending, "bg-amber-400"], ["Rejected", metrics.rejected, "bg-rose-500"]]} />
+      <StatCard title="Admins" icon={<FaUserShield />} total={metrics.admins}
+        rows={[["Active", metrics.activeAdmins, "bg-emerald-500"], ["Inactive", metrics.inactiveAdmins, "bg-rose-500"]]} />
+    </div>
     <CoursesAndBatchesSection
       activeBatches={metrics.activeBatches}
       courses={courses}
