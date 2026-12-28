@@ -16,21 +16,39 @@ const fullName = (user) => [user?.first_name, user?.middle_name, user?.last_name
 const isActiveMentor = (mentor) => mentor?.is_active !== false && mentor?.user?.is_active !== false;
 const dashboardPath = (slug) => `/admin-dashboard/${slug}`;
 
-export const HeroPanel = ({ isSuperadmin }) => (
-  <section className="relative overflow-hidden rounded-3xl bg-gradient-to-br from-slate-900 via-slate-900 to-slate-800 p-6 text-white">
-    <div aria-hidden="true" className="absolute -right-12 -top-20 h-56 w-56 rounded-full border-[22px] border-orange-500/60" />
-    <div className="relative">
-      <p className="text-sm text-slate-400">{new Date().toLocaleDateString("en-IN", { weekday: "long", day: "numeric", month: "long" })}</p>
-      <h2 className="mt-1 text-2xl font-black">{isSuperadmin ? "Academy Control Dashboard" : "College Partner Dashboard"}</h2>
-      <div className="mt-4 flex flex-wrap gap-2">
-        <Link to={dashboardPath("add-batch")} className="rounded-xl bg-orange-500 px-4 py-2 text-sm font-bold text-slate-900 hover:bg-orange-400">Add batch</Link>
-        {[["Add course", "add-course"], ["Add mentor", "add-mentor"], ["Mark attendance", "mark-attendance"]].map(([label, slug]) => (
-          <Link key={slug} to={dashboardPath(slug)} className="rounded-xl bg-white/10 px-4 py-2 text-sm font-semibold hover:bg-white/20">{label}</Link>
+export const HeroPanel = ({ isSuperadmin }) => {
+  const [now, setNow] = useState(() => new Date());
+  useEffect(() => {
+    const timer = setInterval(() => setNow(new Date()), 1000);
+    return () => clearInterval(timer);
+  }, []);
+  const hour = now.getHours();
+  const greeting = hour < 12 ? "Good morning ☀️" : hour < 17 ? "Good afternoon 🌤️" : "Good evening 🌙";
+
+  return (
+    <section className="relative overflow-hidden rounded-3xl bg-gradient-to-br from-slate-900 via-slate-900 to-orange-950 p-6 text-white sm:p-7">
+      <div aria-hidden="true" className="absolute -right-10 -top-24 h-64 w-64 rounded-full border-[24px] border-orange-500/30" />
+      <div className="relative flex flex-wrap items-center justify-between gap-5">
+        <div>
+          <p className="text-base font-bold text-orange-400">{greeting}</p>
+          <h2 className="mt-1 text-3xl font-black">{isSuperadmin ? "Academy Control Dashboard" : "College Partner Dashboard"}</h2>
+          <p className="mt-1 text-sm text-slate-300">Here’s what’s happening in your academy today.</p>
+        </div>
+        <div className="rounded-2xl border border-white/10 bg-white/10 px-5 py-3 text-right backdrop-blur">
+          <p className="text-3xl font-black tabular-nums">{now.toLocaleTimeString("en-IN", { hour: "2-digit", minute: "2-digit", second: "2-digit" })}</p>
+          <p className="text-sm text-slate-300">{now.toLocaleDateString("en-IN", { weekday: "long", day: "numeric", month: "long", year: "numeric" })}</p>
+        </div>
+      </div>
+      <div className="relative mt-5 flex flex-wrap gap-2">
+        {[["Add batch", "add-batch"], ["Add course", "add-course"], ["Add mentor", "add-mentor"], ["Mark attendance", "mark-attendance"]].map(([label, slug], index) => (
+          <Link key={slug} to={dashboardPath(slug)} className={`rounded-xl px-4 py-2 text-sm font-bold ${index === 0 ? "bg-orange-500 text-slate-900 hover:bg-orange-400" : "bg-white/10 hover:bg-white/20"}`}>
+            + {label}
+          </Link>
         ))}
       </div>
-    </div>
-  </section>
-);
+    </section>
+  );
+};
 
 const StatCard = ({ title, icon, total, part, partLabel, slug }) => {
   const percent = total ? Math.min(100, Math.round(((part || 0) / total) * 100)) : 0;
@@ -55,23 +73,26 @@ const AttentionPanel = ({ metrics, batches }) => {
   const noMentor = batches.filter((batch) => batch.status === "ACTIVE" && !batch.mentor).length;
   const notEnrolled = metrics.students != null && metrics.enrolledStudents != null ? metrics.students - metrics.enrolledStudents : 0;
   const tasks = [
-    [noMentor, "active batches without a mentor", "batch-data"],
-    [metrics.pending, "colleges waiting for approval", "pending-colleges"],
-    [notEnrolled, "students not enrolled yet", "student-accounts"],
-    [metrics.inactiveMentors, "inactive mentor accounts", "mentor-data"],
+    [noMentor, "Batches without mentor", "Assign mentor", "batch-data", <FaLayerGroup />, "bg-rose-500"],
+    [metrics.pending, "Colleges waiting", "Approve now", "pending-colleges", <FaBuilding />, "bg-amber-500"],
+    [notEnrolled, "Students not enrolled", "View students", "student-accounts", <FaUserGraduate />, "bg-blue-600"],
+    [metrics.inactiveMentors, "Inactive mentors", "Manage mentors", "mentor-data", <FaUserTimes />, "bg-slate-800"],
   ].filter(([count]) => count > 0);
 
   if (!tasks.length) return null;
 
   return (
-    <section className="rounded-2xl border border-amber-200 bg-amber-50 p-4">
-      <h3 className="font-bold text-slate-900">Needs your attention</h3>
-      <div className="mt-3 grid gap-2 md:grid-cols-2">
-        {tasks.map(([count, label, slug]) => (
-          <Link key={slug} to={dashboardPath(slug)} className="flex items-center gap-3 rounded-xl bg-white px-3 py-2.5 text-sm hover:bg-orange-100">
-            <span className="min-w-8 text-center text-xl font-black text-orange-600">{count}</span>
-            <span className="flex-1 text-slate-700">{label}</span>
-            <span className="font-bold text-slate-900">Review</span>
+    <section>
+      <h3 className="mb-3 font-bold text-slate-900">Needs your attention</h3>
+      <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
+        {tasks.map(([count, label, action, slug, icon, color]) => (
+          <Link key={slug} to={dashboardPath(slug)} className={`rounded-2xl p-4 text-white transition hover:brightness-110 ${color}`}>
+            <div className="flex items-center justify-between">
+              <span className="text-3xl font-black">{count}</span>
+              <span className="flex h-10 w-10 items-center justify-center rounded-xl bg-white/20">{icon}</span>
+            </div>
+            <p className="mt-2 text-sm font-semibold">{label}</p>
+            <p className="mt-3 border-t border-white/20 pt-2 text-xs font-bold">{action}</p>
           </Link>
         ))}
       </div>
@@ -479,17 +500,67 @@ const useFormPopup = (loading, resetValue) => {
   return [open, setOpen];
 };
 
-const PageBar = ({ title, subtitle, buttonText, onAdd }) => (
-  <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl bg-slate-900 px-5 py-4 text-white">
-    <div>
-      <h3 className="text-lg font-black">{title}</h3>
-      <p className="text-sm text-slate-300">{subtitle}</p>
+const PageBar = ({ title, subtitle, buttonText, onAdd, stats = [] }) => (
+  <div className="relative overflow-hidden rounded-3xl bg-gradient-to-br from-slate-900 via-slate-900 to-orange-950 p-5 text-white sm:p-6">
+    <div aria-hidden="true" className="absolute -right-10 -top-24 h-56 w-56 rounded-full border-[22px] border-orange-500/30" />
+    <div className="relative flex flex-wrap items-center justify-between gap-4">
+      <div>
+        <h3 className="text-2xl font-black">{title}</h3>
+        <p className="text-sm text-slate-300">{subtitle}</p>
+      </div>
+      <button type="button" onClick={onAdd} className="inline-flex items-center gap-2 rounded-xl bg-orange-500 px-5 py-3 text-sm font-black text-slate-900 hover:bg-orange-400">
+        <FaPlus /> {buttonText}
+      </button>
     </div>
-    <button type="button" onClick={onAdd} className="inline-flex items-center gap-2 rounded-xl bg-orange-500 px-5 py-2.5 text-sm font-black text-slate-900 hover:bg-orange-400">
-      <FaPlus /> {buttonText}
-    </button>
+    <div className="relative mt-4 flex flex-wrap gap-3">
+      {stats.map(([label, value]) => (
+        <div key={label} className="min-w-28 rounded-2xl bg-white/10 px-4 py-2">
+          <p className="text-2xl font-black">{value}</p>
+          <p className="text-xs text-slate-300">{label}</p>
+        </div>
+      ))}
+    </div>
   </div>
 );
+
+const DataList = ({ rows, columns, searchText, emptyText }) => {
+  const [term, setTerm] = useState("");
+  const visible = rows.filter((row) => searchText(row).toLowerCase().includes(term.trim().toLowerCase()));
+
+  return (
+    <section className="overflow-hidden rounded-2xl border border-slate-200 bg-white">
+      <div className="flex flex-wrap items-center justify-between gap-3 border-b border-slate-100 p-3">
+        <div className="relative w-full max-w-xs">
+          <FaSearch className="absolute left-3 top-1/2 -translate-y-1/2 text-xs text-slate-400" />
+          <input value={term} onChange={(event) => setTerm(event.target.value)} placeholder="Search…" aria-label="Search" className="h-10 w-full rounded-xl border border-slate-200 pl-9 pr-3 text-sm outline-none focus:border-orange-500" />
+        </div>
+        <span className="text-sm text-slate-500">{visible.length} of {rows.length}</span>
+      </div>
+      {visible.length ? (
+        <div className="overflow-x-auto">
+          <table className="w-full min-w-[760px] text-left text-sm">
+            <thead className="bg-slate-50 text-slate-500">
+              <tr>{columns.map(([head]) => <th key={head} className="whitespace-nowrap px-4 py-3 font-semibold">{head}</th>)}</tr>
+            </thead>
+            <tbody className="divide-y divide-slate-100">
+              {visible.map((row) => (
+                <tr key={row.id} className="hover:bg-orange-50">
+                  {columns.map(([head, render]) => <td key={head} className="px-4 py-3 text-slate-600">{render(row)}</td>)}
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      ) : (
+        <p className="p-8 text-center text-sm text-slate-500">{emptyText}</p>
+      )}
+    </section>
+  );
+};
+
+const bold = (text) => <span className="font-bold text-slate-900">{text}</span>;
+const shortDate = (value) =>
+  value ? new Date(value).toLocaleDateString("en-IN", { day: "numeric", month: "short", year: "numeric" }) : "Not set";
 
 const FormPopup = ({ title, subtitle, icon, loading, submitText, onClose, onSubmit, children }) => (
   <div className="fixed inset-0 z-[60] flex items-center justify-center bg-slate-900/60 p-4 backdrop-blur-sm" onMouseDown={(event) => { if (event.target === event.currentTarget) onClose(); }}>
@@ -561,8 +632,21 @@ export const MentorFormPanel = ({ form, errors, loading, imageFile, onImageChang
 
   return (
     <div className="space-y-4">
-      <PageBar title={`Mentors (${mentors.length})`} subtitle="Create mentor accounts and profiles." buttonText="Add mentor" onAdd={() => setOpen(true)} />
-      <UserTable users={mentors} emptyText="No mentors found." />
+      <PageBar title="Mentors" subtitle="Mentor accounts, contacts and subjects." buttonText="Add mentor" onAdd={() => setOpen(true)}
+        stats={[["Total", mentors.length], ["Active", mentors.filter(isActiveMentor).length], ["Inactive", mentors.length - mentors.filter(isActiveMentor).length]]} />
+
+      <DataList
+        rows={mentors}
+        searchText={(mentor) => `${fullName(mentor)} ${mentor.email || ""}`}
+        emptyText="No mentors found."
+        columns={[
+          ["Name", (mentor) => bold(fullName(mentor) || "Unnamed")],
+          ["Email", (mentor) => (mentor.email?.startsWith("mentor-roster-") ? "Not added" : mentor.email)],
+          ["Phone", (mentor) => mentor.phone_number || mentor.mentor_profile?.phone_number || "Not added"],
+          ["Subjects", (mentor) => [mentor.mentor_profile?.subjects].flat().filter(Boolean).join(", ") || "Not added"],
+          ["Status", (mentor) => <StatusBadge status={isActiveMentor(mentor) ? "ACTIVE" : "INACTIVE"} />],
+        ]}
+      />
 
       {open && (
         <FormPopup title="Add mentor" subtitle="Create a mentor account and profile." icon={<FaUsers />} loading={loading} submitText="Create mentor" onClose={() => setOpen(false)} onSubmit={onSubmit}>
@@ -615,23 +699,22 @@ export const CourseFormPanel = ({ form, errors, loading, onChange, onSubmit, cou
 
   return (
     <div className="space-y-4">
-      <PageBar title={`Courses (${courses.length})`} subtitle="Create a course before assigning batches." buttonText="Add course" onAdd={() => setOpen(true)} />
+      <PageBar title="Courses" subtitle="Create a course before assigning batches." buttonText="Add course" onAdd={() => setOpen(true)}
+        stats={[["Total", courses.length], ["Active", courses.filter((course) => course.is_active !== false).length]]} />
 
-      {courses.length ? (
-        <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
-          {courses.map((course) => (
-            <article key={course.id} className="rounded-2xl border border-slate-200 bg-white p-4">
-              <h4 className="font-bold text-slate-900">{course.title}</h4>
-              <p className="mt-2 flex items-center justify-between text-sm text-slate-500">
-                <span className="rounded-full bg-orange-50 px-2.5 py-1 text-xs font-bold text-orange-700">{course.category}</span>
-                {formatCourseDuration(course.duration_weeks)}
-              </p>
-            </article>
-          ))}
-        </div>
-      ) : (
-        <EmptyState text="No courses yet." />
-      )}
+      <DataList
+        rows={courses}
+        searchText={(course) => `${course.title || ""} ${course.category || ""}`}
+        emptyText="No courses found."
+        columns={[
+          ["Course", (course) => bold(course.title)],
+          ["Category", (course) => <span className="rounded-full bg-orange-50 px-2.5 py-1 text-xs font-bold text-orange-700">{course.category}</span>],
+          ["Duration", (course) => formatCourseDuration(course.duration_weeks)],
+          ["Fee with GST", (course) => `₹${formatCoursePrice(getCoursePricing(course).totalPrice)}`],
+          ["Created", (course) => shortDate(course.created_at)],
+          ["Status", (course) => <StatusBadge status={course.is_active === false ? "INACTIVE" : "ACTIVE"} />],
+        ]}
+      />
 
       {open && (
         <FormPopup title="Add course" subtitle="Fill in the course details." icon={<FaBookOpen />} loading={loading} submitText="Create course" onClose={() => setOpen(false)} onSubmit={onSubmit}>
@@ -697,17 +780,24 @@ export const BatchFormPanel = ({ form, errors, loading, courses, mentors, batche
 
   return (
     <div className="space-y-4">
-      <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl bg-slate-900 px-5 py-4 text-white">
-        <div>
-          <h3 className="text-lg font-black">Batches ({batches.length})</h3>
-          <p className="text-sm text-slate-300">{batches.filter((batch) => !batch.mentor).length} without a mentor</p>
-        </div>
-        <button type="button" onClick={() => setOpen(true)} className="inline-flex items-center gap-2 rounded-xl bg-orange-500 px-5 py-2.5 text-sm font-black text-slate-900 hover:bg-orange-400">
-          <FaPlus /> Add batch
-        </button>
-      </div>
+      <PageBar title="Batches" subtitle="Schedule, mentor and seats for every batch." buttonText="Add batch" onAdd={() => setOpen(true)}
+        stats={[["Total", batches.length], ["Active", batches.filter((batch) => batch.status === "ACTIVE").length], ["Without mentor", batches.filter((batch) => !batch.mentor).length]]} />
 
-      <BatchTable batches={withCourse(batches, courses)} />
+      <DataList
+        rows={withCourse(batches, courses)}
+        searchText={(batch) => `${batch.batch_name || ""} ${batch.course?.title || ""} ${fullName(batch.mentor)}`}
+        emptyText="No batches found."
+        columns={[
+          ["Batch", (batch) => bold(batch.batch_name)],
+          ["Course", (batch) => batch.course?.title || "N/A"],
+          ["Mentor", (batch) => (batch.mentor ? fullName(batch.mentor) || batch.mentor.email : <span className="font-semibold text-rose-600">Unassigned</span>)],
+          ["Timing", (batch) => batch.batch_timing],
+          ["Start", (batch) => shortDate(batch.start_date)],
+          ["End", (batch) => shortDate(batch.end_date)],
+          ["Seats", (batch) => `${batch.student_count ?? batch.enrollment_count ?? batch.enrollments?.length ?? 0} / ${batch.max_capacity ?? 50}`],
+          ["Status", (batch) => <StatusBadge status={batch.status} />],
+        ]}
+      />
 
       {open && (
         <div className="fixed inset-0 z-[60] flex items-center justify-center bg-slate-900/60 p-4 backdrop-blur-sm" onMouseDown={(event) => { if (event.target === event.currentTarget) setOpen(false); }}>
