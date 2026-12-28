@@ -519,26 +519,13 @@ export const OperationsPanel = () => {
 };
 
 export const CourseDataPanel = ({ courses, onOpenCourse, isSuperadmin, onEditPricing, onEditDuration }) => (
-  <Panel>
-    <div className="mb-6 flex items-center justify-between gap-4 flex-wrap">
-      <div className="flex items-center gap-4">
-        <div className="flex h-12 w-12 items-center justify-center rounded-2xl bg-orange-500 text-xl text-slate-900">
-          <FaBookOpen />
-        </div>
-        <div>
-          <h3 className="text-2xl font-black">Course Data</h3>
-          <p className="text-slate-500">Existing courses available for individual enrollment and batch creation.</p>
-        </div>
-      </div>
-      {isSuperadmin && (
-        <span className="inline-flex items-center gap-1.5 rounded-full bg-purple-50 border border-purple-200 px-3 py-1 text-xs font-bold text-purple-700 shadow-2xs">
-          <FaTag className="text-[10px]" />
-          Superadmin: Pricing, Discounts &amp; Duration Enabled
-        </span>
-      )}
-    </div>
+  <div className="space-y-5">
+    <header className="rounded-3xl bg-slate-900 p-6 text-white sm:p-8">
+      <h3 className="text-3xl font-black">Courses</h3>
+      <p className="mt-1 text-sm text-slate-300">{courses.length} courses available for enrollment and batch creation.</p>
+    </header>
     <CourseTable courses={courses} onOpenCourse={onOpenCourse} isSuperadmin={isSuperadmin} onEditPricing={onEditPricing} onEditDuration={onEditDuration} />
-  </Panel>
+  </div>
 );
 
 export const BatchDataPanel = ({
@@ -568,54 +555,23 @@ export const BatchDataPanel = ({
     });
   }, [batches, filterCourse, searchTerm]);
 
+  const control = "h-12 rounded-2xl border border-slate-200 bg-white px-4 text-sm outline-none focus:border-orange-500 focus:ring-4 focus:ring-orange-100";
+
   return (
-    <Panel>
-      <div className="mb-6 flex flex-col gap-4 lg:flex-row lg:items-center lg:justify-between">
-        <div className="flex items-center gap-4">
-          <div className="flex h-12 w-12 items-center justify-center rounded-2xl bg-orange-500 text-xl text-slate-900">
-            <FaLayerGroup />
-          </div>
-          <div>
-            <h3 className="text-2xl font-black text-slate-900">Batch Management &amp; Teachers</h3>
-            <p className="text-slate-500 text-sm">
-              Manage instructors, substitute coverage, and view student allocations across academy batches.
-            </p>
-          </div>
-        </div>
-
-        <div className="flex flex-wrap items-center gap-3">
-          <select
-            value={filterCourse}
-            onChange={(e) => setFilterCourse(e.target.value)}
-            className="rounded-xl border border-slate-200 bg-white px-3 py-2 text-xs font-semibold text-slate-700 shadow-2xs focus:border-orange-500 focus:outline-hidden"
-          >
-            <option value="">All Courses</option>
-            {courses?.map((c) => (
-              <option key={c.id} value={c.id}>
-                {c.title}
-              </option>
-            ))}
-          </select>
-          <div className="relative">
-            <FaSearch className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-400 text-xs" />
-            <input
-              type="text"
-              placeholder="Search batches..."
-              value={searchTerm}
-              onChange={(e) => setSearchTerm(e.target.value)}
-              className="rounded-xl border border-slate-200 bg-white pl-8 pr-3 py-2 text-xs font-medium text-slate-700 shadow-2xs placeholder:text-slate-400 focus:border-orange-500 focus:outline-hidden"
-            />
-          </div>
-        </div>
+    <div className="space-y-5">
+      <header className="rounded-3xl bg-slate-900 p-6 text-white sm:p-8">
+        <h3 className="text-3xl font-black">Batches</h3>
+        <p className="mt-1 text-sm text-slate-300">Manage mentors, substitute cover and student rosters.</p>
+      </header>
+      <div className="flex flex-wrap justify-end gap-3">
+        <select aria-label="Filter by course" value={filterCourse} onChange={(e) => setFilterCourse(e.target.value)} className={control}>
+          <option value="">All courses</option>
+          {courses?.map((c) => <option key={c.id} value={c.id}>{c.title}</option>)}
+        </select>
+        <input type="search" aria-label="Search batches" placeholder="Search batch, course or mentor" value={searchTerm} onChange={(e) => setSearchTerm(e.target.value)} className={`${control} w-full sm:w-80`} />
       </div>
-
-      <BatchTable
-        batches={withCourse(filteredBatches, courses)}
-        onManageMentors={onManageMentors}
-        onViewRoster={onViewRoster}
-        onOpenBatch={onOpenBatch}
-      />
-    </Panel>
+      <BatchTable batches={withCourse(filteredBatches, courses)} onManageMentors={onManageMentors} onViewRoster={onViewRoster} onOpenBatch={onOpenBatch} />
+    </div>
   );
 };
 
@@ -1030,137 +986,55 @@ export const BatchFormPanel = ({ form, errors, loading, courses, mentors, batche
 
 export const BatchTable = ({ batches, onManageMentors, onViewRoster, onOpenBatch }) =>
   batches.length ? (
-    <div className="overflow-x-auto rounded-xl border border-slate-200 bg-white">
-      <table className="w-full text-left text-sm">
-        <thead className="bg-slate-900 text-xs font-bold uppercase text-white">
-          <tr>
-            <th className="py-3 px-4">Batch Details</th>
-            <th className="py-3 px-4">Course</th>
-            <th className="py-3 px-4">Primary Instructor</th>
-            <th className="py-3 px-4">Substitute Coverage</th>
-            <th className="py-3 px-4">Students</th>
-            <th className="py-3 px-4">Status</th>
-            {(onManageMentors || onViewRoster || onOpenBatch) && <th className="py-3 px-4 text-right">Actions</th>}
-          </tr>
-        </thead>
-        <tbody className="divide-y divide-slate-100">
-          {batches.map((batch) => {
-            const activeSub = (batch.substitutes || []).find((s) => s.status === "ACTIVE") || batch.substitutes?.[0];
-            const studentCount = batch.student_count ?? batch.enrollment_count ?? batch.enrollments?.length ?? 0;
+    <ul className="grid gap-4 xl:grid-cols-2">
+      {batches.map((batch) => {
+        const sub = (batch.substitutes || []).find((s) => s.status === "ACTIVE");
+        const students = Number(batch.student_count ?? batch.enrollment_count ?? batch.enrollments?.length ?? 0);
+        const seats = batch.max_capacity || 50;
+        const action = "rounded-xl border border-slate-200 px-4 py-2 text-xs font-bold text-slate-700 hover:border-orange-500 hover:bg-orange-50";
+        return (
+          <li key={batch.id} className="flex flex-col rounded-3xl border border-slate-200 bg-white p-5 transition hover:border-orange-400 hover:shadow-lg">
+            <div className="flex items-start justify-between gap-3">
+              <div>
+                <h4 className="text-xl font-extrabold text-slate-900">{batch.batch_name}</h4>
+                <p className="text-sm text-slate-500">{batch.course?.title || "No course"}</p>
+              </div>
+              <StatusBadge status={batch.status} />
+            </div>
 
-            return (
-              <tr key={batch.id} className="hover:bg-slate-50/70 transition">
-                <td className="py-3.5 px-4 font-semibold text-slate-900">
-                  <div
-                    onClick={() => onOpenBatch?.(batch)}
-                    className={`text-sm font-bold ${onOpenBatch ? "cursor-pointer text-orange-600 hover:underline" : "text-slate-900"}`}
-                  >
-                    {batch.batch_name}
-                  </div>
-                  <div className="mt-0.5 inline-flex items-center gap-1.5">
-                    <span className="rounded-md bg-orange-50 px-2 py-0.5 text-[11px] font-bold text-orange-700 border border-orange-200">
-                      {batch.batch_timing} BATCH
-                    </span>
-                    {batch.start_date && (
-                      <span className="text-[11px] text-slate-400">
-                        Starts {new Date(batch.start_date).toLocaleDateString()}
-                      </span>
-                    )}
-                  </div>
-                </td>
+            <dl className="mt-4 grid grid-cols-2 gap-4 text-sm">
+              <div><dt className="text-slate-500">Timing</dt><dd className="font-bold capitalize text-slate-900">{String(batch.batch_timing || "Not set").toLowerCase()}</dd></div>
+              <div><dt className="text-slate-500">Starts</dt><dd className="font-bold text-slate-900">{shortDate(batch.start_date)}</dd></div>
+              <div className="min-w-0">
+                <dt className="text-slate-500">Mentor</dt>
+                <dd className={`break-words font-bold ${batch.mentor ? "text-slate-900" : "text-rose-600"}`}>{batch.mentor ? fullName(batch.mentor) || batch.mentor.email : "Not assigned"}</dd>
+              </div>
+              <div>
+                <dt className="text-slate-500">Students</dt>
+                <dd className="font-bold text-slate-900">{students} of {seats} seats</dd>
+                <div className="mt-1 h-1.5 overflow-hidden rounded-full bg-slate-100"><div className="h-full bg-orange-500" style={{ width: `${Math.min(100, (students / seats) * 100)}%` }} /></div>
+              </div>
+            </dl>
 
-                <td className="py-3.5 px-4 text-slate-600">
-                  <div className="font-semibold text-slate-900">{batch.course?.title || "N/A"}</div>
-                  <div className="text-xs text-slate-400">{batch.course?.category || "Course"}</div>
-                </td>
+            {sub && (
+              <p className="mt-4 rounded-xl bg-amber-50 px-3 py-2 text-xs font-semibold text-amber-900">
+                Substitute: {fullName(sub.substitute_mentor) || sub.substitute_mentor?.email || "Assigned"}, {shortDate(sub.start_date)} to {shortDate(sub.end_date)}
+              </p>
+            )}
 
-                <td className="py-3.5 px-4">
-                  {batch.mentor ? (
-                    <div>
-                      <div className="font-semibold text-slate-800 text-sm">
-                        {fullName(batch.mentor) || batch.mentor.email}
-                      </div>
-                      <div className="text-xs text-slate-500">{batch.mentor.email}</div>
-                    </div>
-                  ) : (
-                    <span className="text-xs text-rose-500 font-semibold">Unassigned</span>
-                  )}
-                </td>
-
-                <td className="py-3.5 px-4">
-                  {activeSub && activeSub.status === "ACTIVE" ? (
-                    <div className="flex flex-col gap-0.5">
-                      <span className="inline-flex items-center gap-1 rounded-md bg-amber-50 px-2 py-0.5 text-xs font-bold text-amber-800 border border-amber-200">
-                        <span className="h-1.5 w-1.5 rounded-full bg-amber-500 animate-pulse" />
-                        {fullName(activeSub.substitute_mentor) || activeSub.substitute_mentor?.email || "Substitute"}
-                      </span>
-                      <span className="text-[11px] text-slate-500">
-                        {activeSub.start_date?.slice(0, 10)} to {activeSub.end_date?.slice(0, 10)}
-                      </span>
-                    </div>
-                  ) : (
-                    <span className="text-xs text-slate-400">None Active</span>
-                  )}
-                </td>
-
-                <td className="py-3.5 px-4">
-                  <button
-                    type="button"
-                    onClick={() => onViewRoster?.(batch)}
-                    className="inline-flex items-center gap-1.5 rounded-full bg-slate-100 hover:bg-slate-200 px-3 py-1 text-xs font-bold text-slate-700 transition"
-                  >
-                    <span>{studentCount} Students</span>
-                    <FaEye className="text-slate-400 text-[10px]" />
-                  </button>
-                </td>
-
-                <td className="py-3.5 px-4">
-                  <StatusBadge status={batch.status} />
-                </td>
-
-                {(onManageMentors || onViewRoster || onOpenBatch) && (
-                  <td className="py-3.5 px-4 text-right">
-                    <div className="inline-flex items-center gap-2">
-                      {onOpenBatch && (
-                        <button
-                          type="button"
-                          onClick={() => onOpenBatch(batch)}
-                          className="rounded-lg border border-slate-200 bg-white hover:bg-slate-50 px-2.5 py-1.5 text-xs font-bold text-slate-700 shadow-2xs transition inline-flex items-center gap-1.5"
-                          title="View batch details and actions"
-                        >
-                          <FaEye className="text-slate-500 text-xs" />
-                          <span>View</span>
-                        </button>
-                      )}
-                      {onManageMentors && (
-                        <button
-                          type="button"
-                          onClick={() => onManageMentors(batch)}
-                          className="rounded-lg border border-indigo-200 bg-indigo-50 hover:bg-indigo-100 px-2.5 py-1.5 text-xs font-bold text-indigo-700 shadow-2xs transition"
-                          title="Manage primary and substitute instructors"
-                        >
-                          Manage Mentors
-                        </button>
-                      )}
-                      {onViewRoster && (
-                        <button
-                          type="button"
-                          onClick={() => onViewRoster(batch)}
-                          className="rounded-lg border border-orange-200 bg-orange-50 hover:bg-orange-100 px-2.5 py-1.5 text-xs font-bold text-orange-700 shadow-2xs transition"
-                          title="View enrolled students roster"
-                        >
-                          Roster
-                        </button>
-                      )}
-                    </div>
-                  </td>
-                )}
-              </tr>
-            );
-          })}
-        </tbody>
-      </table>
-    </div>
+            <div className="mt-5 flex flex-wrap gap-2 border-t border-slate-100 pt-4">
+              {onManageMentors && (
+                <button type="button" onClick={() => onManageMentors(batch)} className="rounded-xl bg-orange-500 px-4 py-2 text-xs font-black text-slate-900 hover:bg-orange-400">
+                  {batch.mentor ? "Manage mentors" : "Assign mentor"}
+                </button>
+              )}
+              {onViewRoster && <button type="button" onClick={() => onViewRoster(batch)} className={action}>Student roster</button>}
+              {onOpenBatch && <button type="button" onClick={() => onOpenBatch(batch)} className={`${action} ml-auto`}>View details</button>}
+            </div>
+          </li>
+        );
+      })}
+    </ul>
   ) : (
-    <EmptyState text="No batches created yet." />
+    <EmptyState text="No batches found." />
   );
