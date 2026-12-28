@@ -14,7 +14,7 @@ const trainerProfiles = [
 const internProfiles = [
   { name: "Pravesh Yadav", photo: "/images/team/pravesh-yadav.jpg", focus: "Full Stack Developer Intern", bio: "Contributes to full stack projects while building practical experience across frontend interfaces, backend services and complete application workflows." },
   { name: "Swaraj Basu", photo: "/images/team/swaraj-basu.jpg", focus: "Full Stack Developer Intern", bio: "Turns product requirements into working features and grows hands-on experience across modern frontend and backend development." },
-  { name: "Aniket Kumar", photo: null, focus: "Full Stack Developer Intern", bio: "Builds practical understanding of how user interfaces, APIs and backend services connect in end-to-end web applications." },
+  { name: "Aniket Kumar", photo: "/images/team/aniket-kumar.jpg", focus: "Full Stack Developer Intern", bio: "Builds practical understanding of how user interfaces, APIs and backend services connect in end-to-end web applications." },
 ];
 
 const founderProfile = {
