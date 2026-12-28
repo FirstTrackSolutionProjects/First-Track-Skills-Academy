@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { toast } from "react-toastify";
 import { Link } from "react-router-dom";
 import { FaBookOpen, FaBuilding, FaCalendarCheck, FaCheck, FaChevronDown, FaClipboardList, FaCreditCard, FaExchangeAlt, FaExclamationTriangle, FaExternalLinkAlt, FaEye, FaEyeSlash, FaGraduationCap, FaHistory, FaLayerGroup, FaPaperPlane, FaPlus, FaSearch, FaSpinner, FaSyncAlt, FaTag, FaTimes, FaTrashAlt, FaUserCheck, FaUserGraduate, FaUserShield, FaUserTie, FaUserTimes, FaUsers, FaBan, FaCheckCircle } from "react-icons/fa";
@@ -455,6 +455,84 @@ export const BatchDataPanel = ({
   );
 };
 
+const useFormPopup = (loading, resetValue) => {
+  const [open, setOpen] = useState(false);
+  const wasLoading = useRef(false);
+
+  // close after a successful save (the parent clears the form)
+  useEffect(() => {
+    if (wasLoading.current && !loading && !resetValue) setOpen(false);
+    wasLoading.current = loading;
+  }, [loading, resetValue]);
+
+  useEffect(() => {
+    if (!open) return undefined;
+    const onKey = (event) => { if (event.key === "Escape") setOpen(false); };
+    document.body.style.overflow = "hidden";
+    window.addEventListener("keydown", onKey);
+    return () => {
+      window.removeEventListener("keydown", onKey);
+      document.body.style.overflow = "auto";
+    };
+  }, [open]);
+
+  return [open, setOpen];
+};
+
+const PageBar = ({ title, subtitle, buttonText, onAdd }) => (
+  <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl bg-slate-900 px-5 py-4 text-white">
+    <div>
+      <h3 className="text-lg font-black">{title}</h3>
+      <p className="text-sm text-slate-300">{subtitle}</p>
+    </div>
+    <button type="button" onClick={onAdd} className="inline-flex items-center gap-2 rounded-xl bg-orange-500 px-5 py-2.5 text-sm font-black text-slate-900 hover:bg-orange-400">
+      <FaPlus /> {buttonText}
+    </button>
+  </div>
+);
+
+const FormPopup = ({ title, subtitle, icon, loading, submitText, onClose, onSubmit, children }) => (
+  <div className="fixed inset-0 z-[60] flex items-center justify-center bg-slate-900/60 p-4 backdrop-blur-sm" onMouseDown={(event) => { if (event.target === event.currentTarget) onClose(); }}>
+    <form role="dialog" aria-modal="true" aria-label={title} onSubmit={onSubmit} className="flex max-h-[92vh] w-full max-w-2xl flex-col overflow-hidden rounded-2xl bg-white shadow-2xl">
+      <div className="flex shrink-0 items-center gap-3 bg-slate-900 px-5 py-4 text-white">
+        <span className="flex h-11 w-11 items-center justify-center rounded-xl bg-orange-500 text-slate-900">{icon}</span>
+        <div>
+          <h3 className="text-lg font-black">{title}</h3>
+          <p className="text-sm text-slate-300">{subtitle}</p>
+        </div>
+        <button type="button" onClick={onClose} aria-label="Close" className="ml-auto rounded-lg p-2 text-slate-300 hover:bg-white/10 hover:text-white"><FaTimes /></button>
+      </div>
+      <div className="grid min-h-0 gap-4 overflow-y-auto p-5 md:grid-cols-6">{children}</div>
+      <div className="flex shrink-0 justify-end gap-2 border-t border-slate-100 bg-slate-50 px-5 py-3">
+        <button type="button" onClick={onClose} className="rounded-xl border border-slate-200 bg-white px-5 py-3 text-sm font-bold text-slate-700">Cancel</button>
+        <button type="submit" disabled={loading} className="inline-flex items-center gap-2 rounded-xl bg-orange-500 px-6 py-3 text-sm font-black text-slate-900 hover:bg-orange-400 disabled:opacity-60">
+          {loading ? <FaSpinner className="animate-spin" /> : <FaPlus />}
+          {loading ? "Saving…" : submitText}
+        </button>
+      </div>
+    </form>
+  </div>
+);
+
+const PopupInput = ({ form, errors, onChange, name, label, span = "md:col-span-3", errorKey = name, type = "text", required, ...rest }) => {
+  const [show, setShow] = useState(false);
+  const isPassword = type === "password";
+  return (
+    <div className={span}>
+      <BatchField label={label} error={errors[errorKey]} required={required}>
+        <span className="relative block">
+          <input {...rest} name={name} type={isPassword && show ? "text" : type} value={form[name] ?? ""} required={required} onChange={(event) => onChange(name, event.target.value)} className={`${batchInput(errors[errorKey])} ${isPassword ? "pr-11" : ""}`} />
+          {isPassword && (
+            <button type="button" onClick={() => setShow(!show)} aria-label={show ? "Hide password" : "Show password"} className="absolute right-3 top-1/2 -translate-y-1/3 text-slate-400">
+              {show ? <FaEyeSlash /> : <FaEye />}
+            </button>
+          )}
+        </span>
+      </BatchField>
+    </div>
+  );
+};
+
 export const AdminFormPanel = ({ form, errors, loading, imageFile, onImageChange, onChange, onSubmit }) => (
   <Panel>
     <FormHeader icon={<FaUserShield />} title="Add Admin" text="Create an admin account for academy operations." />
@@ -477,28 +555,38 @@ export const AdminFormPanel = ({ form, errors, loading, imageFile, onImageChange
   </Panel>
 );
 
-export const MentorFormPanel = ({ form, errors, loading, imageFile, onImageChange, onChange, onSubmit }) => (
-  <Panel>
-    <FormHeader icon={<FaUsers />} title="Add Mentor" text="Create a mentor account and profile." />
-    <form onSubmit={onSubmit} className="grid gap-5">
-      <div className="grid gap-5 md:grid-cols-3">
-        <FormField label="First Name" name="first_name" value={form.first_name} error={errors.first_name} onChange={onChange} required />
-        <FormField label="Middle Name" name="middle_name" value={form.middle_name} error={errors.middle_name} onChange={onChange} />
-        <FormField label="Last Name" name="last_name" value={form.last_name} error={errors.last_name} onChange={onChange} />
-      </div>
-      <div className="grid gap-5 md:grid-cols-2">
-        <FormField label="Email" type="email" name="email" value={form.email} error={errors.email} onChange={onChange} required />
-        <FormField label="Phone Number" name="phone_number" value={form.phone_number} error={errors.phone_number} onChange={onChange} />
-        <FormField label="Password" type="password" name="password" value={form.password} error={errors.password} onChange={onChange} required />
-        <FormField label="Confirm Password" type="password" name="confirm_password" value={form.confirm_password} error={errors.confirm_password} onChange={onChange} required />
-      </div>
-      <FormField label="Subjects" name="subjects_text" value={form.subjects_text} error={errors.subjects} onChange={onChange} placeholder="Frontend, Backend, Database" required />
-      <TextAreaField label="Bio" name="bio" value={form.bio} error={errors.bio} onChange={onChange} />
-      <RequiredImageField label="Mentor Profile Image" imageFile={imageFile} error={errors.profile_image} onChange={onImageChange} />
-      <SubmitButton loading={loading} text="Create Mentor" />
-    </form>
-  </Panel>
-);
+export const MentorFormPanel = ({ form, errors, loading, imageFile, onImageChange, onChange, onSubmit, mentors = [] }) => {
+  const [open, setOpen] = useFormPopup(loading, form.first_name);
+  const field = { form, errors, onChange };
+
+  return (
+    <div className="space-y-4">
+      <PageBar title={`Mentors (${mentors.length})`} subtitle="Create mentor accounts and profiles." buttonText="Add mentor" onAdd={() => setOpen(true)} />
+      <UserTable users={mentors} emptyText="No mentors found." />
+
+      {open && (
+        <FormPopup title="Add mentor" subtitle="Create a mentor account and profile." icon={<FaUsers />} loading={loading} submitText="Create mentor" onClose={() => setOpen(false)} onSubmit={onSubmit}>
+          <PopupInput {...field} name="first_name" label="First name" span="md:col-span-2" required />
+          <PopupInput {...field} name="middle_name" label="Middle name" span="md:col-span-2" />
+          <PopupInput {...field} name="last_name" label="Last name" span="md:col-span-2" />
+          <PopupInput {...field} name="email" label="Email" type="email" autoComplete="off" required />
+          <PopupInput {...field} name="phone_number" label="Phone number" type="tel" />
+          <PopupInput {...field} name="password" label="Password" type="password" autoComplete="new-password" required />
+          <PopupInput {...field} name="confirm_password" label="Confirm password" type="password" autoComplete="new-password" required />
+          <PopupInput {...field} name="subjects_text" errorKey="subjects" label="Subjects" span="md:col-span-6" placeholder="Frontend, Backend, Database" required />
+          <div className="md:col-span-6">
+            <BatchField label="Bio" error={errors.bio}>
+              <textarea rows={3} value={form.bio} onChange={(event) => onChange("bio", event.target.value)} className={`${batchInput(errors.bio)} !h-auto py-2`} />
+            </BatchField>
+          </div>
+          <div className="md:col-span-6">
+            <RequiredImageField label="Mentor Profile Image" imageFile={imageFile} error={errors.profile_image} onChange={onImageChange} />
+          </div>
+        </FormPopup>
+      )}
+    </div>
+  );
+};
 
 const RequiredImageField = ({ label, imageFile, error, onChange }) => (
   <label className="block">
@@ -521,37 +609,56 @@ const RequiredImageField = ({ label, imageFile, error, onChange }) => (
   </label>
 );
 
-export const CourseFormPanel = ({ form, errors, loading, onChange, onSubmit }) => (
-  <Panel>
-    <FormHeader icon={<FaBookOpen />} title="Add Course" text="Create a course before assigning batches." />
-    <form onSubmit={onSubmit} className="grid gap-5">
-      <div className="grid gap-5 md:grid-cols-2">
-        <FormField label="Title" name="title" value={form.title} error={errors.title} onChange={onChange} required />
-        <FormField label="Slug" name="slug" value={form.slug} error={errors.slug} onChange={onChange} placeholder="optional" />
-        <SelectField label="Category" name="category" value={form.category} error={errors.category} onChange={onChange}>
-          <option value="FRONTEND">Frontend</option>
-          <option value="BACKEND">Backend</option>
-          <option value="DATABASE">Database</option>
-          <option value="FULLSTACK">Fullstack</option>
-          <option value="DEVOPS">Devops</option>
-          <option value="AI_ML">AI/ML</option>
-        </SelectField>
-        <FormField label="Duration Weeks" type="number" name="duration_weeks" value={form.duration_weeks} error={errors.duration_weeks} onChange={onChange} required />
-        <FormField label="Thumbnail URL" name="thumbnail_url" value={form.thumbnail_url} error={errors.thumbnail_url} onChange={onChange} />
-        <FormField
-          label="Google Classroom Link"
-          name="google_classroom_link"
-          value={form.google_classroom_link || ""}
-          error={errors.google_classroom_link}
-          onChange={onChange}
-          placeholder="https://classroom.google.com/c/..."
-        />
-      </div>
-      <TextAreaField label="Description" name="description" value={form.description} error={errors.description} onChange={onChange} />
-      <SubmitButton loading={loading} text="Create Course" />
-    </form>
-  </Panel>
-);
+export const CourseFormPanel = ({ form, errors, loading, onChange, onSubmit, courses = [] }) => {
+  const [open, setOpen] = useFormPopup(loading, form.title);
+  const field = { form, errors, onChange };
+
+  return (
+    <div className="space-y-4">
+      <PageBar title={`Courses (${courses.length})`} subtitle="Create a course before assigning batches." buttonText="Add course" onAdd={() => setOpen(true)} />
+
+      {courses.length ? (
+        <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
+          {courses.map((course) => (
+            <article key={course.id} className="rounded-2xl border border-slate-200 bg-white p-4">
+              <h4 className="font-bold text-slate-900">{course.title}</h4>
+              <p className="mt-2 flex items-center justify-between text-sm text-slate-500">
+                <span className="rounded-full bg-orange-50 px-2.5 py-1 text-xs font-bold text-orange-700">{course.category}</span>
+                {formatCourseDuration(course.duration_weeks)}
+              </p>
+            </article>
+          ))}
+        </div>
+      ) : (
+        <EmptyState text="No courses yet." />
+      )}
+
+      {open && (
+        <FormPopup title="Add course" subtitle="Fill in the course details." icon={<FaBookOpen />} loading={loading} submitText="Create course" onClose={() => setOpen(false)} onSubmit={onSubmit}>
+          <PopupInput {...field} name="title" label="Title" span="md:col-span-6" required />
+          <div className="md:col-span-3">
+            <BatchField label="Category" error={errors.category}>
+              <select value={form.category} onChange={(event) => onChange("category", event.target.value)} className={batchInput(errors.category)}>
+                {[["FRONTEND", "Frontend"], ["BACKEND", "Backend"], ["DATABASE", "Database"], ["FULLSTACK", "Fullstack"], ["DEVOPS", "Devops"], ["AI_ML", "AI/ML"]].map(([value, label]) => (
+                  <option key={value} value={value}>{label}</option>
+                ))}
+              </select>
+            </BatchField>
+          </div>
+          <PopupInput {...field} name="duration_weeks" label="Duration (weeks)" type="number" min="1" required />
+          <PopupInput {...field} name="slug" label="Slug" placeholder="optional" />
+          <PopupInput {...field} name="thumbnail_url" label="Thumbnail URL" />
+          <PopupInput {...field} name="google_classroom_link" label="Google Classroom link" span="md:col-span-6" placeholder="https://classroom.google.com/c/..." />
+          <div className="md:col-span-6">
+            <BatchField label="Description" error={errors.description}>
+              <textarea rows={3} value={form.description} onChange={(event) => onChange("description", event.target.value)} className={`${batchInput(errors.description)} !h-auto py-2`} />
+            </BatchField>
+          </div>
+        </FormPopup>
+      )}
+    </div>
+  );
+};
 
 const withCourse = (batches, courses = []) =>
   batches.map((batch) => ({
