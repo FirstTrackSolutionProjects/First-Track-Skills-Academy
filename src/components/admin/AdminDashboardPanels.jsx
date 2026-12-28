@@ -519,8 +519,24 @@ export const OperationsPanel = () => {
 };
 
 export const CourseDataPanel = ({ courses, onOpenCourse, isSuperadmin, onEditPricing, onEditDuration }) => (
-  <div className="space-y-3">
-    <p className="text-sm text-slate-500">{courses.length} courses</p>
+  <div className="space-y-4">
+    <header className="flex flex-wrap items-center justify-between gap-4 rounded-2xl bg-gradient-to-r from-orange-500 to-orange-400 px-6 py-5 text-slate-900">
+      <div className="flex items-center gap-4">
+        <span className="flex h-12 w-12 items-center justify-center rounded-xl bg-slate-900 text-xl text-orange-400"><FaBookOpen /></span>
+        <div>
+          <h3 className="text-2xl font-black">Courses</h3>
+          <p className="text-sm font-medium">Fees, duration and details of every course.</p>
+        </div>
+      </div>
+      <div className="flex gap-3">
+        {[["Total", courses.length], ["Active", courses.filter((course) => course.is_active !== false).length]].map(([label, value]) => (
+          <p key={label} className="rounded-xl bg-white px-5 py-2 text-center">
+            <span className="block text-2xl font-black">{value}</span>
+            <span className="block text-xs text-slate-500">{label}</span>
+          </p>
+        ))}
+      </div>
+    </header>
     <CourseTable courses={courses} onOpenCourse={onOpenCourse} isSuperadmin={isSuperadmin} onEditPricing={onEditPricing} onEditDuration={onEditDuration} />
   </div>
 );

@@ -5,13 +5,13 @@ import { updateCourseDuration, updateCoursePricing } from "../../service/courseS
 import { formatCoursePrice, getCoursePricing } from "../../utils/coursePricing";
 import { formatCourseDuration } from "../../utils/courseDuration";
 import { EmptyState, StatusBadge } from "./AdminDashboardWidgets";
-const quietButton = "rounded-lg px-3 py-1.5 text-sm font-medium text-slate-600 hover:bg-slate-100 hover:text-slate-900";
+const actionButton = "rounded-lg px-3 py-1.5 text-xs font-bold transition";
 const columns = "lg:grid lg:grid-cols-[minmax(0,1fr)_7rem_11rem_6rem_15rem] lg:items-center lg:gap-4";
 
 export const CourseTable = ({ courses, onOpenCourse, isSuperadmin, onEditPricing, onEditDuration }) =>
   courses.length ? (
     <div className="overflow-hidden rounded-xl border border-slate-200 bg-white">
-      <div className={`hidden border-b border-slate-200 px-5 py-3 text-xs font-medium text-slate-500 ${columns}`}>
+      <div className={`hidden bg-slate-900 px-5 py-3 text-xs font-bold text-white ${columns}`}>
         <span>Course</span><span>Duration</span><span>Fee before GST</span><span>Status</span><span />
       </div>
       <ul className="divide-y divide-slate-100">
@@ -19,8 +19,9 @@ export const CourseTable = ({ courses, onOpenCourse, isSuperadmin, onEditPricing
           const { basePrice, effectivePrice, hasDiscount } = getCoursePricing(course);
           const active = course.is_active !== false;
           return (
-            <li key={course.id} className={`flex flex-col gap-2 px-5 py-3.5 hover:bg-slate-50 ${columns}`}>
-              <div className="min-w-0">
+            <li key={course.id} className={`flex flex-col gap-2 px-5 py-3.5 hover:bg-orange-50 ${columns}`}>
+              <div className="flex min-w-0 items-center gap-3">
+                <span aria-hidden="true" className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-orange-100 text-sm font-black text-orange-700">{course.title?.[0]}</span>
                 <button type="button" onClick={() => onOpenCourse?.(course)} className="text-left text-sm font-semibold text-slate-900 hover:text-orange-700">{course.title}</button>
                 {course.google_classroom_link && (
                   <a href={course.google_classroom_link} target="_blank" rel="noreferrer" className="ml-2 text-xs text-slate-500 underline">Classroom</a>
@@ -37,11 +38,11 @@ export const CourseTable = ({ courses, onOpenCourse, isSuperadmin, onEditPricing
               <div className="flex flex-wrap gap-1 lg:justify-end">
                 {isSuperadmin && (
                   <>
-                    <button type="button" onClick={() => onEditPricing?.(course)} className={quietButton}>Pricing</button>
-                    <button type="button" onClick={() => onEditDuration?.(course)} className={quietButton}>Duration</button>
+                    <button type="button" onClick={() => onEditPricing?.(course)} className={`${actionButton} bg-orange-500 text-white hover:bg-orange-600`}>Pricing</button>
+                    <button type="button" onClick={() => onEditDuration?.(course)} className={`${actionButton} bg-indigo-600 text-white hover:bg-indigo-700`}>Duration</button>
                   </>
                 )}
-                <button type="button" onClick={() => onOpenCourse?.(course)} className={quietButton}>View</button>
+                <button type="button" onClick={() => onOpenCourse?.(course)} className={`${actionButton} bg-emerald-600 text-white hover:bg-emerald-700`}>View</button>
               </div>
             </li>
           );
