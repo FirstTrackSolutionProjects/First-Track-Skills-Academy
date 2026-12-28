@@ -7,7 +7,7 @@ import { getStudentLeaveRequests, reviewStudentLeaveRequest } from "../../servic
 import { getMentorUnavailability, addMentorUnavailability, removeMentorUnavailability } from "../../service/mentorService";
 import { formatCoursePrice, getCoursePricing } from "../../utils/coursePricing";
 import { formatCourseDuration } from "../../utils/courseDuration";
-import { MiniMetric, MetricCard, CollegeList, ActionButtons, CollegeDetails, UserTable, Pagination, TextInput, SelectInput, SearchBox, StatusBadge, InfoBox, EmptyState, Panel } from "./AdminDashboardWidgets";
+import { MiniMetric, MetricCard, CollegeList, ActionButtons, CollegeDetails, Pagination, TextInput, SelectInput, SearchBox, StatusBadge, InfoBox, EmptyState, Panel } from "./AdminDashboardWidgets";
 import { StudentMiniTable } from "./AdminDashboardWidgets";
 import { FormHeader, FormField, SelectField, TextAreaField, SubmitButton } from "./AdminDashboardFormFields";
 import { CourseTable } from "./AdminDashboardCourseComponents";
@@ -187,56 +187,130 @@ export const MetricSection = ({ metrics, courses, batches, onOpenBatch, onOpenCo
   </div>
 );
 
-export const AdminDataPanel = ({ admins, onOpenAdmin }) => (
-  <Panel>
-    <div className="mb-6 flex items-center gap-4">
-      <div className="flex h-12 w-12 items-center justify-center rounded-2xl bg-orange-500 text-xl text-slate-900">
-        <FaUserShield />
+const photoOf = (user) =>
+  user?.profile_image_url || user?.profile_image || user?.mentor_profile?.profile_image_url || user?.mentor_profile?.profile_image || user?.admin_profile?.profile_image || "";
+const emailOf = (user) => (!user?.email || user.email.startsWith("mentor-roster-") ? "" : user.email);
+const headlineOf = (user) =>
+  user?.mentor_profile?.designation || user?.designation || [user?.mentor_profile?.subjects].flat().filter(Boolean).join(", ") || user?.admin_profile?.department || user?.department || "";
+
+const Avatar = ({ user }) => {
+  const [failed, setFailed] = useState(false);
+  const photo = photoOf(user);
+  const initials = (fullName(user) || user?.email || "?").split(" ").filter(Boolean).slice(0, 2).map((word) => word[0].toUpperCase()).join("");
+  return photo && !failed ? (
+    <img src={photo} alt="" onError={() => setFailed(true)} className="h-16 w-16 shrink-0 rounded-2xl object-cover object-top" />
+  ) : (
+    <span aria-hidden="true" className="flex h-16 w-16 shrink-0 items-center justify-center rounded-2xl bg-slate-900 text-lg font-black text-orange-400">{initials}</span>
+  );
+};
+
+const PeopleDirectory = ({ title, subtitle, users, onOpen, emptyText, action, note }) => {
+  const [term, setTerm] = useState("");
+  const [filter, setFilter] = useState("all");
+  const activeCount = users.filter(isActiveMentor).length;
+  const query = term.trim().toLowerCase();
+  const visible = users.filter((user) =>
+    (filter === "all" || isActiveMentor(user) === (filter === "active")) &&
+    `${fullName(user)} ${emailOf(user)} ${headlineOf(user)}`.toLowerCase().includes(query));
+  const tabs = [["all", "All", users.length], ["active", "Active", activeCount], ["inactive", "Inactive", users.length - activeCount]];
+
+  return (
+    <div className="space-y-5">
+      <header className="flex flex-wrap items-center justify-between gap-4 rounded-3xl bg-slate-900 p-6 text-white sm:p-8">
+        <div>
+          <h3 className="text-3xl font-black tracking-tight">{title}</h3>
+          <p className="mt-1 max-w-xl text-sm text-slate-300">{subtitle}</p>
+        </div>
+        {action}
+      </header>
+
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <div className="flex gap-1 rounded-2xl border border-slate-200 bg-white p-1">
+          {tabs.map(([key, label, count]) => (
+            <button key={key} type="button" aria-pressed={filter === key} onClick={() => setFilter(key)} className={`rounded-xl px-4 py-2 text-sm font-bold focus-visible:ring-4 focus-visible:ring-orange-200 ${filter === key ? "bg-orange-500 text-slate-900" : "text-slate-600 hover:bg-slate-100"}`}>
+              {label} <span className="ml-1 tabular-nums opacity-70">{count}</span>
+            </button>
+          ))}
+        </div>
+        <div className="relative w-full sm:w-80">
+          <FaSearch className="absolute left-4 top-1/2 -translate-y-1/2 text-slate-400" />
+          <input type="search" value={term} onChange={(event) => setTerm(event.target.value)} placeholder="Search by name, email or skill" aria-label={`Search ${title}`} className="h-12 w-full rounded-2xl border border-slate-200 bg-white pl-11 pr-4 text-sm outline-none focus:border-orange-500 focus:ring-4 focus:ring-orange-100" />
+        </div>
       </div>
-      <div>
-        <h3 className="text-2xl font-black">Admin Data</h3>
-        <p className="text-slate-500">Admins and superadmins currently in the system.</p>
-      </div>
+
+      {note && <p className="text-sm text-slate-500">{note}</p>}
+
+      {visible.length ? (
+        <ul className="grid gap-4 md:grid-cols-2 2xl:grid-cols-3">
+          {visible.map((user) => {
+            const active = isActiveMentor(user);
+            return (
+              <li key={user.id} className="flex flex-col rounded-3xl border border-slate-200 bg-white p-5 transition hover:border-orange-400 hover:shadow-lg">
+                <div className="flex items-start gap-4">
+                  <Avatar user={user} />
+                  <div className="min-w-0 flex-1">
+                    <h4 className="truncate text-lg font-extrabold text-slate-900" title={fullName(user)}>{fullName(user) || "Unnamed"}</h4>
+                    {headlineOf(user) && <p className="truncate text-sm text-slate-500">{headlineOf(user)}</p>}
+                    <p className="mt-2 flex items-center gap-2 text-xs font-bold">
+                      <span className={`h-2 w-2 rounded-full ${active ? "bg-emerald-500" : "bg-slate-300"}`} />
+                      <span className={active ? "text-emerald-700" : "text-slate-500"}>{active ? "Active" : "Inactive"}</span>
+                      {user.role && <span className="ml-auto rounded-full bg-orange-50 px-2.5 py-1 capitalize text-orange-700">{String(user.role).toLowerCase()}</span>}
+                    </p>
+                  </div>
+                </div>
+                <p className={`my-4 truncate border-t border-slate-100 pt-4 text-sm ${emailOf(user) ? "text-slate-700" : "italic text-slate-400"}`} title={emailOf(user)}>
+                  {emailOf(user) || "Email not added"}
+                </p>
+                <button type="button" onClick={() => onOpen(user)} className="mt-auto inline-flex w-full items-center justify-center gap-2 rounded-xl bg-slate-100 py-2.5 text-sm font-bold text-slate-900 hover:bg-slate-900 hover:text-white focus-visible:ring-4 focus-visible:ring-orange-200">
+                  <FaEye /> View profile
+                </button>
+              </li>
+            );
+          })}
+        </ul>
+      ) : (
+        <p className="rounded-3xl border border-dashed border-slate-300 bg-white p-12 text-center text-slate-500">
+          {users.length ? "No one matches this search or filter." : emptyText}
+        </p>
+      )}
     </div>
-    <UserTable users={admins} onOpenUser={onOpenAdmin} />
-  </Panel>
+  );
+};
+
+export const AdminDataPanel = ({ admins, onOpenAdmin }) => (
+  <PeopleDirectory title="Admins" subtitle="Admins and superadmins currently in the system." users={admins} onOpen={onOpenAdmin} emptyText="No admins found." />
 );
 
-export const MentorDataPanel = ({ mentors, onOpenMentor, onSyncRoster }) => (
-  <Panel>
-    <div className="mb-6 flex flex-wrap items-center justify-between gap-4">
-      <div className="flex items-center gap-4">
-      <div className="flex h-12 w-12 items-center justify-center rounded-2xl bg-orange-500 text-xl text-slate-900">
-        <FaUsers />
-      </div>
-      <div>
-        <h3 className="text-2xl font-black">Mentor Data</h3>
-        <p className="text-slate-500">Manage mentor profiles, contact details, expertise, account status and batch assignments.</p>
-      </div>
-      </div>
-      <button
-        type="button"
-        onClick={async (event) => {
-          const button = event.currentTarget;
-          button.disabled = true;
-          try {
-            await onSyncRoster();
-            toast.success("Academy mentor profiles are ready. Review their status and assign active mentors to batches.");
-          } catch (error) {
-            toast.error(error.message || "Could not prepare the mentor roster");
-          } finally {
-            button.disabled = false;
-          }
-        }}
-        className="rounded-xl bg-orange-500 px-5 py-3 font-bold text-slate-950 transition hover:bg-orange-400 disabled:opacity-60"
-      >
-        Add / Sync Academy Mentor Roster
-      </button>
-    </div>
-    <p className="mb-4 rounded-xl bg-orange-50 px-4 py-3 text-sm text-slate-700">Roster includes Aditya Kumar, Souparna Paul, N. Sovna Nayak, Pratibha Chaurasiya, Sheetal Moharana, Pravesh Yadav, Swaraj Basu and Aniket Kumar. New profiles start inactive until the owner enables them.</p>
-    <UserTable users={mentors} emptyText="No mentors found." onOpenUser={onOpenMentor} />
-  </Panel>
-);
+export const MentorDataPanel = ({ mentors, onOpenMentor, onSyncRoster }) => {
+  const [syncing, setSyncing] = useState(false);
+  const sync = async () => {
+    setSyncing(true);
+    try {
+      await onSyncRoster();
+      toast.success("Academy mentor profiles are ready. Review their status and assign active mentors to batches.");
+    } catch (error) {
+      toast.error(error.message || "Could not prepare the mentor roster");
+    } finally {
+      setSyncing(false);
+    }
+  };
+
+  return (
+    <PeopleDirectory
+      title="Mentors"
+      subtitle="Profiles, contact details, expertise and account status."
+      users={mentors}
+      onOpen={onOpenMentor}
+      emptyText="No mentors yet. Sync the academy roster to add them."
+      note="Newly synced profiles stay inactive until the owner enables them."
+      action={
+        <button type="button" onClick={sync} disabled={syncing} className="inline-flex items-center gap-2 rounded-xl bg-orange-500 px-5 py-3 text-sm font-black text-slate-900 hover:bg-orange-400 disabled:opacity-60">
+          <FaSyncAlt className={syncing ? "animate-spin" : ""} /> {syncing ? "Syncing…" : "Sync mentor roster"}
+        </button>
+      }
+    />
+  );
+};
 
 const mentorUserId = (mentor) => mentor?.user?.id || mentor?.user_id || mentor?.id;
 const mentorDisplayName = (mentor) => fullName(mentor?.user || mentor) || mentor?.user?.email || mentor?.email || "Mentor";
