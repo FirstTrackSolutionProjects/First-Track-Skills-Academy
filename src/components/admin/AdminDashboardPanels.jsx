@@ -572,25 +572,50 @@ const BatchField = ({ label, error, required, children }) => (
 
 export const BatchFormPanel = ({ form, errors, loading, courses, mentors, batches, onChange, onSubmit }) => {
   const activeMentors = mentors.filter(isActiveMentor);
-  const course = courses.find((item) => String(item.id) === String(form.course_id));
-  const mentor = activeMentors.find((item) => String(item.id) === String(form.mentor_id));
-  const showDate = (value) =>
-    value ? new Date(`${value}T00:00:00`).toLocaleDateString("en-IN", { day: "numeric", month: "short", year: "numeric" }) : "Not set";
   const change = (event) => onChange(event.target.name, event.target.value);
+  const [open, setOpen] = useState(false);
+
+  useEffect(() => { setOpen(false); }, [batches.length]);
+
+  useEffect(() => {
+    if (!open) return undefined;
+    const onKey = (event) => { if (event.key === "Escape") setOpen(false); };
+    document.body.style.overflow = "hidden";
+    window.addEventListener("keydown", onKey);
+    return () => {
+      window.removeEventListener("keydown", onKey);
+      document.body.style.overflow = "auto";
+    };
+  }, [open]);
 
   return (
     <div className="space-y-4">
-      <div className="grid items-start gap-4 xl:grid-cols-[1fr_320px]">
-        <form onSubmit={onSubmit} className="overflow-hidden rounded-2xl border border-slate-200 bg-white">
-          <div className="flex items-center gap-3 bg-slate-900 px-5 py-4 text-white">
+      <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl bg-slate-900 px-5 py-4 text-white">
+        <div>
+          <h3 className="text-lg font-black">Batches ({batches.length})</h3>
+          <p className="text-sm text-slate-300">{batches.filter((batch) => !batch.mentor).length} without a mentor</p>
+        </div>
+        <button type="button" onClick={() => setOpen(true)} className="inline-flex items-center gap-2 rounded-xl bg-orange-500 px-5 py-2.5 text-sm font-black text-slate-900 hover:bg-orange-400">
+          <FaPlus /> Add batch
+        </button>
+      </div>
+
+      <BatchTable batches={withCourse(batches, courses)} />
+
+      {open && (
+        <div className="fixed inset-0 z-[60] flex items-center justify-center bg-slate-900/60 p-4 backdrop-blur-sm" onMouseDown={(event) => { if (event.target === event.currentTarget) setOpen(false); }}>
+          <div role="dialog" aria-modal="true" aria-label="Create a new batch" className="flex max-h-[92vh] w-full max-w-2xl flex-col overflow-hidden rounded-2xl bg-white shadow-2xl">
+        <form onSubmit={onSubmit} className="flex min-h-0 flex-col">
+          <div className="flex shrink-0 items-center gap-3 bg-slate-900 px-5 py-4 text-white">
             <span className="flex h-11 w-11 items-center justify-center rounded-xl bg-orange-500 text-slate-900"><FaLayerGroup /></span>
             <div>
               <h3 className="text-lg font-black">Create a new batch</h3>
               <p className="text-sm text-slate-300">Pick a course and mentor, then set the schedule.</p>
             </div>
+            <button type="button" onClick={() => setOpen(false)} aria-label="Close" className="ml-auto rounded-lg p-2 text-slate-300 hover:bg-white/10 hover:text-white"><FaTimes /></button>
           </div>
 
-          <div className="space-y-6 p-5">
+          <div className="min-h-0 space-y-4 overflow-y-auto p-5">
             <fieldset className="grid gap-4 md:grid-cols-2">
               <legend className="mb-3 font-bold text-slate-900">Batch details</legend>
               <BatchField label="Course" error={errors.course_id} required>
@@ -647,7 +672,8 @@ export const BatchFormPanel = ({ form, errors, loading, courses, mentors, batche
             </fieldset>
           </div>
 
-          <div className="flex justify-end border-t border-slate-100 bg-slate-50 px-5 py-4">
+          <div className="flex shrink-0 justify-end gap-2 border-t border-slate-100 bg-slate-50 px-5 py-3">
+            <button type="button" onClick={() => setOpen(false)} className="rounded-xl border border-slate-200 bg-white px-5 py-3 text-sm font-bold text-slate-700">Cancel</button>
             <button type="submit" disabled={loading} className="inline-flex items-center gap-2 rounded-xl bg-orange-500 px-6 py-3 text-sm font-black text-slate-900 hover:bg-orange-400 disabled:opacity-60">
               {loading ? <FaSpinner className="animate-spin" /> : <FaPlus />}
               {loading ? "Creating…" : "Create batch"}
@@ -655,31 +681,9 @@ export const BatchFormPanel = ({ form, errors, loading, courses, mentors, batche
           </div>
         </form>
 
-        <aside className="rounded-2xl border border-slate-200 bg-white p-5 xl:sticky xl:top-24">
-          <p className="text-sm text-slate-500">Preview</p>
-          <h4 className="mt-1 break-words text-xl font-black text-slate-900">{form.batch_name || "Untitled batch"}</h4>
-          <p className="text-sm font-semibold text-orange-600">{course?.title || "No course selected"}</p>
-          <dl className="mt-4 divide-y divide-slate-100 text-sm">
-            {[
-              ["Mentor", mentor ? fullName(mentor) || mentor.email : "Not selected"],
-              ["Timing", form.batch_timing],
-              ["Starts", showDate(form.start_date)],
-              ["Ends", showDate(form.end_date)],
-              ["Status", form.status],
-            ].map(([label, value]) => (
-              <div key={label} className="flex justify-between gap-3 py-2.5">
-                <dt className="text-slate-500">{label}</dt>
-                <dd className="text-right font-bold text-slate-900">{value}</dd>
-              </div>
-            ))}
-          </dl>
-        </aside>
-      </div>
-
-      <section>
-        <h4 className="mb-3 text-lg font-bold text-slate-900">Current batches ({batches.length})</h4>
-        <BatchTable batches={withCourse(batches, courses)} />
-      </section>
+          </div>
+        </div>
+      )}
     </div>
   );
 };
