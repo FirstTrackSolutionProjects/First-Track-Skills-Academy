@@ -19,7 +19,7 @@ import {
 import { createBatch, createCourse, getBatches, getCourses } from "../service/courseService";
 import { getBatches as fetchBatchesApi } from "../service/batchService";
 import { createMentor, ensureAcademyMentorRoster, getMentors } from "../service/mentorService";
-import { getUsers } from "../service/userService";
+import { getUsers, updateUserProfile } from "../service/userService";
 import { collegeProfileIdParamSchema, updateCollegeProfileStatusSchema } from "../validator/collegeProfileSchema";
 import { createBatchSchema, createCourseSchema } from "../validator/courseSchema";
 import { adminOnboardingSchema } from "../validator/adminProfileSchema";
@@ -318,6 +318,9 @@ const AdminDashboard = () => {
   const [selectedCourseForPricing, setSelectedCourseForPricing] = useState(null);
   const [selectedCourseForDuration, setSelectedCourseForDuration] = useState(null);
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
+  const [ownProfileEditing, setOwnProfileEditing] = useState(false);
+  const [ownProfileSaving, setOwnProfileSaving] = useState(false);
+  const [ownProfileForm, setOwnProfileForm] = useState({});
 
   const role = auth?.user?.role;
   const isAdmin = role === "ADMIN" || role === "SUPERADMIN";
@@ -933,7 +936,10 @@ const AdminDashboard = () => {
               )}
 
               {activeMenu === "Profile" && (
-                <Panel>
+                <Panel action={<button type="button" onClick={() => {
+                  setOwnProfileForm({ first_name: auth?.user?.first_name || "", middle_name: auth?.user?.middle_name || "", last_name: auth?.user?.last_name || "", email: auth?.user?.email || "", phone_number: auth?.user?.phone_number || auth?.user?.admin_profile?.phone_number || "", department: auth?.user?.department || auth?.user?.admin_profile?.department || "" });
+                  setOwnProfileEditing((value) => !value);
+                }} className="rounded-xl border border-orange-200 bg-white px-4 py-2 text-sm font-bold text-orange-700 hover:bg-orange-50">{ownProfileEditing ? "Cancel edit" : "Edit profile"}</button>}>
                   <div className="rounded-2xl border border-slate-200 bg-gradient-to-r from-blue-50/80 to-indigo-50/50 p-6 mb-6 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
                     <div className="flex items-center gap-4">
                       <div className="flex h-16 w-16 shrink-0 items-center justify-center rounded-2xl bg-blue-700 text-2xl font-bold text-white shadow-md">
@@ -965,6 +971,19 @@ const AdminDashboard = () => {
                     <InfoBox label="Department" value={auth?.user?.department || "Operations & Administration"} />
                     <InfoBox label="Access Level" value={isSuperadmin ? "Full Superadmin Access (All Operations)" : "Administrator Access"} />
                   </div>
+                  {ownProfileEditing && <form className="mt-6 grid gap-4 rounded-2xl border border-orange-100 bg-orange-50/50 p-5 sm:grid-cols-2" onSubmit={async (event) => {
+                    event.preventDefault(); setOwnProfileSaving(true);
+                    try {
+                      const response = await updateUserProfile(auth.user.id, ownProfileForm);
+                      const updated = response?.data || response;
+                      storeActions.setAuth({ ...auth, user: { ...auth.user, ...updated, admin_profile: { ...auth.user.admin_profile, phone_number: updated.phone_number ?? ownProfileForm.phone_number, department: updated.department ?? ownProfileForm.department } } });
+                      setOwnProfileEditing(false); toast.success("Profile updated successfully");
+                    } catch (error) { toast.error(error.response?.data?.message || error.message || "Could not update profile"); }
+                    finally { setOwnProfileSaving(false); }
+                  }}>
+                    {[['first_name','First name'],['middle_name','Middle name'],['last_name','Last name'],['email','Email address'],['phone_number','Phone number'],['department','Department']].map(([name,label]) => <label key={name} className="text-sm font-bold text-slate-700">{label}<input type={name === "email" ? "email" : "text"} required={['first_name','email'].includes(name)} className="mt-2 w-full rounded-xl border border-slate-200 bg-white px-3 py-2" value={ownProfileForm[name] || ""} onChange={(event) => setOwnProfileForm((current) => ({ ...current, [name]: event.target.value }))} /></label>)}
+                    <button disabled={ownProfileSaving} className="rounded-xl bg-orange-500 px-5 py-3 font-bold text-slate-950 disabled:opacity-50 sm:col-span-2">{ownProfileSaving ? "Saving…" : "Save profile"}</button>
+                  </form>}
                 </Panel>
               )}
             </div>

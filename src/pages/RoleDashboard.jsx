@@ -30,6 +30,8 @@ import UserPaymentHistoryPanel from "../components/payments/UserPaymentHistoryPa
 import ReferralWalletPanel from "../components/referrals/ReferralWalletPanel";
 import StudentProfilePanel from "../components/profile/StudentProfilePanel";
 import StudentLeavePanel from "../components/attendance/StudentLeavePanel";
+import { updateMyMentorProfile } from "../service/mentorService";
+import uploadProfileImage from "../services/profileImageUpload";
 import { formatCourseDuration } from "../utils/courseDuration";
 
 const roleCopy = {
@@ -463,6 +465,7 @@ const RoleDashboard = () => {
               {activeMenu === "Leave Requests" && isStudent && <StudentLeavePanel courses={courses} />}
               {activeMenu === "Profile" && (
                 isStudent ? <StudentProfilePanel auth={auth} /> : <ProfilePanel
+                  auth={auth}
                   user={auth.user}
                   courses={courses}
                   batches={batches}
@@ -926,7 +929,17 @@ const BatchTimingsPanel = ({ batches }) => (
   </Panel>
 );
 
-const ProfilePanel = ({ user, courses = [], batches = [], isStudent, onNavigate }) => {
+const ProfilePanel = ({ auth, user, courses = [], batches = [], isStudent, onNavigate }) => {
+  const [editing, setEditing] = useState(false);
+  const [saving, setSaving] = useState(false);
+  const [photoFile, setPhotoFile] = useState(null);
+  const mentorProfile = user?.mentor_profile || {};
+  const [mentorForm, setMentorForm] = useState(() => ({
+    phone_number: mentorProfile.phone_number || user?.phone_number || "",
+    designation: mentorProfile.designation || "",
+    subjects: Array.isArray(mentorProfile.subjects) ? mentorProfile.subjects.join(", ") : mentorProfile.subjects || "",
+    bio: mentorProfile.bio || "",
+  }));
   const role = user?.role || (isStudent ? "STUDENT" : "MENTOR");
   const fullNameStr = [user?.first_name, user?.middle_name, user?.last_name].filter(Boolean).join(" ") || user?.name || (isStudent ? "Student User" : "Mentor User");
   const profile = user?.student_profile || user?.mentor_profile || user?.admin_profile || user?.college_profile || {};
@@ -960,6 +973,7 @@ const ProfilePanel = ({ user, courses = [], batches = [], isStudent, onNavigate 
         </div>
 
         <div className="flex items-center gap-2">
+          {!isStudent && <button type="button" onClick={() => setEditing((value) => !value)} className="rounded-xl border border-orange-200 bg-white px-4 py-2 text-sm font-bold text-orange-700 hover:bg-orange-50">{editing ? "Cancel edit" : "Edit profile"}</button>}
           <span className="rounded-xl border border-emerald-200 bg-emerald-50 px-3.5 py-1.5 text-xs font-bold text-emerald-700">
             Active Verified Account
           </span>
@@ -1043,9 +1057,32 @@ const ProfilePanel = ({ user, courses = [], batches = [], isStudent, onNavigate 
           <h4 className="text-base font-bold text-slate-800 mb-4">Instructor & Mentorship Overview</h4>
           <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
             <InfoBox label="Assigned Batches" value={`${batches.length} Active Batches`} />
-            <InfoBox label="Specialization" value="AWS Cloud, DevOps & CI/CD" />
+            <InfoBox label="Specialization" value={Array.isArray(profile?.subjects) ? profile.subjects.join(", ") : profile?.subjects || "Not added"} />
             <InfoBox label="Instructor Status" value="Official Academy Mentor" />
+            {profile?.designation && <InfoBox label="Designation" value={profile.designation} />}
+            {profile?.bio && <div className="sm:col-span-2 lg:col-span-3"><InfoBox label="Bio / Experience" value={profile.bio} /></div>}
           </div>
+          {editing && <form className="mt-6 grid gap-4 rounded-2xl border border-orange-100 bg-orange-50/50 p-5 sm:grid-cols-2" onSubmit={async (event) => {
+            event.preventDefault();
+            setSaving(true);
+            try {
+              const payload = { ...mentorForm, subjects: mentorForm.subjects.split(",").map((item) => item.trim()).filter(Boolean) };
+              if (photoFile) payload.profile_image = await uploadProfileImage(photoFile);
+              const updated = await updateMyMentorProfile(payload);
+              storeActions.setAuth({ ...auth, user: { ...user, ...updated, mentor_profile: { ...user.mentor_profile, ...updated.mentor_profile } } });
+              setPhotoFile(null);
+              setEditing(false);
+              toast.success("Mentor profile saved");
+            } catch (error) {
+              toast.error(error.response?.data?.message || error.message || "Could not save profile");
+            } finally { setSaving(false); }
+          }}>
+            {[['phone_number','Phone number'],['designation','Designation'],['subjects','Expertise (comma separated)']].map(([name,label]) => <label key={name} className="text-sm font-bold text-slate-700">{label}<input className="mt-2 w-full rounded-xl border border-slate-200 bg-white px-3 py-2 font-medium" value={mentorForm[name]} onChange={(event) => setMentorForm((value) => ({ ...value, [name]: event.target.value }))} /></label>)}
+            <label className="text-sm font-bold text-slate-700">Profile photo<input type="file" accept="image/jpeg,image/png,image/webp" className="mt-2 block w-full text-sm" onChange={(event) => setPhotoFile(event.target.files?.[0] || null)} /></label>
+            <label className="text-sm font-bold text-slate-700 sm:col-span-2">Bio / Experience<textarea maxLength={1000} rows={4} className="mt-2 w-full rounded-xl border border-slate-200 bg-white px-3 py-2 font-medium" value={mentorForm.bio} onChange={(event) => setMentorForm((value) => ({ ...value, bio: event.target.value }))} /></label>
+            <div className="flex items-center justify-between text-xs text-slate-500 sm:col-span-2"><span>Expertise ko comma se alag karein. Photo JPEG/PNG/WebP, max 5 MB.</span><span>{mentorForm.bio.length}/1000</span></div>
+            <button disabled={saving} className="rounded-xl bg-orange-500 px-5 py-3 font-bold text-slate-950 disabled:opacity-50 sm:col-span-2">{saving ? "Saving…" : "Save profile"}</button>
+          </form>}
         </>
       )}
     </Panel>

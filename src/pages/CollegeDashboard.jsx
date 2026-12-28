@@ -22,6 +22,8 @@ import {
 import useStore, { storeActions } from "../store/useStore";
 import { logoutUser } from "../service/authService";
 import { getCollegeDashboard } from "../service/collegeService";
+import { updateMyCollegeProfile } from "../service/collegeService";
+import uploadProfileImage from "../services/profileImageUpload";
 import CollegeAttendancePanel from "../components/attendance/CollegeAttendancePanel";
 import UserPaymentHistoryPanel from "../components/payments/UserPaymentHistoryPanel";
 import { formatCourseDuration } from "../utils/courseDuration";
@@ -149,6 +151,12 @@ const CollegeDashboard = () => {
   const openCourse = (course) => {
     setSelectedCourse(course);
     setActiveMenu("Course Details");
+  };
+
+  const saveCollegeProfile = async (payload) => {
+    const updatedProfile = await updateMyCollegeProfile(payload);
+    setDashboard((current) => ({ ...current, profile: { ...current?.profile, ...updatedProfile } }));
+    toast.success("College profile saved successfully");
   };
 
   const handleMenuClick = (name) => {
@@ -433,7 +441,7 @@ const CollegeDashboard = () => {
           {activeMenu === "Payment History" && (
             <UserPaymentHistoryPanel isCollege={true} currentUser={auth?.user} />
           )}
-          {activeMenu === "Profile" && <ProfilePanel profile={profile} />}
+          {activeMenu === "Profile" && <ProfilePanel profile={profile} onSave={saveCollegeProfile} />}
         </main>
       </div>
 
@@ -621,25 +629,41 @@ const PartnerPanel = ({ profile }) => {
   );
 };
 
-const ProfilePanel = ({ profile }) => (
-  <Panel icon={<FaUserGraduate />} title="College Profile">
-    {profile.logo_url && (
-      <img
-        src={profile.logo_url}
-        alt={`${profile.college_name} logo`}
-        className="mb-5 h-24 w-24 rounded-xl border border-slate-200 object-contain p-2"
-      />
-    )}
-    <div className="grid md:grid-cols-2 gap-5">
-      <InfoBox label="College Name" value={profile.college_name} />
-      <InfoBox label="College Code" value={profile.college_code || "N/A"} />
-      <InfoBox label="Location" value={`${profile.city}, ${profile.state}`} />
-      <InfoBox label="Contact Number" value={profile.contact_number} />
-      <InfoBox label="Designation" value={profile.designation} />
+const ProfilePanel = ({ profile, onSave }) => {
+  const [editing, setEditing] = useState(false);
+  const [saving, setSaving] = useState(false);
+  const [logoFile, setLogoFile] = useState(null);
+  const [form, setForm] = useState(() => ({
+    college_name: profile.college_name || "", website: profile.website || "", address: profile.address || "",
+    city: profile.city || "", state: profile.state || "", designation: profile.designation || "",
+    contact_number: profile.contact_number || "",
+  }));
+  const bind = (name) => ({ value: form[name], onChange: (event) => setForm((value) => ({ ...value, [name]: event.target.value })) });
+  const fields = [["college_name", "College name"], ["website", "Website"], ["address", "Address"], ["city", "City"], ["state", "State"], ["designation", "Contact person designation"], ["contact_number", "Contact number"]];
+
+  return <Panel icon={<FaUserGraduate />} title="College Profile" action={<button type="button" onClick={() => setEditing((value) => !value)} className="rounded-xl border border-orange-200 px-4 py-2 text-sm font-bold text-orange-700 hover:bg-orange-50">{editing ? "Cancel edit" : "Edit profile"}</button>}>
+    {profile.logo_url && <img src={profile.logo_url} alt={`${profile.college_name} logo`} className="mb-5 h-24 w-24 rounded-xl border border-slate-200 object-contain p-2" />}
+    {!editing ? <div className="grid gap-5 md:grid-cols-2">
+      <InfoBox label="College Name" value={profile.college_name} /><InfoBox label="College Code" value={profile.college_code || "N/A"} />
+      <InfoBox label="Location" value={`${profile.city}, ${profile.state}`} /><InfoBox label="Address" value={profile.address || "N/A"} />
+      <InfoBox label="Contact Number" value={profile.contact_number} /><InfoBox label="Designation" value={profile.designation} />
       <InfoBox label="Website" value={profile.website || "N/A"} />
-    </div>
-  </Panel>
-);
+    </div> : <form className="grid gap-4 sm:grid-cols-2" onSubmit={async (event) => {
+      event.preventDefault(); setSaving(true);
+      try {
+        const payload = { ...form };
+        if (logoFile) payload.logo_url = await uploadProfileImage(logoFile, "collegeLogo");
+        await onSave(payload); setLogoFile(null); setEditing(false);
+      } catch (error) { toast.error(error.response?.data?.message || error.message || "Could not save college profile"); }
+      finally { setSaving(false); }
+    }}>
+      {fields.map(([name, label]) => <label key={name} className="text-sm font-bold text-slate-700">{label}<input {...bind(name)} required={!["website"].includes(name)} className="mt-2 w-full rounded-xl border border-slate-200 px-3 py-2 font-medium" /></label>)}
+      <label className="text-sm font-bold text-slate-700">College logo<input type="file" accept="image/jpeg,image/png,image/webp" className="mt-2 block w-full text-sm" onChange={(event) => setLogoFile(event.target.files?.[0] || null)} /></label>
+      <p className="self-end text-xs text-slate-500">Logo JPEG, PNG, or WebP; max 5 MB.</p>
+      <button disabled={saving} className="rounded-xl bg-orange-500 px-5 py-3 font-bold text-slate-950 disabled:opacity-50 sm:col-span-2">{saving ? "Saving…" : "Save profile"}</button>
+    </form>}
+  </Panel>;
+};
 
 const InfoBox = ({ label, value }) => (
   <div className="border border-slate-200 rounded-lg bg-white p-5 shadow-sm">

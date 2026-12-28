@@ -36,6 +36,11 @@ export const updateMentorProfile = async (userId, payload) => {
   return response.data.data;
 };
 
+export const updateMyMentorProfile = async (payload) => {
+  const response = await axiosMentorInstance.patch("/me/profile", payload);
+  return response.data.data;
+};
+
 export const getMentorUnavailability = async (mentorId) => (await axiosMentorInstance.get(`/${mentorId}/unavailability`)).data.data;
 export const addMentorUnavailability = async (mentorId, payload) => (await axiosMentorInstance.post(`/${mentorId}/unavailability`, payload)).data.data;
 export const removeMentorUnavailability = async (mentorId, leaveId) => (await axiosMentorInstance.delete(`/${mentorId}/unavailability/${leaveId}`)).data;

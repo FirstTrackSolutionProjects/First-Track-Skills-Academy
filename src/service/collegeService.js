@@ -35,6 +35,11 @@ export const getCollegeDashboard = async () => {
   return response.data.data;
 };
 
+export const updateMyCollegeProfile = async (payload) => {
+  const response = await axiosCollegeInstance.patch('/me/profile', payload);
+  return response.data.data;
+};
+
 export const getSuperadminColleges = async () => {
   const response = await axiosCollegeInstance.get('/superadmin/colleges');
   return response.data.data;
