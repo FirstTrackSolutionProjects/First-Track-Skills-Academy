@@ -446,7 +446,7 @@ export const BatchDataPanel = ({
       </div>
 
       <BatchTable
-        batches={filteredBatches}
+        batches={withCourse(filteredBatches, courses)}
         onManageMentors={onManageMentors}
         onViewRoster={onViewRoster}
         onOpenBatch={onOpenBatch}
@@ -553,46 +553,136 @@ export const CourseFormPanel = ({ form, errors, loading, onChange, onSubmit }) =
   </Panel>
 );
 
-export const BatchFormPanel = ({ form, errors, loading, courses, mentors, batches, onChange, onSubmit }) => (
-  <Panel>
-    <FormHeader icon={<FaLayerGroup />} title="Add Batch" text="Assign a course batch to a mentor." />
-    <form onSubmit={onSubmit} className="grid gap-5">
-      <div className="grid gap-5 md:grid-cols-2">
-        <SelectField label="Course" name="course_id" value={form.course_id} error={errors.course_id} onChange={onChange} required>
-          <option value="">Select course</option>
-          {courses.map((course) => (
-            <option key={course.id} value={course.id}>{course.title}</option>
-          ))}
-        </SelectField>
-        <SelectField label="Mentor" name="mentor_id" value={form.mentor_id} error={errors.mentor_id} onChange={onChange} required>
-          <option value="">Select mentor</option>
-          {mentors.filter(isActiveMentor).map((mentor) => (
-            <option key={mentor.id} value={mentor.id}>{fullName(mentor) || mentor.email}</option>
-          ))}
-        </SelectField>
-        <FormField label="Batch Name" name="batch_name" value={form.batch_name} error={errors.batch_name} onChange={onChange} required />
-        <SelectField label="Batch Timing" name="batch_timing" value={form.batch_timing} error={errors.batch_timing} onChange={onChange}>
-          <option value="MORNING">Morning</option>
-          <option value="AFTERNOON">Afternoon</option>
-          <option value="EVENING">Evening</option>
-          <option value="NIGHT">Night</option>
-        </SelectField>
-        <FormField label="Start Date" type="date" name="start_date" value={form.start_date} error={errors.start_date} onChange={onChange} />
-        <FormField label="End Date" type="date" name="end_date" value={form.end_date} error={errors.end_date} onChange={onChange} />
-        <SelectField label="Status" name="status" value={form.status} error={errors.status} onChange={onChange}>
-          <option value="ACTIVE">Active</option>
-          <option value="COMPLETED">Completed</option>
-          <option value="CANCELLED">Cancelled</option>
-        </SelectField>
-      </div>
-      <SubmitButton loading={loading} text="Create Batch" />
-    </form>
-    <div className="mt-8">
-      <h4 className="mb-4 text-lg font-bold">Current Batches</h4>
-      <BatchTable batches={batches} />
-    </div>
-  </Panel>
+const withCourse = (batches, courses = []) =>
+  batches.map((batch) => ({
+    ...batch,
+    course: batch.course || courses.find((course) => String(course.id) === String(batch.course_id)),
+  }));
+
+const batchInput = (error) =>
+  `mt-1.5 h-11 w-full rounded-xl border bg-white px-3 text-sm text-slate-900 outline-none focus:border-orange-500 focus:ring-4 focus:ring-orange-100 ${error ? "border-rose-400" : "border-slate-200"}`;
+
+const BatchField = ({ label, error, required, children }) => (
+  <label className="block text-sm font-semibold text-slate-700">
+    {label} {required && <span className="text-rose-500">*</span>}
+    {children}
+    {error && <span className="mt-1 block text-xs font-medium text-rose-600">{error}</span>}
+  </label>
 );
+
+export const BatchFormPanel = ({ form, errors, loading, courses, mentors, batches, onChange, onSubmit }) => {
+  const activeMentors = mentors.filter(isActiveMentor);
+  const course = courses.find((item) => String(item.id) === String(form.course_id));
+  const mentor = activeMentors.find((item) => String(item.id) === String(form.mentor_id));
+  const showDate = (value) =>
+    value ? new Date(`${value}T00:00:00`).toLocaleDateString("en-IN", { day: "numeric", month: "short", year: "numeric" }) : "Not set";
+  const change = (event) => onChange(event.target.name, event.target.value);
+
+  return (
+    <div className="space-y-4">
+      <div className="grid items-start gap-4 xl:grid-cols-[1fr_320px]">
+        <form onSubmit={onSubmit} className="overflow-hidden rounded-2xl border border-slate-200 bg-white">
+          <div className="flex items-center gap-3 bg-slate-900 px-5 py-4 text-white">
+            <span className="flex h-11 w-11 items-center justify-center rounded-xl bg-orange-500 text-slate-900"><FaLayerGroup /></span>
+            <div>
+              <h3 className="text-lg font-black">Create a new batch</h3>
+              <p className="text-sm text-slate-300">Pick a course and mentor, then set the schedule.</p>
+            </div>
+          </div>
+
+          <div className="space-y-6 p-5">
+            <fieldset className="grid gap-4 md:grid-cols-2">
+              <legend className="mb-3 font-bold text-slate-900">Batch details</legend>
+              <BatchField label="Course" error={errors.course_id} required>
+                <select name="course_id" value={form.course_id} onChange={change} required className={batchInput(errors.course_id)}>
+                  <option value="">Select course</option>
+                  {courses.map((item) => <option key={item.id} value={item.id}>{item.title}</option>)}
+                </select>
+              </BatchField>
+              <BatchField label="Mentor" error={errors.mentor_id} required>
+                <select name="mentor_id" value={form.mentor_id} onChange={change} required className={batchInput(errors.mentor_id)}>
+                  <option value="">{activeMentors.length ? "Select mentor" : "No active mentors"}</option>
+                  {activeMentors.map((item) => <option key={item.id} value={item.id}>{fullName(item) || item.email}</option>)}
+                </select>
+              </BatchField>
+              <div className="md:col-span-2">
+                <BatchField label="Batch name" error={errors.batch_name} required>
+                  <input name="batch_name" value={form.batch_name} onChange={change} required placeholder="e.g. Frontend Morning" className={batchInput(errors.batch_name)} />
+                </BatchField>
+              </div>
+            </fieldset>
+
+            <fieldset className="grid gap-4 md:grid-cols-2">
+              <legend className="mb-3 font-bold text-slate-900">Schedule</legend>
+              <div className="md:col-span-2">
+                <p className="mb-1.5 text-sm font-semibold text-slate-700">Batch timing</p>
+                <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
+                  {["MORNING", "AFTERNOON", "EVENING", "NIGHT"].map((timing) => (
+                    <button
+                      key={timing}
+                      type="button"
+                      aria-pressed={form.batch_timing === timing}
+                      onClick={() => onChange("batch_timing", timing)}
+                      className={`h-11 rounded-xl border text-sm font-bold ${form.batch_timing === timing ? "border-orange-500 bg-orange-500 text-slate-900" : "border-slate-200 text-slate-600 hover:border-orange-400"}`}
+                    >
+                      {timing.charAt(0) + timing.slice(1).toLowerCase()}
+                    </button>
+                  ))}
+                </div>
+                {errors.batch_timing && <p className="mt-1 text-xs text-rose-600">{errors.batch_timing}</p>}
+              </div>
+              <BatchField label="Start date" error={errors.start_date}>
+                <input type="date" name="start_date" value={form.start_date} onChange={change} className={batchInput(errors.start_date)} />
+              </BatchField>
+              <BatchField label="End date" error={errors.end_date}>
+                <input type="date" name="end_date" min={form.start_date || undefined} value={form.end_date} onChange={change} className={batchInput(errors.end_date)} />
+              </BatchField>
+              <BatchField label="Status" error={errors.status}>
+                <select name="status" value={form.status} onChange={change} className={batchInput(errors.status)}>
+                  <option value="ACTIVE">Active</option>
+                  <option value="COMPLETED">Completed</option>
+                  <option value="CANCELLED">Cancelled</option>
+                </select>
+              </BatchField>
+            </fieldset>
+          </div>
+
+          <div className="flex justify-end border-t border-slate-100 bg-slate-50 px-5 py-4">
+            <button type="submit" disabled={loading} className="inline-flex items-center gap-2 rounded-xl bg-orange-500 px-6 py-3 text-sm font-black text-slate-900 hover:bg-orange-400 disabled:opacity-60">
+              {loading ? <FaSpinner className="animate-spin" /> : <FaPlus />}
+              {loading ? "Creating…" : "Create batch"}
+            </button>
+          </div>
+        </form>
+
+        <aside className="rounded-2xl border border-slate-200 bg-white p-5 xl:sticky xl:top-24">
+          <p className="text-sm text-slate-500">Preview</p>
+          <h4 className="mt-1 break-words text-xl font-black text-slate-900">{form.batch_name || "Untitled batch"}</h4>
+          <p className="text-sm font-semibold text-orange-600">{course?.title || "No course selected"}</p>
+          <dl className="mt-4 divide-y divide-slate-100 text-sm">
+            {[
+              ["Mentor", mentor ? fullName(mentor) || mentor.email : "Not selected"],
+              ["Timing", form.batch_timing],
+              ["Starts", showDate(form.start_date)],
+              ["Ends", showDate(form.end_date)],
+              ["Status", form.status],
+            ].map(([label, value]) => (
+              <div key={label} className="flex justify-between gap-3 py-2.5">
+                <dt className="text-slate-500">{label}</dt>
+                <dd className="text-right font-bold text-slate-900">{value}</dd>
+              </div>
+            ))}
+          </dl>
+        </aside>
+      </div>
+
+      <section>
+        <h4 className="mb-3 text-lg font-bold text-slate-900">Current batches ({batches.length})</h4>
+        <BatchTable batches={withCourse(batches, courses)} />
+      </section>
+    </div>
+  );
+};
 
 export const BatchTable = ({ batches, onManageMentors, onViewRoster, onOpenBatch }) =>
   batches.length ? (
