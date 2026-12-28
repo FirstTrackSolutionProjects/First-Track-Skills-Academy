@@ -48,26 +48,35 @@ const ViewButton = ({ onClick }) => (
   </button>
 );
 
+const CollegeMark = ({ name, size }) => (
+  <span aria-hidden="true" className={`flex shrink-0 items-center justify-center rounded-2xl bg-orange-500 font-black text-slate-900 ${size}`}>
+    {(name || "C").split(/\s+/).filter(Boolean).slice(0, 2).map((word) => word[0].toUpperCase()).join("")}
+  </span>
+);
+
 export const CollegeList = ({ colleges, updatingId, onOpen, onStatus, emptyText }) =>
   colleges.length ? (
-    <div className="grid gap-4">
+    <ul className="divide-y divide-slate-100 overflow-hidden rounded-2xl border border-slate-200">
       {colleges.map((college) => (
-        <div key={college.id} className="flex flex-col gap-4 rounded-2xl border-l-8 border-orange-500 bg-white p-5 shadow-md transition hover:shadow-xl lg:flex-row lg:items-center lg:justify-between">
-          <button type="button" onClick={() => onOpen(college)} className="flex-1 cursor-pointer text-left">
-            <div className="flex flex-wrap items-center gap-3">
-              <h4 className="text-xl font-black text-slate-900">{college.college_name}</h4>
-              <StatusBadge status={college.status} />
-            </div>
-            <p className="mt-2 text-slate-600">{[college.city, college.state].filter(Boolean).join(", ") || "Location not added"}</p>
-            <p className="mt-1 text-sm text-slate-500">{college.user?.email || "No email found"}</p>
+        <li key={college.id} className="flex flex-col gap-4 p-4 transition hover:bg-orange-50/50 lg:flex-row lg:items-center">
+          <button type="button" onClick={() => onOpen(college)} className="flex min-w-0 flex-1 items-center gap-4 text-left">
+            <CollegeMark name={college.college_name} size="h-14 w-14 text-lg" />
+            <span className="min-w-0">
+              <span className="flex flex-wrap items-center gap-2">
+                <span className="text-lg font-extrabold text-slate-900">{college.college_name}</span>
+                <StatusBadge status={college.status} />
+              </span>
+              <span className="block text-sm text-slate-600">{[college.city, college.state].filter(Boolean).join(", ") || "Location not added"}</span>
+              <span className="block truncate text-sm text-slate-500">{college.user?.email || "No email found"}</span>
+            </span>
           </button>
           <div className="flex flex-wrap items-center gap-3">
             <ViewButton onClick={() => onOpen(college)} />
             <ActionButtons college={college} updatingId={updatingId} onStatus={onStatus} />
           </div>
-        </div>
+        </li>
       ))}
-    </div>
+    </ul>
   ) : (
     <EmptyState text={emptyText} />
   );
@@ -87,28 +96,47 @@ export const ActionButtons = ({ college, updatingId, onStatus }) => (
   </div>
 );
 
+const DetailLine = ({ label, value, href }) => (
+  <div className="grid gap-1 py-4 sm:grid-cols-[9rem_1fr] sm:gap-4">
+    <dt className="text-sm text-slate-500">{label}</dt>
+    <dd className={`break-words text-sm font-bold ${value ? "text-slate-900" : "text-slate-400"}`}>
+      {value && href ? <a href={href} className="text-orange-700 hover:underline">{value}</a> : value || "Not added"}
+    </dd>
+  </div>
+);
+
 export const CollegeDetails = ({ college, updatingId, onBack, onStatus }) => (
-  <Panel>
-    <div className="mb-6 flex flex-col gap-4 lg:flex-row lg:items-center lg:justify-between">
-      <div>
-        <button type="button" onClick={onBack} className="mb-4 text-sm font-bold text-orange-600">← Back to colleges</button>
-        <div className="flex flex-wrap items-center gap-3">
-          <h3 className="text-3xl font-black">{college.college_name}</h3>
-          <StatusBadge status={college.status} />
-        </div>
-        <p className="mt-2 text-slate-500">College partner request details.</p>
+  <div className="space-y-4">
+    <button type="button" onClick={onBack} className="text-sm font-bold text-orange-700 hover:underline">← Back to colleges</button>
+
+    <header className="flex flex-col gap-5 rounded-3xl bg-slate-900 p-6 text-white sm:p-8 md:flex-row md:items-center">
+      <CollegeMark name={college.college_name} size="h-20 w-20 text-2xl" />
+      <div className="min-w-0 flex-1">
+        <h3 className="break-words text-3xl font-black">{college.college_name}</h3>
+        <p className="mt-1 text-slate-300">{[college.city, college.state].filter(Boolean).join(", ") || "Location not added"}</p>
+        <div className="mt-3"><StatusBadge status={college.status} /></div>
       </div>
       <ActionButtons college={college} updatingId={updatingId} onStatus={onStatus} />
+    </header>
+
+    <div className="grid gap-4 lg:grid-cols-2">
+      <section className="rounded-3xl border border-slate-200 bg-white p-6">
+        <h4 className="text-lg font-extrabold text-slate-900">Contact</h4>
+        <dl className="mt-2 divide-y divide-slate-100">
+          <DetailLine label="Email" value={college.user?.email} href={`mailto:${college.user?.email}`} />
+          <DetailLine label="Phone" value={college.phone} href={`tel:${college.phone}`} />
+        </dl>
+      </section>
+      <section className="rounded-3xl border border-slate-200 bg-white p-6">
+        <h4 className="text-lg font-extrabold text-slate-900">Location</h4>
+        <dl className="mt-2 divide-y divide-slate-100">
+          <DetailLine label="Address" value={college.address} />
+          <DetailLine label="City" value={college.city} />
+          <DetailLine label="State" value={college.state} />
+        </dl>
+      </section>
     </div>
-    <div className="grid gap-4 lg:grid-cols-3">
-      <InfoBox label="Email" value={college.user?.email || "Not available"} />
-      <InfoBox label="Phone" value={college.phone || "Not available"} />
-      <InfoBox label="Status" value={college.status} />
-      <InfoBox label="City" value={college.city || "Not available"} />
-      <InfoBox label="State" value={college.state || "Not available"} />
-      <InfoBox label="Address" value={college.address || "Not available"} />
-    </div>
-  </Panel>
+  </div>
 );
 
 // Saari tables ka ek hi design
