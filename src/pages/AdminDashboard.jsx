@@ -936,55 +936,55 @@ const AdminDashboard = () => {
               )}
 
               {activeMenu === "Profile" && (
-                <Panel action={<button type="button" onClick={() => {
-                  setOwnProfileForm({ first_name: auth?.user?.first_name || "", middle_name: auth?.user?.middle_name || "", last_name: auth?.user?.last_name || "", email: auth?.user?.email || "", phone_number: auth?.user?.phone_number || auth?.user?.admin_profile?.phone_number || "", department: auth?.user?.department || auth?.user?.admin_profile?.department || "" });
-                  setOwnProfileEditing((value) => !value);
-                }} className="rounded-xl border border-orange-200 bg-white px-4 py-2 text-sm font-bold text-orange-700 hover:bg-orange-50">{ownProfileEditing ? "Cancel edit" : "Edit profile"}</button>}>
-                  <div className="rounded-2xl border border-slate-200 bg-gradient-to-r from-blue-50/80 to-indigo-50/50 p-6 mb-6 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-                    <div className="flex items-center gap-4">
-                      <div className="flex h-16 w-16 shrink-0 items-center justify-center rounded-2xl bg-blue-700 text-2xl font-bold text-white shadow-md">
+                <div className="space-y-5">
+                  <section className="overflow-hidden rounded-3xl border border-slate-200 bg-white shadow-sm">
+                    <div className="h-28 bg-gradient-to-r from-orange-500 via-orange-400 to-amber-300" />
+                    <div className="flex flex-wrap items-end gap-5 px-6 pb-6">
+                      <span className="-mt-12 flex h-24 w-24 shrink-0 items-center justify-center rounded-3xl border-4 border-white bg-slate-900 text-4xl font-black text-orange-400 shadow-lg">
                         {(auth?.user?.first_name?.[0] || auth?.user?.name?.[0] || "A").toUpperCase()}
+                      </span>
+                      <div className="min-w-0 flex-1 pt-4">
+                        <h3 className="break-words text-2xl font-black text-slate-900">
+                          {fullName(auth?.user) || auth?.user?.name || (isSuperadmin ? "First Track Solution Technologies" : "Administrator")}
+                        </h3>
+                        <p className="break-all text-sm text-slate-500">{auth?.user?.email}</p>
+                        <span className="mt-2 inline-block rounded-full bg-orange-100 px-3 py-1 text-xs font-bold text-orange-800">{isSuperadmin ? "Superadmin" : "Admin"}</span>
                       </div>
-                      <div>
-                        <div className="flex items-center gap-2 flex-wrap">
-                          <h3 className="text-xl font-bold text-slate-900">
-                            {fullName(auth?.user) || auth?.user?.name || (isSuperadmin ? "First Track Solution Technologies" : "Administrator")}
-                          </h3>
-                          <span className="rounded-full bg-blue-100 text-blue-800 px-3 py-0.5 text-xs font-bold">
-                            {auth?.user?.role}
-                          </span>
-                        </div>
-                        <p className="text-sm text-slate-600 mt-0.5">{auth?.user?.email}</p>
-                      </div>
+                      <button type="button" onClick={logoutUser} className="rounded-xl bg-rose-600 px-5 py-2.5 text-sm font-bold text-white hover:bg-rose-700">Logout</button>
                     </div>
-                    <span className="rounded-xl border border-emerald-200 bg-emerald-50 px-3.5 py-1.5 text-xs font-bold text-emerald-700">
-                      {isSuperadmin ? "Superadmin Authority" : "Administrator Authority"}
-                    </span>
+                  </section>
+
+                  <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
+                    {[
+                      ["Mentor Data", "Mentors", mentors.length, "bg-indigo-600"],
+                      ["Course Data", "Courses", courses.length, "bg-emerald-600"],
+                      ["Batch Data", "Batches", batches.length, "bg-orange-500"],
+                      ["All Colleges", "Colleges", colleges.length, "bg-slate-900"],
+                    ].map(([menu, label, count, color]) => (
+                      <button key={menu} type="button" onClick={() => handleMenuClick(menu)} className={`rounded-2xl p-5 text-left text-white shadow-sm transition hover:-translate-y-0.5 hover:shadow-lg ${color}`}>
+                        <span className="block text-3xl font-black">{count}</span>
+                        <span className="mt-1 flex justify-between text-sm font-bold"><span>{label}</span><span aria-hidden="true">→</span></span>
+                      </button>
+                    ))}
                   </div>
 
-                  <h4 className="text-base font-bold text-slate-800 mb-4">Account & Administrative Profile</h4>
-                  <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
-                    <InfoBox label="Full Name" value={fullName(auth?.user) || auth?.user?.name || (isSuperadmin ? "First Track Solution Technologies" : "Admin")} />
-                    <InfoBox label="Email Address" value={auth?.user?.email} />
-                    <InfoBox label="Contact Phone Number" value={auth?.user?.phone_number || (isSuperadmin ? "8240742313" : "+91 91000 00001")} />
-                    <InfoBox label="System Role" value={auth?.user?.role} />
-                    <InfoBox label="Department" value={auth?.user?.department || "Operations & Administration"} />
-                    <InfoBox label="Access Level" value={isSuperadmin ? "Full Superadmin Access (All Operations)" : "Administrator Access"} />
-                  </div>
-                  {ownProfileEditing && <form className="mt-6 grid gap-4 rounded-2xl border border-orange-100 bg-orange-50/50 p-5 sm:grid-cols-2" onSubmit={async (event) => {
-                    event.preventDefault(); setOwnProfileSaving(true);
-                    try {
-                      const response = await updateUserProfile(auth.user.id, ownProfileForm);
-                      const updated = response?.data || response;
-                      storeActions.setAuth({ ...auth, user: { ...auth.user, ...updated, admin_profile: { ...auth.user.admin_profile, phone_number: updated.phone_number ?? ownProfileForm.phone_number, department: updated.department ?? ownProfileForm.department } } });
-                      setOwnProfileEditing(false); toast.success("Profile updated successfully");
-                    } catch (error) { toast.error(error.response?.data?.message || error.message || "Could not update profile"); }
-                    finally { setOwnProfileSaving(false); }
-                  }}>
-                    {[['first_name','First name'],['middle_name','Middle name'],['last_name','Last name'],['email','Email address'],['phone_number','Phone number'],['department','Department']].map(([name,label]) => <label key={name} className="text-sm font-bold text-slate-700">{label}<input type={name === "email" ? "email" : "text"} required={['first_name','email'].includes(name)} className="mt-2 w-full rounded-xl border border-slate-200 bg-white px-3 py-2" value={ownProfileForm[name] || ""} onChange={(event) => setOwnProfileForm((current) => ({ ...current, [name]: event.target.value }))} /></label>)}
-                    <button disabled={ownProfileSaving} className="rounded-xl bg-orange-500 px-5 py-3 font-bold text-slate-950 disabled:opacity-50 sm:col-span-2">{ownProfileSaving ? "Saving…" : "Save profile"}</button>
-                  </form>}
-                </Panel>
+                  <section className="rounded-3xl border border-slate-200 bg-white p-6">
+                    <h4 className="text-lg font-extrabold text-slate-900">Account details</h4>
+                    <dl className="mt-3 grid gap-x-10 md:grid-cols-2">
+                      {[
+                        ["Email", auth?.user?.email],
+                        ["Phone", auth?.user?.phone_number || (isSuperadmin ? "8240742313" : "")],
+                        ["Department", auth?.user?.department || "Operations & Administration"],
+                        ["Access", isSuperadmin ? "All operations" : "Administrator operations"],
+                      ].map(([label, value]) => (
+                        <div key={label} className="flex flex-wrap justify-between gap-2 border-b border-slate-100 py-4 text-sm">
+                          <dt className="text-slate-500">{label}</dt>
+                          <dd className="break-all font-bold text-slate-900">{value || "Not added"}</dd>
+                        </div>
+                      ))}
+                    </dl>
+                  </section>
+                </div>
               )}
             </div>
           )}
