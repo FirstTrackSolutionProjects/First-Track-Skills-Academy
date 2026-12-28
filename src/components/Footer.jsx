@@ -213,7 +213,7 @@ const Footer = () => {
 
             {/* Footer Links */}
 
-            <div className="grid grid-cols-2 sm:grid-cols-4 gap-x-6 gap-y-3 text-sm text-center">
+            <div className="grid grid-cols-2 sm:grid-cols-5 gap-x-6 gap-y-3 text-sm text-center">
 
               <Link
                 to="/privacy-policy"
@@ -227,6 +227,13 @@ const Footer = () => {
                 className="text-gray-400 hover:text-orange-400 transition"
               >
                 Terms
+              </Link>
+
+              <Link
+                to="/security-policy"
+                className="text-gray-400 hover:text-orange-400 transition"
+              >
+                Security Policy
               </Link>
 
               <Link

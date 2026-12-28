@@ -16,6 +16,7 @@ import HRManagementCourse from "./pages/HRManagementCourse";
 import Career from "./pages/Career";
 import Contact from "./pages/Contact";
 import PrivacyPolicy from "./pages/PrivacyPolicy";
+import SecurityPolicy from "./pages/SecurityPolicy";
 import TermsOfUse from "./pages/TermsOfUse";
 import RefundCancel from "./pages/RefundCancel";
 import FAQ from "./pages/FAQ";
@@ -67,6 +68,7 @@ function App() {
         <Route path="/digital-marketing-course" element={<MarketingCourse />} />
         <Route path="/hr-management-course" element={<HRManagementCourse />} />
         <Route path="/privacy-policy" element={<PrivacyPolicy />} />
+        <Route path="/security-policy" element={<SecurityPolicy />} />
         <Route path="/terms-of-use" element={<TermsOfUse />} />
         <Route path="/refund-cancel" element={<RefundCancel />} />
         <Route path="/faq" element={<FAQ />} />
