@@ -131,7 +131,7 @@ export const StudentsPanel = ({ colleges, courseOptions, filters, studentsPage, 
   );
 };
 
-export const StudentAccountsPanel = ({ studentsPage, loading, onPageChange, onOpenStudent }) => {
+export const StudentAccountsPanel = ({ studentsPage, loading, canManageOwnerFields = false, onPageChange, onOpenStudent }) => {
   const [search, setSearch] = useState("");
   const term = search.trim().toLowerCase();
   // admin, mentor aur college accounts ko list se hatao
@@ -170,7 +170,7 @@ export const StudentAccountsPanel = ({ studentsPage, loading, onPageChange, onOp
             <table className="w-full min-w-[720px] text-left text-sm">
               <thead className="bg-slate-50 text-slate-500">
                 <tr>
-                  {["Student", "College", "Course interest", "Status", "Action"].map((head) => (
+                  {["Student", "College", "Course interest", ...(canManageOwnerFields ? ["Source", "Owner discount"] : []), "Status", "Action"].map((head) => (
                     <th key={head} className="px-4 py-3 font-semibold">{head}</th>
                   ))}
                 </tr>
@@ -191,6 +191,10 @@ export const StudentAccountsPanel = ({ studentsPage, loading, onPageChange, onOp
                     </td>
                     <td className="px-4 py-3 text-slate-600">{student.student_profile?.college || "Not added"}</td>
                     <td className="px-4 py-3 text-slate-600">{student.student_profile?.course_interest || "Not selected"}</td>
+                    {canManageOwnerFields && <>
+                      <td className="px-4 py-3 text-slate-600">{student.student_profile?.lead_source || "Not assigned by owner"}</td>
+                      <td className="px-4 py-3 font-semibold text-emerald-700">{Number(student.student_profile?.discount_percentage) || 0}%</td>
+                    </>}
                     <td className="px-4 py-3"><StatusBadge status={student.is_active === false ? "INACTIVE" : "ACTIVE"} /></td>
                     <td className="px-4 py-3">
                       <button type="button" onClick={() => onOpenStudent(student)} className="inline-flex items-center gap-2 rounded-lg border border-slate-200 px-3 py-1.5 text-xs font-bold text-slate-700 hover:border-orange-500 hover:bg-orange-500 hover:text-slate-900">

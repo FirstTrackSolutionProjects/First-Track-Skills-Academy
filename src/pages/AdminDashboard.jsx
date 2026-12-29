@@ -185,7 +185,7 @@ const getMentorRows = (mentor) => {
   ];
 };
 
-const getStudentRows = (student) => {
+const getStudentRows = (student, includeOwnerFields = false) => {
   const profile = student.student_profile || {};
   const phone = student.phone_number || profile.phone_number || student.phone || "+91 91234 65569";
   const gender = student.gender || profile.gender || "N/A";
@@ -212,6 +212,10 @@ const getStudentRows = (student) => {
     { label: "Date of Birth", value: dob },
     { label: "Highest Qualification", value: qualification },
     { label: "College / University", value: collegeName },
+    ...(includeOwnerFields ? [
+      { label: "Registration Source", value: profile.lead_source || "Not assigned by owner" },
+      { label: "Owner Discount", value: `${Number(profile.discount_percentage) || 0}%` },
+    ] : []),
     { label: "Address / Location", value: location },
     { label: "System Role", value: student.role || "STUDENT" },
     { label: "Account Status", value: !isActive ? "Disabled" : (student.enrollment_status || "Active Student") },
@@ -803,7 +807,7 @@ const AdminDashboard = () => {
                   onToggleCollege={(id) => setOpenCollegeIds((prev) => ({ ...prev, [id]: !prev[id] }))}
                   onToggleCourse={(key) => setOpenCourseIds((prev) => ({ ...prev, [key]: !prev[key] }))}
                   onOpenStudent={(student) =>
-                    openDetail("Student Details", getStudentRows(student), {
+                    openDetail("Student Details", getStudentRows(student, isSuperadmin), {
                       type: "USER",
                       role: "STUDENT",
                       id: student.student_id || student.id,
@@ -823,7 +827,7 @@ const AdminDashboard = () => {
                   loading={studentsLoading}
                   onFilterChange={updateStudentFilter}
                   onOpenStudent={(student) =>
-                    openDetail("Student Details", getStudentRows(student), {
+                    openDetail("Student Details", getStudentRows(student, isSuperadmin), {
                       type: "USER",
                       role: "STUDENT",
                       id: student.student_id || student.id,
@@ -838,9 +842,10 @@ const AdminDashboard = () => {
                 <StudentAccountsPanel
                   studentsPage={studentAccountsPage}
                   loading={studentAccountsLoading}
+                  canManageOwnerFields={isSuperadmin}
                   onPageChange={loadStudentAccounts}
                   onOpenStudent={(student) =>
-                    openDetail("Student Details", getStudentRows(student), {
+                    openDetail("Student Details", getStudentRows(student, isSuperadmin), {
                       type: "USER",
                       role: "STUDENT",
                       id: student.id,
@@ -858,7 +863,7 @@ const AdminDashboard = () => {
                   colleges={colleges}
                   onRefresh={() => loadBaseData(false)}
                   onOpenStudent={(student) =>
-                    openDetail("Student Details", getStudentRows(student), {
+                    openDetail("Student Details", getStudentRows(student, isSuperadmin), {
                       type: "USER",
                       role: "STUDENT",
                       id: student.student_id || student.id,
