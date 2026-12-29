@@ -42,7 +42,10 @@ export const superadminUserProfileSchema = baseUserSchema
   .extend({
     department: z.string().trim().max(100).optional(),
     bio: z.string().trim().max(1000).optional(),
+    designation: z.string().trim().max(100).nullable().optional(),
     subjects: z.string().trim().optional(),
+    lead_source: z.string().trim().max(80).nullable().optional(),
+    discount_percentage: z.coerce.number().min(0).max(100).optional(),
   });
 
 export const adminOnboardingSchema = baseUserSchema

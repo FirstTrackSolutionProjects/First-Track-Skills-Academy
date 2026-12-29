@@ -1,6 +1,6 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { toast } from "react-toastify";
-import { FaBan, FaCheckCircle, FaEdit, FaExclamationTriangle, FaSpinner, FaTag, FaTimes, FaTrashAlt } from "react-icons/fa";
+import { FaBan, FaCheckCircle, FaCloudUploadAlt, FaEdit, FaExclamationTriangle, FaSpinner, FaTag, FaTimes, FaTrashAlt } from "react-icons/fa";
 import { softDeleteBatch, updateBatchStatus } from "../../service/batchService";
 import { softDeleteCourse, updateCourseStatus } from "../../service/courseService";
 import { updateMentorProfile } from "../../service/mentorService";
@@ -255,6 +255,7 @@ const getEditableUserProfile = (user) => {
     resume: getValue("resume"),
     department: getValue("department"),
     bio: getValue("bio"),
+    designation: getValue("designation"),
     subjects: Array.isArray(getValue("subjects"))
       ? getValue("subjects").join(", ")
       : getValue("subjects"),
@@ -265,10 +266,24 @@ const EditUserProfileModal = ({ user, currentUser, onCancel, onSuccess }) => {
   const [form, setForm] = useState(() => getEditableUserProfile(user));
   const [errors, setErrors] = useState({});
   const [saving, setSaving] = useState(false);
+  const [profileImageFile, setProfileImageFile] = useState(null);
+  const [removeProfileImage, setRemoveProfileImage] = useState(false);
+  const [profileImagePreview, setProfileImagePreview] = useState(user.mentor_profile?.profile_image || "");
   const isAdmin = ["ADMIN", "SUPERADMIN"].includes(user.role);
   const isMentor = user.role === "MENTOR";
   const isStudent = user.role === "STUDENT";
   const canManageStudentAcquisition = isStudent && currentUser?.role === "SUPERADMIN";
+  const hasExistingMentorImage = Boolean(user.mentor_profile?.profile_image);
+
+  useEffect(() => {
+    if (!profileImageFile) {
+      setProfileImagePreview(removeProfileImage ? "" : user.mentor_profile?.profile_image || "");
+      return undefined;
+    }
+    const previewUrl = URL.createObjectURL(profileImageFile);
+    setProfileImagePreview(previewUrl);
+    return () => URL.revokeObjectURL(previewUrl);
+  }, [profileImageFile, removeProfileImage, user.mentor_profile?.profile_image]);
 
   const handleChange = (event) => {
     const { name, value } = event.target;
@@ -298,14 +313,18 @@ const EditUserProfileModal = ({ user, currentUser, onCancel, onSuccess }) => {
         .split(",")
         .map((subject) => subject.trim())
         .filter(Boolean);
-      if (subjects.length > 0) payload.subjects = subjects;
-      else delete payload.subjects;
+      if (subjects.length > 20 || subjects.some((subject) => subject.length > 50)) {
+        setErrors((previous) => ({ ...previous, subjects: "Enter up to 20 expertise areas, each 50 characters or fewer." }));
+        toast.error("Please check the expertise list");
+        return;
+      }
+      payload.subjects = subjects;
     }
-    const updatePayload = isMentor
+    let updatePayload = isMentor
       ? Object.fromEntries(
-          ["first_name", "middle_name", "last_name", "email", "phone_number", "bio", "subjects"]
+          ["first_name", "middle_name", "last_name", "email", "phone_number", "bio", "designation", "subjects"]
             .filter((field) => payload[field] !== undefined)
-            .map((field) => [field, payload[field]])
+            .map((field) => [field, ["middle_name", "last_name", "phone_number", "bio", "designation"].includes(field) && payload[field] === "" ? null : payload[field]])
         )
       : isStudent
       ? Object.fromEntries(
@@ -324,6 +343,8 @@ const EditUserProfileModal = ({ user, currentUser, onCancel, onSuccess }) => {
     try {
       setSaving(true);
       if (isMentor) {
+        if (profileImageFile) updatePayload = { ...updatePayload, profile_image: await uploadProfileImage(profileImageFile) };
+        else if (removeProfileImage) updatePayload = { ...updatePayload, profile_image: null };
         await updateMentorProfile(user.id, updatePayload);
       } else if (isStudent) {
         await updateStudentProfileByAdmin(user.id, updatePayload);
@@ -352,9 +373,9 @@ const EditUserProfileModal = ({ user, currentUser, onCancel, onSuccess }) => {
     { name: "pin", label: "PIN / Postal Code" },
     { name: "qualification", label: "Highest Qualification" },
     { name: "college", label: "College / University" },
+    ...(isMentor ? [{ name: "designation", label: "Designation / Role" }] : []),
     ...(canManageStudentAcquisition ? [{ name: "lead_source", label: "Registration Source", type: "select", options: ["", "Referral", "College", "Instagram", "Facebook", "YouTube", "Google Search", "WhatsApp", "Other"] }] : []),
     ...(canManageStudentAcquisition ? [{ name: "discount_percentage", label: "Owner Discount (%)", type: "number", min: 0, max: 100, step: 0.5 }] : []),
-    { name: "profile_image", label: "Profile Image URL" },
     { name: "resume", label: "Resume URL" },
     ...(isAdmin ? [{ name: "department", label: "Department" }] : []),
     ...(isMentor
@@ -368,7 +389,7 @@ const EditUserProfileModal = ({ user, currentUser, onCancel, onSuccess }) => {
       ? ["first_name", "middle_name", "last_name", "email", "phone_number", "gender", "dob", "district", "state", "pin", "qualification", "college", ...(canManageStudentAcquisition ? ["lead_source", "discount_percentage"] : [])].includes(field.name)
       : isAdmin
       ? ["first_name", "middle_name", "last_name", "email", "phone_number", "department"].includes(field.name)
-      : !isMentor || ["first_name", "middle_name", "last_name", "email", "phone_number", "subjects", "bio"].includes(field.name)
+      : !isMentor || ["first_name", "middle_name", "last_name", "email", "phone_number", "designation", "subjects", "bio"].includes(field.name)
   );
 
   return (
@@ -385,6 +406,31 @@ const EditUserProfileModal = ({ user, currentUser, onCancel, onSuccess }) => {
         </div>
 
         <form onSubmit={handleSubmit}>
+          {isMentor && (
+            <section className="mb-5 rounded-2xl border border-orange-100 bg-orange-50/60 p-4">
+              <div className="flex flex-col gap-4 sm:flex-row sm:items-center">
+                {profileImagePreview ? (
+                  <img src={profileImagePreview} alt="Mentor profile preview" className="h-20 w-20 rounded-2xl border-2 border-white object-cover shadow" />
+                ) : (
+                  <div className="flex h-20 w-20 items-center justify-center rounded-2xl bg-slate-900 text-2xl font-black text-orange-400">{(user.first_name?.[0] || "M").toUpperCase()}</div>
+                )}
+                <div className="min-w-0 flex-1">
+                  <label className="block text-xs font-bold uppercase tracking-wider text-slate-600" htmlFor="mentor-profile-photo">Profile photo</label>
+                  <label htmlFor="mentor-profile-photo" className="mt-2 inline-flex cursor-pointer items-center gap-2 rounded-xl border border-orange-200 bg-white px-4 py-2.5 text-sm font-bold text-orange-700 hover:bg-orange-100">
+                    <FaCloudUploadAlt /> {profileImageFile ? "Choose another photo" : "Upload / replace photo"}
+                  </label>
+                  <input id="mentor-profile-photo" type="file" accept="image/jpeg,image/png,image/webp" className="sr-only" onChange={(event) => { setProfileImageFile(event.target.files?.[0] || null); setRemoveProfileImage(false); }} />
+                  <p className="mt-2 text-xs text-slate-500">JPEG, PNG, or WebP; up to 5 MB. The photo is stored in academy image storage.</p>
+                  {hasExistingMentorImage && (
+                    <label className="mt-2 inline-flex items-center gap-2 text-xs font-semibold text-rose-700">
+                      <input type="checkbox" checked={removeProfileImage} onChange={(event) => { setRemoveProfileImage(event.target.checked); if (event.target.checked) setProfileImageFile(null); }} />
+                      Remove current photo
+                    </label>
+                  )}
+                </div>
+              </div>
+            </section>
+          )}
           <div className="grid gap-4 sm:grid-cols-2">
             {fields.map((field) => (
               <label
@@ -404,6 +450,7 @@ const EditUserProfileModal = ({ user, currentUser, onCancel, onSuccess }) => {
                     value={form[field.name]}
                     onChange={handleChange}
                     rows={3}
+                    maxLength={field.name === "bio" ? 1000 : undefined}
                     className="w-full rounded-xl border-2 border-slate-100 bg-slate-50 px-3 py-2.5 text-sm focus:border-orange-500 focus:outline-hidden"
                   />
                 ) : (
@@ -426,6 +473,7 @@ const EditUserProfileModal = ({ user, currentUser, onCancel, onSuccess }) => {
                 {errors[field.name] && (
                   <span className="mt-1 block text-xs font-medium text-red-600">{errors[field.name]}</span>
                 )}
+                {isMentor && field.name === "bio" && <span className="mt-1 block text-right text-xs text-slate-400">{String(form.bio || "").length}/1000</span>}
               </label>
             ))}
           </div>
