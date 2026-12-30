@@ -288,21 +288,20 @@ const Enroll = () => {
       const orderData = await createPaymentOrder({
         course_id: targetCourseId,
       });
-      const expectedOrderAmount = Math.round(payableAmount * 100);
       const returnedOrderAmount = Number(orderData.amount);
       if (
         (!orderData.is_mock &&
-          (!Number.isSafeInteger(returnedOrderAmount) ||
-            returnedOrderAmount !== expectedOrderAmount)) ||
+          (!Number.isSafeInteger(returnedOrderAmount) || returnedOrderAmount <= 0)) ||
         (orderData.is_mock &&
           orderData.amount !== null &&
           orderData.amount !== undefined &&
-          returnedOrderAmount !== expectedOrderAmount)
+          (!Number.isSafeInteger(returnedOrderAmount) || returnedOrderAmount <= 0))
       ) {
         throw new Error(
-          "The payment order amount does not match the GST-inclusive total. No payment was started; please contact support."
+          "The payment service returned an invalid amount. No payment was started; please contact support."
         );
       }
+      const serverPayableAmount = Number(orderData.course?.total_price ?? orderData.amount_in_rupees ?? payableAmount);
 
       const isScriptLoaded = await loadRazorpayScript();
 
@@ -363,7 +362,7 @@ const Enroll = () => {
               batch: formData.batch,
               paymentId: response.razorpay_payment_id,
               orderId: response.razorpay_order_id,
-              amount: payableAmount,
+              amount: serverPayableAmount,
               date: new Date().toLocaleString(),
             });
             setSubmitted(true);
@@ -429,7 +428,7 @@ const Enroll = () => {
         batch: formData.batch,
         paymentId: mockPaymentId,
         orderId: pendingMockOrder.order_id,
-        amount: payableAmount,
+        amount: Number(pendingMockOrder.course?.total_price ?? pendingMockOrder.amount_in_rupees ?? payableAmount),
         date: new Date().toLocaleString(),
       });
       setMockModalOpen(false);
