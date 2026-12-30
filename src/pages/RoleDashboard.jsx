@@ -4,26 +4,23 @@ import { toast } from "react-toastify";
 import {
   FaBars,
   FaBookOpen,
-  FaCamera,
   FaCalendarCheck,
   FaChevronDown,
   FaClock,
   FaCreditCard,
   FaHistory,
   FaHome,
-  FaLayerGroup,
   FaReceipt,
   FaShareAlt,
   FaSignOutAlt,
   FaSpinner,
   FaTimes,
   FaUserGraduate,
-  FaUserTie,
 } from "react-icons/fa";
 import { getBatches, getCourses } from "../service/courseService";
-import { getMyMentorBatches, getBatchStudents } from "../service/batchService";
+import { getMyMentorBatches } from "../service/batchService";
 import { getMyEnrolledCourses } from "../service/enrollmentService";
-import useStore, { storeActions } from "../store/useStore";
+import useStore from "../store/useStore";
 import { logoutUser } from "../service/authService";
 import StudentAttendancePanel from "../components/attendance/StudentAttendancePanel";
 import UserCourseHistoryPanel from "../components/courses/UserCourseHistoryPanel";
@@ -31,17 +28,15 @@ import UserPaymentHistoryPanel from "../components/payments/UserPaymentHistoryPa
 import ReferralWalletPanel from "../components/referrals/ReferralWalletPanel";
 import StudentProfilePanel from "../components/profile/StudentProfilePanel";
 import StudentLeavePanel from "../components/attendance/StudentLeavePanel";
-import { updateMyMentorProfile } from "../service/mentorService";
-import uploadProfileImage from "../services/profileImageUpload";
 import { formatCourseDuration } from "../utils/courseDuration";
+import { BatchDetails, BatchPanel, BatchTimingsPanel } from "../components/mentor/MentorBatchPanels";
+import MentorProfilePanel from "../components/mentor/MentorProfilePanel";
+import MentorAttendancePanel from "../components/mentor/MentorAttendancePanel";
+import MentorLeaveRequestsPanel from "../components/mentor/MentorLeaveRequestsPanel";
+import { mentorMenu, mentorRoleCopy } from "../components/mentor/mentorDashboardConfig";
 
 const roleCopy = {
-  MENTOR: {
-    label: "MENTOR PANEL",
-    title: "Mentor Dashboard",
-    subtitle: "Batches, courses, and mentor activity mapped to your access.",
-    icon: <FaUserTie />,
-  },
+  MENTOR: mentorRoleCopy,
   STUDENT: {
     label: "STUDENT PANEL",
     title: "Student Dashboard",
@@ -51,31 +46,7 @@ const roleCopy = {
 };
 
 const menuByRole = {
-  MENTOR: [
-    {
-      title: "Overview",
-      icon: <FaHome />,
-      items: [{ name: "Dashboard", icon: <FaHome /> }],
-    },
-    {
-      title: "Batches",
-      icon: <FaLayerGroup />,
-      items: [
-        { name: "Batches", icon: <FaLayerGroup /> },
-        { name: "Batch Timings", icon: <FaClock /> },
-      ],
-    },
-    {
-      title: "Courses",
-      icon: <FaBookOpen />,
-      items: [{ name: "Courses", icon: <FaBookOpen /> }],
-    },
-    {
-      title: "Account",
-      icon: <FaUserTie />,
-      items: [{ name: "Profile", icon: <FaUserTie /> }],
-    },
-  ],
+  MENTOR: mentorMenu,
   STUDENT: [
     {
       title: "Overview",
@@ -108,20 +79,6 @@ const menuByRole = {
   ],
 };
 
-const formatBatchTiming = (timing) =>
-  timing === "MORNING" ? "MORNING (09:00–11:00)" : timing ? `${timing} BATCH` : "Timing not set";
-
-const formatBatchDate = (date) => {
-  if (!date) return "No start date";
-  const parsedDate = new Date(`${String(date).slice(0, 10)}T00:00:00`);
-  return Number.isNaN(parsedDate.getTime()) ? String(date) : parsedDate.toLocaleDateString();
-};
-
-const getAssignedMentorName = (batch) =>
-  batch.role_type === "SUBSTITUTE" || batch.is_user_substitute
-    ? batch.active_substitute?.substitute_name || batch.mentor_name || "Not assigned"
-    : batch.mentor_name || "Not assigned";
-
 const RoleDashboard = () => {
   const navigate = useNavigate();
   const { auth } = useStore();
@@ -135,6 +92,8 @@ const RoleDashboard = () => {
     Overview: true,
     Batches: true,
     Courses: true,
+    Teaching: true,
+    Leave: true,
     Finance: true,
     Account: true,
   });
@@ -460,18 +419,17 @@ const RoleDashboard = () => {
                 <BatchDetails batch={selectedBatch} onBack={() => handleMenuClick("Batches")} />
               )}
               {activeMenu === "Batch Timings" && <BatchTimingsPanel batches={batches} />}
+              {activeMenu === "Attendance" && role === "MENTOR" && <MentorAttendancePanel courses={courses} batches={batches} />}
+              {activeMenu === "Leave Requests" && role === "MENTOR" && <MentorLeaveRequestsPanel mentorId={auth.user.id} />}
               {activeMenu === "Attendance" && isStudent && (
                 <StudentAttendancePanel />
               )}
               {activeMenu === "Leave Requests" && isStudent && <StudentLeavePanel courses={courses} />}
               {activeMenu === "Profile" && (
-                isStudent ? <StudentProfilePanel auth={auth} /> : <ProfilePanel
+                isStudent ? <StudentProfilePanel auth={auth} /> : <MentorProfilePanel
                   auth={auth}
                   user={auth.user}
-                  courses={courses}
                   batches={batches}
-                  isStudent={false}
-                  onNavigate={handleMenuClick}
                 />
               )}
             </>
@@ -727,428 +685,6 @@ const CoursePanel = ({ courses, isStudent, onSelectCourse, onNavigate }) => (
       </div>
     )}
   </div>
-);
-
-const BatchPanel = ({ batches, onOpenBatch }) => (
-  <Panel icon={<FaLayerGroup />} title="My Assigned Batches">
-    {batches.length ? (
-      <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-3">
-        {batches.map((batch) => (
-          <button
-            key={`${batch.id}-${batch.role_type || "batch"}`}
-            onClick={() => onOpenBatch(batch)}
-            className={`rounded-xl border p-5 text-left shadow-sm transition hover:shadow-md ${
-              batch.role_type === "SUBSTITUTE"
-                ? "border-amber-200 bg-amber-50/20 hover:border-amber-400 hover:bg-amber-50/40"
-                : "border-slate-200 bg-white hover:border-orange-400 hover:bg-orange-50/20"
-            }`}
-          >
-            <div className="flex items-center justify-between">
-              <span className="text-xs font-bold uppercase tracking-wider text-slate-500">
-                {batch.course?.category || "COURSE"}
-              </span>
-              {batch.role_type === "SUBSTITUTE" ? (
-                <span className="rounded-full bg-amber-100 border border-amber-300 px-2.5 py-0.5 text-xs font-bold text-amber-800 flex items-center gap-1">
-                  <span className="h-1.5 w-1.5 rounded-full bg-amber-600 animate-pulse" />
-                  SUBSTITUTE COVERAGE
-                </span>
-              ) : (
-                <span className="rounded-full bg-blue-100 border border-blue-200 px-2.5 py-0.5 text-xs font-bold text-blue-700">
-                  PRIMARY INSTRUCTOR
-                </span>
-              )}
-            </div>
-
-            <h3 className="mt-3 text-xl font-bold text-slate-900">{batch.batch_name}</h3>
-            <p className="mt-1 text-sm font-semibold text-slate-700">{batch.course?.title || batch.course_title || "Course"}</p>
-            <p className="mt-1 text-xs text-slate-500">Assigned Mentor: {getAssignedMentorName(batch)}</p>
-
-            {batch.role_type === "SUBSTITUTE" && batch.substitute_info && (
-              <div className="mt-3 rounded-lg bg-amber-50 border border-amber-200 p-2.5 text-xs text-amber-900">
-                <p className="font-semibold">
-                  Coverage: {batch.substitute_info.start_date?.slice(0, 10)} &rarr; {batch.substitute_info.end_date?.slice(0, 10)}
-                </p>
-                {batch.substitute_info.reason && (
-                  <p className="mt-1 text-amber-700">Reason: {batch.substitute_info.reason}</p>
-                )}
-              </div>
-            )}
-
-            <div className="mt-4 grid gap-1 text-xs text-slate-500">
-              <p><span className="font-semibold text-slate-700">Timing:</span> {formatBatchTiming(batch.batch_timing)}</p>
-              <p><span className="font-semibold text-slate-700">Start Date:</span> {formatBatchDate(batch.start_date)}</p>
-            </div>
-
-            <span className="mt-4 inline-flex items-center gap-1 text-xs font-bold text-orange-600">
-              View Class &amp; Student Roster &rarr;
-            </span>
-          </button>
-        ))}
-      </div>
-    ) : (
-      <p className="text-slate-600">No batches assigned yet.</p>
-    )}
-  </Panel>
-);
-
-const BatchDetails = ({ batch, onBack }) => {
-  const [students, setStudents] = useState([]);
-  const [loading, setLoading] = useState(true);
-
-  useEffect(() => {
-    if (batch?.id) {
-      setLoading(true);
-      getBatchStudents(batch.id)
-        .then((data) => setStudents(data || []))
-        .catch((err) => toast.error(err.message))
-        .finally(() => setLoading(false));
-    }
-  }, [batch?.id]);
-
-  return (
-    <Panel icon={<FaLayerGroup />} title={batch.batch_name}>
-      <div className="mb-5 flex flex-col gap-4 md:flex-row md:items-center md:justify-between">
-        <div>
-          <div className="flex items-center gap-2">
-            <h3 className="text-xl font-bold text-slate-900">{batch.batch_name}</h3>
-            {batch.role_type === "SUBSTITUTE" ? (
-              <span className="rounded-full bg-amber-100 border border-amber-300 px-2.5 py-0.5 text-xs font-bold text-amber-800">
-                SUBSTITUTE COVERAGE
-              </span>
-            ) : (
-              <span className="rounded-full bg-blue-100 border border-blue-200 px-2.5 py-0.5 text-xs font-bold text-blue-700">
-                PRIMARY INSTRUCTOR
-              </span>
-            )}
-          </div>
-          <p className="text-sm font-semibold text-orange-600 mt-1">
-            {batch.course?.title || batch.course_title || "Course unavailable"}
-          </p>
-        </div>
-        <button
-          onClick={onBack}
-          className="rounded-lg border border-slate-200 px-4 py-2 text-sm font-semibold text-slate-700 hover:bg-slate-50 transition"
-        >
-          &larr; Back to Batches
-        </button>
-      </div>
-
-      <div className="grid gap-4 md:grid-cols-3 mb-8">
-        <InfoBox label="Batch Timing" value={formatBatchTiming(batch.batch_timing)} />
-        <InfoBox label="Start Date" value={batch.start_date ? formatBatchDate(batch.start_date) : "N/A"} />
-        <InfoBox label="End Date" value={batch.end_date ? new Date(batch.end_date).toLocaleDateString() : "N/A"} />
-        <InfoBox label="Status" value={batch.status} />
-        <InfoBox label="Course Category" value={batch.course?.category || batch.course_category || "N/A"} />
-        <InfoBox label="Assigned Mentor" value={getAssignedMentorName(batch)} />
-        <InfoBox label="Enrolled Students" value={`${students.length} Students`} />
-      </div>
-
-      {batch.role_type === "SUBSTITUTE" && batch.substitute_info && (
-        <div className="mb-8 rounded-xl bg-amber-50 border border-amber-200 p-4">
-          <h4 className="font-bold text-amber-900 text-sm">Substitute Coverage Period</h4>
-          <p className="text-xs text-amber-800 mt-1">
-            Active from <span className="font-semibold">{batch.substitute_info.start_date?.slice(0, 10)}</span> to <span className="font-semibold">{batch.substitute_info.end_date?.slice(0, 10)}</span>
-          </p>
-          {batch.substitute_info.reason && (
-            <p className="text-xs text-amber-700 mt-1">Coverage Reason: {batch.substitute_info.reason}</p>
-          )}
-        </div>
-      )}
-
-      <div>
-        <div className="flex items-center justify-between mb-4">
-          <div>
-            <h4 className="text-lg font-bold text-slate-900">Enrolled Student Roster</h4>
-            <p className="text-xs text-slate-500">Students assigned to this batch across colleges</p>
-          </div>
-          <span className="rounded-full bg-slate-100 px-3 py-1 text-xs font-bold text-slate-700">
-            {students.length} Students
-          </span>
-        </div>
-
-        {loading ? (
-          <div className="flex justify-center p-8">
-            <FaSpinner className="animate-spin text-orange-500 text-2xl" />
-          </div>
-        ) : students.length ? (
-          <div className="overflow-x-auto rounded-xl border border-slate-200 bg-white">
-            <table className="w-full text-left text-sm">
-              <thead className="bg-slate-50 text-xs uppercase text-slate-500 border-b border-slate-200">
-                <tr>
-                  <th className="py-3 px-4">Student</th>
-                  <th className="py-3 px-4">College / Origin</th>
-                  <th className="py-3 px-4">Timing</th>
-                  <th className="py-3 px-4">Allocated Date</th>
-                </tr>
-              </thead>
-              <tbody className="divide-y divide-slate-100">
-                {students.map((st) => (
-                  <tr key={st.enrollment_id || st.id} className="hover:bg-slate-50/60">
-                    <td className="py-3.5 px-4 font-semibold text-slate-900">
-                      <div>{st.student_name || "Student"}</div>
-                      <div className="text-xs text-slate-500 font-normal">{st.email}</div>
-                    </td>
-                    <td className="py-3.5 px-4 text-slate-600">
-                      <span className="rounded-md bg-slate-100 px-2 py-0.5 text-xs font-semibold text-slate-700">
-                        {st.college_name || "Direct Student"}
-                      </span>
-                    </td>
-                    <td className="py-3.5 px-4 text-slate-600">{st.batch_timing || batch.batch_timing}</td>
-                    <td className="py-3.5 px-4 text-xs text-slate-500">
-                      {st.allocated_at ? new Date(st.allocated_at).toLocaleDateString() : (st.enrolled_at ? new Date(st.enrolled_at).toLocaleDateString() : "N/A")}
-                    </td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
-        ) : (
-          <div className="rounded-xl border border-dashed border-slate-200 p-6 text-center text-sm text-slate-500">
-            No students currently enrolled in this batch.
-          </div>
-        )}
-      </div>
-    </Panel>
-  );
-};
-
-const BatchTimingsPanel = ({ batches }) => (
-  <Panel icon={<FaClock />} title="Batch Timings">
-    {batches.length ? (
-      <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-4">
-        {batches.map((batch) => (
-          <InfoBox
-            key={batch.id}
-            label={batch.batch_name}
-            value={`${formatBatchTiming(batch.batch_timing)} | ${formatBatchDate(batch.start_date)}`}
-          />
-        ))}
-      </div>
-    ) : (
-      <p className="text-slate-600">No batch timings found.</p>
-    )}
-  </Panel>
-);
-
-const ProfilePanel = ({ auth, user, courses = [], batches = [], isStudent, onNavigate }) => {
-  const [editing, setEditing] = useState(false);
-  const [saving, setSaving] = useState(false);
-  const [photoFile, setPhotoFile] = useState(null);
-  const [photoError, setPhotoError] = useState("");
-  const [photoPreviewUrl, setPhotoPreviewUrl] = useState("");
-  const mentorProfile = user?.mentor_profile || {};
-  const [mentorForm, setMentorForm] = useState(() => ({
-    phone_number: mentorProfile.phone_number || user?.phone_number || "",
-    designation: mentorProfile.designation || "",
-    subjects: Array.isArray(mentorProfile.subjects) ? mentorProfile.subjects.join(", ") : mentorProfile.subjects || "",
-    bio: mentorProfile.bio || "",
-  }));
-  const role = user?.role || (isStudent ? "STUDENT" : "MENTOR");
-  const fullNameStr = [user?.first_name, user?.middle_name, user?.last_name].filter(Boolean).join(" ") || user?.name || (isStudent ? "Student User" : "Mentor User");
-  const profile = user?.student_profile || user?.mentor_profile || user?.admin_profile || user?.college_profile || {};
-  const profileImageUrl = profile?.profile_image || profile?.logo_url;
-
-  useEffect(() => {
-    if (!photoFile) {
-      setPhotoPreviewUrl(profileImageUrl || "");
-      return undefined;
-    }
-    const objectUrl = URL.createObjectURL(photoFile);
-    setPhotoPreviewUrl(objectUrl);
-    return () => URL.revokeObjectURL(objectUrl);
-  }, [photoFile, profileImageUrl]);
-
-  return (
-    <Panel icon={isStudent ? <FaUserGraduate /> : <FaUserTie />} title="Personal Profile">
-      {/* Profile Header Banner */}
-      <div className="rounded-2xl border border-orange-200 bg-gradient-to-r from-orange-50/90 to-amber-50/70 p-6 mb-6 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-        <div className="flex items-center gap-4">
-          {photoPreviewUrl ? (
-            <img
-              src={photoPreviewUrl}
-              alt={`${fullNameStr} profile`}
-              className="h-16 w-16 shrink-0 rounded-2xl object-cover shadow-md"
-            />
-          ) : (
-            <div className="flex h-16 w-16 shrink-0 items-center justify-center rounded-2xl bg-orange-500 text-2xl font-bold text-white shadow-md">
-              {(user?.first_name?.[0] || user?.name?.[0] || "U").toUpperCase()}
-            </div>
-          )}
-          <div>
-            <div className="flex items-center gap-2 flex-wrap">
-              <h3 className="text-xl font-bold text-slate-900">{fullNameStr}</h3>
-              <span className="rounded-full bg-orange-100 text-orange-700 border border-orange-200 px-3 py-0.5 text-xs font-bold">
-                {role}
-              </span>
-            </div>
-            <p className="text-sm text-slate-600 mt-0.5">{user?.email}</p>
-          </div>
-        </div>
-
-        <div className="flex items-center gap-2">
-          {!isStudent && <button type="button" onClick={() => setEditing((value) => { if (value) { setPhotoFile(null); setPhotoError(""); } return !value; })} className="rounded-xl border border-orange-200 bg-white px-4 py-2 text-sm font-bold text-orange-700 hover:bg-orange-50">{editing ? "Cancel edit" : "Edit profile"}</button>}
-          <span className="rounded-xl border border-emerald-200 bg-emerald-50 px-3.5 py-1.5 text-xs font-bold text-emerald-700">
-            Active Verified Account
-          </span>
-        </div>
-      </div>
-
-      <h4 className="text-base font-bold text-slate-800 mb-4">Personal & Contact Details</h4>
-      <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3 mb-8">
-        <InfoBox label="Full Name" value={fullNameStr} />
-        <InfoBox label="Email Address" value={user?.email || "N/A"} />
-        <InfoBox
-          label="Phone Number"
-          value={user?.phone_number || profile?.phone_number || user?.phone || (user?.role === "MENTOR" ? "Not provided" : "+91 91234 65569")}
-        />
-        {isStudent && (
-          <>
-            <InfoBox label="Gender" value={profile?.gender || "Not specified"} />
-            <InfoBox label="Date of Birth" value={profile?.dob ? profile.dob.slice(0, 10) : "Not specified"} />
-            <InfoBox label="District / City" value={profile?.district || "Not specified"} />
-            <InfoBox label="State" value={profile?.state || "Not specified"} />
-            <InfoBox label="PIN Code" value={profile?.pin || "Not specified"} />
-          </>
-        )}
-        <InfoBox label="Role" value={role} />
-        <InfoBox label="Account ID" value={`#${role.slice(0, 3)}-${user?.id || "001"}`} />
-        <InfoBox label="Account Status" value="Active" />
-      </div>
-
-      {isStudent ? (
-        <>
-          <h4 className="text-base font-bold text-slate-800 mb-4">Educational Background</h4>
-          <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3 mb-8">
-            <InfoBox label="Highest Qualification" value={profile?.qualification || "Bachelor's / Pursuing Degree"} />
-            <InfoBox label="College / University" value={profile?.college || "First Track Skills Academy"} />
-            <InfoBox
-              label="Profile Image"
-              value={profile?.profile_image ? (
-                <a href={profile.profile_image} target="_blank" rel="noreferrer" className="text-orange-600 hover:underline">
-                  View image
-                </a>
-              ) : "Not available"}
-            />
-            <InfoBox
-              label="Resume"
-              value={profile?.resume ? (
-                <a href={profile.resume} target="_blank" rel="noreferrer" className="text-orange-600 hover:underline">
-                  Open resume
-                </a>
-              ) : "Not attached"}
-            />
-          </div>
-
-          <h4 className="text-base font-bold text-slate-800 mb-4">Academic & Enrollment Overview</h4>
-          <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
-            <InfoBox label="Enrolled Courses" value={`${courses.length} Active Program${courses.length === 1 ? "" : "s"}`} />
-            <InfoBox label="Course Status" value="Pending Batch Allocation" />
-            <InfoBox label="Institution" value="First Track Skills Academy" />
-          </div>
-
-          <div className="mt-6 flex items-center gap-3 pt-4 border-t border-slate-100 flex-wrap">
-            <button
-              type="button"
-              onClick={() => onNavigate?.("Course History")}
-              className="inline-flex items-center gap-2 rounded-xl border border-orange-200 bg-orange-50 px-4 py-2 text-xs font-bold text-orange-700 hover:bg-orange-100 transition shadow-2xs cursor-pointer"
-            >
-              <FaHistory />
-              View Full Course History
-            </button>
-            <button
-              type="button"
-              onClick={() => onNavigate?.("Payment History")}
-              className="inline-flex items-center gap-2 rounded-xl border border-slate-200 bg-slate-50 px-4 py-2 text-xs font-bold text-slate-700 hover:border-orange-300 hover:bg-orange-50 hover:text-orange-700 transition shadow-2xs cursor-pointer"
-            >
-              <FaReceipt />
-              View Fee Payment History
-            </button>
-          </div>
-        </>
-      ) : (
-        <>
-          <h4 className="text-base font-bold text-slate-800 mb-4">Instructor & Mentorship Overview</h4>
-          <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
-            <InfoBox label="Assigned Batches" value={`${batches.length} Active Batches`} />
-            <InfoBox label="Specialization" value={Array.isArray(profile?.subjects) ? profile.subjects.join(", ") : profile?.subjects || "Not added"} />
-            <InfoBox label="Instructor Status" value="Official Academy Mentor" />
-            {profile?.designation && <InfoBox label="Designation" value={profile.designation} />}
-            {profile?.bio && <div className="sm:col-span-2 lg:col-span-3"><InfoBox label="Bio / Experience" value={profile.bio} /></div>}
-          </div>
-          {editing && <form className="mt-6 grid gap-4 rounded-2xl border border-orange-100 bg-orange-50/50 p-5 sm:grid-cols-2" onSubmit={async (event) => {
-            event.preventDefault();
-            setSaving(true);
-            try {
-              const payload = { ...mentorForm, subjects: mentorForm.subjects.split(",").map((item) => item.trim()).filter(Boolean) };
-              if (photoFile) payload.profile_image = await uploadProfileImage(photoFile);
-              const updated = await updateMyMentorProfile(payload);
-              storeActions.setAuth({ ...auth, user: { ...user, ...updated, mentor_profile: { ...user.mentor_profile, ...updated.mentor_profile } } });
-              setPhotoFile(null);
-              setEditing(false);
-              toast.success("Mentor profile saved");
-            } catch (error) {
-              toast.error(error.response?.data?.message || error.message || "Could not save profile");
-            } finally { setSaving(false); }
-          }}>
-            {[['phone_number','Phone number'],['designation','Designation'],['subjects','Expertise (comma separated)']].map(([name,label]) => <label key={name} className="text-sm font-bold text-slate-700">{label}<input className="mt-2 w-full rounded-xl border border-slate-200 bg-white px-3 py-2 font-medium" value={mentorForm[name]} onChange={(event) => setMentorForm((value) => ({ ...value, [name]: event.target.value }))} /></label>)}
-            <div className="rounded-xl border border-orange-200 bg-white p-4">
-              <p className="text-sm font-bold text-slate-700">Profile photo</p>
-              <div className="mt-3 flex flex-wrap items-center gap-4">
-                {photoPreviewUrl ? <img src={photoPreviewUrl} alt="Selected mentor profile preview" className="h-20 w-20 rounded-2xl border border-slate-200 object-cover" /> : <div className="flex h-20 w-20 items-center justify-center rounded-2xl bg-orange-100 text-2xl font-black text-orange-700">{(user?.first_name?.[0] || "M").toUpperCase()}</div>}
-                <div className="min-w-0 flex-1">
-                  <label className="inline-flex cursor-pointer items-center gap-2 rounded-xl bg-orange-500 px-4 py-2.5 text-sm font-bold text-slate-950 hover:bg-orange-400">
-                    <FaCamera /> {photoFile ? "Choose another photo" : "Change profile photo"}
-                    <input type="file" accept="image/jpeg,image/png,image/webp" className="sr-only" onChange={(event) => {
-                      const file = event.target.files?.[0] || null;
-                      setPhotoError("");
-                      if (file && !["image/jpeg", "image/png", "image/webp"].includes(file.type)) {
-                        setPhotoFile(null);
-                        setPhotoError("Choose a JPEG, PNG, or WebP image.");
-                      } else if (file && file.size > 5 * 1024 * 1024) {
-                        setPhotoFile(null);
-                        setPhotoError("The image must be 5 MB or smaller.");
-                      } else {
-                        setPhotoFile(file);
-                      }
-                      event.target.value = "";
-                    }} />
-                  </label>
-                  <p className="mt-2 truncate text-xs text-slate-500">{photoFile ? photoFile.name : "Current photo will stay until you choose a replacement."}</p>
-                  {photoError && <p role="alert" className="mt-1 text-sm font-semibold text-rose-600">{photoError}</p>}
-                  <p className="mt-1 text-xs text-slate-500">JPEG, PNG or WebP · up to 5 MB</p>
-                </div>
-              </div>
-            </div>
-            <label className="text-sm font-bold text-slate-700 sm:col-span-2">Bio / Experience<textarea maxLength={1000} rows={4} className="mt-2 w-full rounded-xl border border-slate-200 bg-white px-3 py-2 font-medium" value={mentorForm.bio} onChange={(event) => setMentorForm((value) => ({ ...value, bio: event.target.value }))} /></label>
-            <div className="flex items-center justify-between text-xs text-slate-500 sm:col-span-2"><span>Expertise ko comma se alag karein. Photo JPEG/PNG/WebP, max 5 MB.</span><span>{mentorForm.bio.length}/1000</span></div>
-            <button disabled={saving} className="rounded-xl bg-orange-500 px-5 py-3 font-bold text-slate-950 disabled:opacity-50 sm:col-span-2">{saving ? "Saving…" : "Save profile"}</button>
-          </form>}
-        </>
-      )}
-    </Panel>
-  );
-};
-
-const InfoBox = ({ label, value }) => (
-  <div className="rounded-xl border border-slate-200 bg-white p-5 shadow-sm">
-    <p className="text-xs font-bold uppercase tracking-wider text-slate-400">{label}</p>
-    <p className="mt-2 break-words text-lg font-semibold text-slate-900">{value}</p>
-  </div>
-);
-
-const Panel = ({ icon, title, action, children }) => (
-  <section className="rounded-3xl bg-white p-4 shadow-lg sm:p-8">
-    <div className="mb-6 flex items-center justify-between gap-4 flex-wrap">
-      <div className="flex items-center gap-4">
-        <div className="flex h-11 w-11 items-center justify-center rounded-xl bg-orange-500 text-lg text-slate-900">
-          {icon}
-        </div>
-        <h2 className="text-xl sm:text-2xl font-bold text-slate-900">{title}</h2>
-      </div>
-      {action && <div>{action}</div>}
-    </div>
-    {children}
-  </section>
 );
 
 export default RoleDashboard;
