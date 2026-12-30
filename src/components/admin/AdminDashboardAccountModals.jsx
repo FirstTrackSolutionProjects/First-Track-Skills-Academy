@@ -78,7 +78,6 @@ export const DetailModal = ({ title, rows, target, onClose, onRefresh, currentUs
     return (
       <EditUserProfileModal
         user={target.entity}
-        currentUser={currentUser}
         onCancel={() => setEditingProfile(false)}
         onSuccess={async () => {
           await onRefresh?.();
@@ -249,8 +248,6 @@ const getEditableUserProfile = (user) => {
     pin: getValue("pin"),
     qualification: getValue("qualification"),
     college: getValue("college") || user.student_college || user.college_name || "",
-    lead_source: getValue("lead_source"),
-    discount_percentage: String(getValue("discount_percentage") ?? 0),
     profile_image: getValue("profile_image"),
     resume: getValue("resume"),
     department: getValue("department"),
@@ -262,7 +259,7 @@ const getEditableUserProfile = (user) => {
   };
 };
 
-const EditUserProfileModal = ({ user, currentUser, onCancel, onSuccess }) => {
+const EditUserProfileModal = ({ user, onCancel, onSuccess }) => {
   const [form, setForm] = useState(() => getEditableUserProfile(user));
   const [errors, setErrors] = useState({});
   const [saving, setSaving] = useState(false);
@@ -272,7 +269,6 @@ const EditUserProfileModal = ({ user, currentUser, onCancel, onSuccess }) => {
   const isAdmin = ["ADMIN", "SUPERADMIN"].includes(user.role);
   const isMentor = user.role === "MENTOR";
   const isStudent = user.role === "STUDENT";
-  const canManageStudentAcquisition = isStudent && currentUser?.role === "SUPERADMIN";
   const hasExistingMentorImage = Boolean(user.mentor_profile?.profile_image);
 
   useEffect(() => {
@@ -328,9 +324,9 @@ const EditUserProfileModal = ({ user, currentUser, onCancel, onSuccess }) => {
         )
       : isStudent
       ? Object.fromEntries(
-          ["first_name", "middle_name", "last_name", "email", "phone_number", "gender", "dob", "district", "state", "pin", "qualification", "college", ...(canManageStudentAcquisition ? ["lead_source", "discount_percentage"] : [])]
+          ["first_name", "middle_name", "last_name", "email", "phone_number", "gender", "dob", "district", "state", "pin", "qualification", "college"]
             .filter((field) => payload[field] !== undefined)
-            .map((field) => [field, field === "discount_percentage" ? Number(payload[field] || 0) : ["middle_name", "last_name", "phone_number", "gender", "dob", "district", "state", "pin", "qualification", "college", "lead_source"].includes(field) && payload[field] === "" ? null : payload[field]])
+            .map((field) => [field, ["middle_name", "last_name", "phone_number", "gender", "dob", "district", "state", "pin", "qualification", "college"].includes(field) && payload[field] === "" ? null : payload[field]])
         )
       : isAdmin
       ? Object.fromEntries(
@@ -374,8 +370,6 @@ const EditUserProfileModal = ({ user, currentUser, onCancel, onSuccess }) => {
     { name: "qualification", label: "Highest Qualification" },
     { name: "college", label: "College / University" },
     ...(isMentor ? [{ name: "designation", label: "Designation / Role" }] : []),
-    ...(canManageStudentAcquisition ? [{ name: "lead_source", label: "Registration Source", type: "select", options: ["", "Referral", "College", "Instagram", "Facebook", "YouTube", "Google Search", "WhatsApp", "Other"] }] : []),
-    ...(canManageStudentAcquisition ? [{ name: "discount_percentage", label: "Owner Discount (%)", type: "number", min: 0, max: 100, step: 0.5 }] : []),
     { name: "resume", label: "Resume URL" },
     ...(isAdmin ? [{ name: "department", label: "Department" }] : []),
     ...(isMentor
@@ -386,7 +380,7 @@ const EditUserProfileModal = ({ user, currentUser, onCancel, onSuccess }) => {
       : []),
   ].filter((field) =>
     isStudent
-      ? ["first_name", "middle_name", "last_name", "email", "phone_number", "gender", "dob", "district", "state", "pin", "qualification", "college", ...(canManageStudentAcquisition ? ["lead_source", "discount_percentage"] : [])].includes(field.name)
+      ? ["first_name", "middle_name", "last_name", "email", "phone_number", "gender", "dob", "district", "state", "pin", "qualification", "college"].includes(field.name)
       : isAdmin
       ? ["first_name", "middle_name", "last_name", "email", "phone_number", "department"].includes(field.name)
       : !isMentor || ["first_name", "middle_name", "last_name", "email", "phone_number", "designation", "subjects", "bio"].includes(field.name)

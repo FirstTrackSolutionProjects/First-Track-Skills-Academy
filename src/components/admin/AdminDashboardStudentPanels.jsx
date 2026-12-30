@@ -1,30 +1,172 @@
-import { useState } from "react";
+import { useMemo, useState } from "react";
+import { FaBan, FaBuilding, FaCheckCircle, FaChevronDown, FaEdit, FaEye, FaSpinner, FaTag, FaTimes, FaTrashAlt, FaUsers } from "react-icons/fa";
+import { EmptyState, Panel, Pagination, SelectInput, StatusBadge, StudentEnrollmentTable, StudentMiniTable, TextInput } from "./AdminDashboardWidgets";
 import { toast } from "react-toastify";
-import { FaSpinner, FaUserGraduate } from "react-icons/fa";
-import { softDeleteUser, updateUserStatus } from "../../service/userService";
-import { EmptyState, Pagination, StatusBadge } from "./AdminDashboardWidgets";
+import { softDeleteUser, updateStudentProfileByAdmin, updateUserStatus } from "../../service/userService";
 
 const fullName = (user) => [user?.first_name, user?.middle_name, user?.last_name].filter(Boolean).join(" ");
 
+const Hero = ({ icon: Icon, title, text, count, countLabel }) => (
+  <div className="mb-6 flex flex-col gap-4 rounded-3xl bg-slate-900 p-6 text-white sm:flex-row sm:items-center sm:justify-between sm:p-8">
+    <div className="flex items-center gap-4">
+      <span className="flex h-14 w-14 shrink-0 items-center justify-center rounded-2xl bg-orange-500 text-2xl text-slate-900"><Icon /></span>
+      <div>
+        <h3 className="text-2xl font-black">{title}</h3>
+        <p className="mt-1 max-w-xl text-sm text-slate-300">{text}</p>
+      </div>
+    </div>
+    <div className="rounded-2xl bg-white/10 px-6 py-3 text-center">
+      <p className="text-3xl font-black text-orange-400">{count ?? 0}</p>
+      <p className="text-xs font-bold text-slate-300">{countLabel}</p>
+    </div>
+  </div>
+);
+
+const Loading = ({ text }) => (
+  <div className="flex min-h-[240px] items-center justify-center gap-3 font-semibold text-slate-700">
+    <FaSpinner className="animate-spin text-orange-500" /> {text}
+  </div>
+);
+
+export const CollegeDrilldown = ({ colleges, openCollegeIds, openCourseIds, onToggleCollege, onToggleCourse, onOpenStudent }) => (
+  <Panel>
+    <Hero icon={FaBuilding} title="College Names" text="Open a college, then a course, to see its students. Click a student for full details." count={colleges.length} countLabel="Colleges" />
+    <div className="space-y-4">
+      {colleges.map((college) => (
+        <div key={college.id} className="overflow-hidden rounded-2xl border-l-8 border-orange-500 bg-white shadow-md">
+          <button type="button" aria-expanded={Boolean(openCollegeIds[college.id])} onClick={() => onToggleCollege(college.id)} className="flex w-full flex-col gap-3 p-5 text-left hover:bg-orange-50 md:flex-row md:items-center md:justify-between">
+            <div>
+              <div className="flex flex-wrap items-center gap-3">
+                <h4 className="text-xl font-black text-slate-900">{college.college_name}</h4>
+                <StatusBadge status={college.status} />
+              </div>
+              <p className="mt-2 text-sm text-slate-500">
+                {[college.city, college.state].filter(Boolean).join(", ") || "Location not added"} | {college.email || "No email"}
+              </p>
+            </div>
+            <div className="flex items-center gap-3 text-xs font-bold">
+              <span className="rounded-full bg-slate-100 px-3 py-1.5 text-slate-700">{college.courses_count} courses</span>
+              <span className="rounded-full bg-orange-100 px-3 py-1.5 text-orange-800">{college.students_count} students</span>
+              <FaChevronDown className={openCollegeIds[college.id] ? "rotate-180" : ""} />
+            </div>
+          </button>
+
+          {openCollegeIds[college.id] && (
+            <div className="space-y-3 border-t border-slate-100 bg-slate-50 p-4 sm:p-5">
+              {college.courses?.length ? (
+                college.courses.map((course) => {
+                  const courseKey = `${college.id}-${course.id}`;
+                  return (
+                    <div key={courseKey} className="overflow-hidden rounded-xl bg-white shadow-sm">
+                      <button type="button" aria-expanded={Boolean(openCourseIds[courseKey])} onClick={() => onToggleCourse(courseKey)} className="flex w-full flex-col gap-3 p-4 text-left md:flex-row md:items-center md:justify-between">
+                        <div>
+                          <p className="text-xs font-bold text-orange-600">{course.category}</p>
+                          <h5 className="mt-1 text-lg font-black text-slate-900">{course.title}</h5>
+                        </div>
+                        <div className="flex items-center gap-3 text-sm font-bold text-slate-600">
+                          <span>{course.students_count} students</span>
+                          <FaChevronDown className={openCourseIds[courseKey] ? "rotate-180" : ""} />
+                        </div>
+                      </button>
+                      {openCourseIds[courseKey] && (
+                        <div className="border-t border-slate-100 p-4">
+                          <StudentMiniTable students={course.students || []} onOpenStudent={onOpenStudent} />
+                        </div>
+                      )}
+                    </div>
+                  );
+                })
+              ) : (
+                <EmptyState text="No active course enrollments found for this college." />
+              )}
+            </div>
+          )}
+        </div>
+      ))}
+    </div>
+  </Panel>
+);
+
+const sortOptions = [["joined_at", "Joined Date"], ["student_name", "Student Name"], ["email", "Email"], ["course_title", "Course"], ["batch_timing", "Batch"], ["enrollment_status", "Status"]];
+const options = (list) => list.map(([value, label]) => <option key={value} value={value}>{label}</option>);
+
+export const StudentsPanel = ({ colleges, courseOptions, filters, studentsPage, loading, onFilterChange, onOpenStudent }) => {
+  const bind = (key) => ({ value: filters[key], onChange: (value) => onFilterChange(key, value) });
+
+  return (
+    <Panel>
+      <Hero icon={FaUsers} title="Students" text="Search, filter and sort student enrollments." count={studentsPage.count} countLabel="Records" />
+      <div className="mb-6 grid gap-4 rounded-2xl bg-orange-50 p-5 sm:grid-cols-2 xl:grid-cols-4">
+        <TextInput label="Search" placeholder="Name or email" {...bind("search")} />
+        <SelectInput label="College" {...bind("college_id")}>
+          <option value="">All colleges</option>
+          {colleges.map((college) => <option key={college.user_id} value={college.user_id}>{college.college_name}</option>)}
+        </SelectInput>
+        <SelectInput label="Course" {...bind("course_id")}>
+          <option value="">All courses</option>
+          {courseOptions.map((course) => <option key={course.id} value={course.id}>{course.title}</option>)}
+        </SelectInput>
+        <SelectInput label="Batch" {...bind("batch_timing")}>
+          <option value="">All batches</option>
+          {options([["MORNING", "Morning"], ["AFTERNOON", "Afternoon"], ["EVENING", "Evening"], ["NIGHT", "Night"]])}
+        </SelectInput>
+        <SelectInput label="Status" {...bind("enrollment_status")}>
+          <option value="">All statuses</option>
+          {options([["ENROLLED", "Enrolled"], ["APPLIED", "Applied"], ["IN_PROGRESS", "In Progress"], ["COMPLETED", "Completed"], ["CANCELLED", "Cancelled"]])}
+        </SelectInput>
+        <SelectInput label="Sort By" {...bind("sort_by")}>{options(sortOptions)}</SelectInput>
+        <SelectInput label="Sort Direction" {...bind("sort_direction")}>{options([["desc", "Descending"], ["asc", "Ascending"]])}</SelectInput>
+        <SelectInput label="Page Size" value={filters.limit} onChange={(value) => onFilterChange("limit", Number(value))}>
+          {options([[10, 10], [20, 20], [50, 50], [100, 100]])}
+        </SelectInput>
+      </div>
+
+      {loading ? (
+        <Loading text="Loading students..." />
+      ) : (
+        <>
+          <StudentEnrollmentTable students={studentsPage.data} onOpenStudent={onOpenStudent} />
+          <Pagination page={studentsPage.page} totalPages={studentsPage.totalPages} onPageChange={(page) => onFilterChange("page", page)} />
+        </>
+      )}
+    </Panel>
+  );
+};
+
 export const StudentAccountsPanel = ({ studentsPage, loading, canManageOwnerFields = false, onPageChange, onOpenStudent, onEditStudent }) => {
-  const [busyId, setBusyId] = useState(null);
   const [search, setSearch] = useState("");
+  const [statusFilter, setStatusFilter] = useState("ALL");
+  const [courseFilter, setCourseFilter] = useState("ALL");
+  const [sourceFilter, setSourceFilter] = useState("ALL");
+  const [collegeFilter, setCollegeFilter] = useState("ALL");
+  const [discountFilter, setDiscountFilter] = useState("ALL");
+  const [busyId, setBusyId] = useState(null);
+  const [ownerEditor, setOwnerEditor] = useState(null);
+  const [savingOwnerFields, setSavingOwnerFields] = useState(false);
+  const students = (studentsPage.data || []).filter((user) => !user.role || String(user.role).toUpperCase() === "STUDENT");
+  const collegeOptions = useMemo(() => [...new Set(students.map((student) => student.student_profile?.college).filter(Boolean))].sort(), [students]);
+  const courseOptions = useMemo(() => [...new Set(students.map((student) => student.student_profile?.course_interest).filter(Boolean))].sort(), [students]);
+  const sourceOptions = useMemo(() => [...new Set(students.map((student) => student.student_profile?.lead_source).filter(Boolean))].sort(), [students]);
   const term = search.trim().toLowerCase();
+  const visible = students.filter((student) => {
+    const profile = student.student_profile || {};
+    const active = student.is_active !== false;
+    const searchable = [fullName(student), student.email, profile.college, profile.course_interest, profile.lead_source,
+      Number(profile.discount_percentage) || 0, active ? "active enabled" : "disabled inactive", profile.phone_number,
+      profile.qualification, profile.district, profile.state].filter(Boolean).join(" ").toLowerCase();
+    return (!term || term.split(/\s+/).filter(Boolean).every((part) => searchable.includes(part)))
+      && (statusFilter === "ALL" || (statusFilter === "ACTIVE" ? active : !active))
+      && (collegeFilter === "ALL" || profile.college === collegeFilter)
+      && (courseFilter === "ALL" || profile.course_interest === courseFilter)
+      && (sourceFilter === "ALL" || (profile.lead_source || "Not assigned by owner") === sourceFilter)
+      && (discountFilter === "ALL" || (discountFilter === "HAS_DISCOUNT" ? Number(profile.discount_percentage) > 0 : Number(profile.discount_percentage) === 0));
+  });
 
-  const students = (studentsPage.data || []).filter(
-    (user) => !user.role || String(user.role).toUpperCase() === "STUDENT"
-  );
-  const visible = students.filter((s) =>
-    [fullName(s), s.email, s.student_profile?.college, s.student_profile?.course_interest]
-      .filter(Boolean).join(" ").toLowerCase().includes(term)
-  );
-
-  // API call ke baad list dobara load hoti hai
-  const runAction = async (id, action, message) => {
+  const runAction = async (student, action, successMessage) => {
     try {
-      setBusyId(id);
+      setBusyId(student.id);
       await action();
-      toast.success(message);
+      toast.success(successMessage);
       await onPageChange(studentsPage.page);
     } catch (error) {
       toast.error(error.response?.data?.message || error.message || "Action failed");
@@ -33,84 +175,84 @@ export const StudentAccountsPanel = ({ studentsPage, loading, canManageOwnerFiel
     }
   };
 
-  const button = "rounded-lg border px-3 py-2 text-xs font-bold disabled:cursor-not-allowed disabled:opacity-40";
+  const saveOwnerFields = async (event) => {
+    event.preventDefault();
+    if (!ownerEditor) return;
+    try {
+      setSavingOwnerFields(true);
+      await updateStudentProfileByAdmin(ownerEditor.student.id, {
+        lead_source: ownerEditor.lead_source || null,
+        discount_percentage: Number(ownerEditor.discount_percentage || 0),
+      });
+      toast.success("Registration source and owner discount updated.");
+      setOwnerEditor(null);
+      await onPageChange(studentsPage.page);
+    } catch (error) {
+      toast.error(error.response?.data?.message || error.message || "Could not update source and discount");
+    } finally {
+      setSavingOwnerFields(false);
+    }
+  };
 
+  const actionButton = "inline-flex items-center justify-center gap-1.5 rounded-lg border px-2.5 py-2 text-xs font-bold disabled:cursor-not-allowed disabled:opacity-50";
   return (
-    <div className="space-y-5">
-      <div className="flex flex-wrap items-center justify-between gap-4 rounded-3xl bg-slate-900 p-6 text-white">
-        <div className="flex items-center gap-4">
-          <span className="flex h-14 w-14 items-center justify-center rounded-2xl bg-orange-500 text-2xl text-slate-900"><FaUserGraduate /></span>
-          <div>
-            <h3 className="text-2xl font-black">Student Accounts</h3>
-            <p className="text-sm text-slate-300">Includes learners who have not enrolled in a course yet.</p>
-          </div>
+    <div className="space-y-4">
+      <div className="relative overflow-hidden rounded-3xl bg-gradient-to-br from-slate-900 via-slate-900 to-orange-950 p-6 text-white">
+        <div aria-hidden="true" className="absolute -right-10 -top-24 h-56 w-56 rounded-full border-[22px] border-orange-500/30" />
+        <h3 className="relative text-2xl font-black">Student Accounts</h3>
+        <p className="relative text-sm text-slate-300">Includes learners who have not enrolled in a course yet.</p>
+        <div className="relative mt-4 flex flex-wrap gap-3">
+          {[["Students", students.length], ["Active", students.filter((student) => student.is_active !== false).length], ["Inactive", students.filter((student) => student.is_active === false).length]].map(([label, count]) => <div key={label} className="min-w-28 rounded-2xl bg-white/10 px-4 py-2"><p className="text-2xl font-black">{count}</p><p className="text-xs text-slate-300">{label}</p></div>)}
         </div>
-        <p className="text-sm font-bold text-slate-300"><span className="mr-2 text-3xl font-black text-orange-400">{students.length}</span>on this page</p>
       </div>
 
-      <input
-        value={search}
-        onChange={(e) => setSearch(e.target.value)}
-        placeholder="Search name, email, college or course"
-        aria-label="Search students"
-        className="h-11 w-full max-w-md rounded-full border border-slate-200 bg-white px-5 text-sm shadow-sm outline-none focus:border-orange-500"
-      />
+      <section className="overflow-hidden rounded-2xl border border-slate-200 bg-white">
+        <div className="grid gap-3 border-b border-slate-100 p-3 sm:grid-cols-2 xl:grid-cols-4">
+          <input value={search} onChange={(event) => setSearch(event.target.value)} placeholder="Search name, email, college, course, source, discount..." aria-label="Search all student account fields" className="h-10 rounded-xl border border-slate-200 px-3 text-sm outline-none focus:border-orange-500 sm:col-span-2 xl:col-span-2" />
+          <select aria-label="Filter by status" value={statusFilter} onChange={(event) => setStatusFilter(event.target.value)} className="h-10 rounded-xl border border-slate-200 bg-white px-3 text-sm"><option value="ALL">All statuses</option><option value="ACTIVE">Active</option><option value="INACTIVE">Disabled</option></select>
+          <select aria-label="Filter by college" value={collegeFilter} onChange={(event) => setCollegeFilter(event.target.value)} className="h-10 rounded-xl border border-slate-200 bg-white px-3 text-sm"><option value="ALL">All colleges</option>{collegeOptions.map((college) => <option key={college} value={college}>{college}</option>)}</select>
+          <select aria-label="Filter by course" value={courseFilter} onChange={(event) => setCourseFilter(event.target.value)} className="h-10 rounded-xl border border-slate-200 bg-white px-3 text-sm"><option value="ALL">All course interests</option>{courseOptions.map((course) => <option key={course} value={course}>{course}</option>)}</select>
+          {canManageOwnerFields && <select aria-label="Filter by registration source" value={sourceFilter} onChange={(event) => setSourceFilter(event.target.value)} className="h-10 rounded-xl border border-slate-200 bg-white px-3 text-sm"><option value="ALL">All registration sources</option><option value="Not assigned by owner">Not assigned by owner</option>{sourceOptions.map((source) => <option key={source} value={source}>{source}</option>)}</select>}
+          {canManageOwnerFields && <select aria-label="Filter by owner discount" value={discountFilter} onChange={(event) => setDiscountFilter(event.target.value)} className="h-10 rounded-xl border border-slate-200 bg-white px-3 text-sm"><option value="ALL">Any owner discount</option><option value="HAS_DISCOUNT">Has discount</option><option value="NO_DISCOUNT">No discount</option></select>}
+          <p className="text-xs text-slate-500 sm:col-span-2 xl:col-span-4">Showing {visible.length} of {students.length} accounts on this page. Search checks name, email, college, course, source, discount, status, phone, qualification and location.</p>
+        </div>
 
-      {loading ? (
-        <p className="flex items-center justify-center gap-3 py-16 font-semibold text-slate-700"><FaSpinner className="animate-spin text-orange-500" /> Loading student accounts...</p>
-      ) : !visible.length ? (
-        <EmptyState text={search ? "No student accounts match your search." : "No registered student accounts found."} />
-      ) : (
-        <ul className="grid gap-4 xl:grid-cols-2">
-          {visible.map((s) => {
-            const name = fullName(s) || "Unnamed Student";
-            const profile = s.student_profile || {};
-            const active = s.is_active !== false;
-            return (
-              <li key={s.id} className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm">
-                <div className="flex items-center gap-3">
-                  <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-slate-900 font-black text-orange-400">
-                    {name[0].toUpperCase()}
-                  </span>
-                  <div className="min-w-0 flex-1">
-                    <p className="truncate font-bold text-slate-900">{name}</p>
-                    <p className="truncate text-xs text-slate-500">{s.email}</p>
-                  </div>
-                  <StatusBadge status={active ? "ACTIVE" : "INACTIVE"} />
-                </div>
-
-                <div className="my-4 text-sm">
-                  <p className="font-semibold text-slate-800">{profile.course_interest || "No course selected"}</p>
-                  <p className="text-slate-500">{profile.college || "College not added"}</p>
-                  {canManageOwnerFields && (
-                    <p className="mt-1 text-xs text-slate-500">
-                      Source: {profile.lead_source || "Not assigned"}, Discount: {Number(profile.discount_percentage) || 0}%
-                    </p>
-                  )}
-                </div>
-
-                <div className="flex flex-wrap gap-2">
-                  <button type="button" onClick={() => onOpenStudent(s)} className={`${button} border-slate-900 bg-slate-900 text-white`}>View</button>
-                  <button type="button" onClick={() => onEditStudent(s)} className={`${button} border-orange-500 bg-orange-500 text-slate-900`}>Edit</button>
-                  <button type="button" disabled={busyId === s.id} onClick={() => window.confirm(`${active ? "Deactivate" : "Activate"} ${name}?`) && runAction(s.id, () => updateUserStatus(s.id, { is_active: !active }), "Account status updated")} className={`${button} border-slate-300 text-slate-700`}>
-                    {active ? "Deactivate" : "Activate"}
-                  </button>
-                  <button
-                    type="button"
-                    disabled={busyId === s.id}
-                    onClick={() => window.confirm(`Delete ${name}?`) && runAction(s.id, () => softDeleteUser(s.id), "Account deleted")}
-                    className={`${button} ml-auto border-red-200 bg-red-50 text-red-700`}
-                  >
-                    Delete
-                  </button>
-                </div>
-              </li>
-            );
-          })}
-        </ul>
-      )}
-
+        {loading ? <Loading text="Loading student accounts..." /> : !visible.length ? <div className="p-4"><EmptyState text={term || statusFilter !== "ALL" || collegeFilter !== "ALL" || courseFilter !== "ALL" || sourceFilter !== "ALL" || discountFilter !== "ALL" ? "No student accounts match these filters." : "No registered student accounts found."} /></div> : (
+          <div className="overflow-x-auto"><table className="w-full min-w-[1120px] text-left text-sm">
+            <thead className="bg-slate-50 text-slate-600"><tr>{["Student", "College", "Course interest", ...(canManageOwnerFields ? ["Source", "Owner discount"] : []), "Status", "Action"].map((heading) => <th key={heading} className="px-4 py-3 font-semibold">{heading}</th>)}</tr></thead>
+            <tbody className="divide-y divide-slate-100">{visible.map((student) => {
+              const name = fullName(student) || "Unnamed Student";
+              const profile = student.student_profile || {};
+              const active = student.is_active !== false;
+              const busy = busyId === student.id;
+              return <tr key={student.id} className="align-middle hover:bg-orange-50/60">
+                <td className="px-4 py-3"><div className="font-bold text-slate-900">{name}</div><div className="text-xs text-slate-500">{student.email}</div></td>
+                <td className="px-4 py-3 text-slate-600">{profile.college || "Not added"}</td>
+                <td className="px-4 py-3 text-slate-600">{profile.course_interest || "Not selected"}</td>
+                {canManageOwnerFields && <><td className="px-4 py-3 text-slate-600">{profile.lead_source || "Not assigned by owner"}</td><td className="px-4 py-3 font-semibold text-emerald-700">{Number(profile.discount_percentage) || 0}%</td></>}
+                <td className="px-4 py-3"><StatusBadge status={active ? "ACTIVE" : "INACTIVE"} /></td>
+                <td className="px-4 py-3"><div className="flex max-w-[480px] flex-wrap gap-2">
+                  <button type="button" onClick={() => onOpenStudent(student)} className={`${actionButton} border-slate-200 text-slate-700`}><FaEye />View</button>
+                  <button type="button" onClick={() => onEditStudent(student)} className={`${actionButton} border-orange-300 bg-orange-50 text-orange-800`}><FaEdit />Edit</button>
+                  {canManageOwnerFields && <button type="button" onClick={() => setOwnerEditor({ student, lead_source: profile.lead_source || "", discount_percentage: String(Number(profile.discount_percentage) || 0) })} className={`${actionButton} border-violet-200 bg-violet-50 text-violet-800`}><FaTag />Source / discount</button>}
+                  <button type="button" disabled={busy} onClick={() => window.confirm(`${active ? "Disable" : "Enable"} ${name}'s account?`) && runAction(student, () => updateUserStatus(student.id, { is_active: !active }), active ? "Account disabled." : "Account enabled.")} className={`${actionButton} border-amber-200 text-amber-800`}>{active ? <FaBan /> : <FaCheckCircle />}{active ? "Disable" : "Enable"}</button>
+                  <button type="button" disabled={busy} onClick={() => window.confirm(`Delete ${name}'s account?`) && runAction(student, () => softDeleteUser(student.id), "Account deleted.")} className={`${actionButton} border-rose-200 bg-rose-50 text-rose-700`}><FaTrashAlt />Delete</button>
+                </div></td>
+              </tr>;
+            })}</tbody>
+          </table></div>
+        )}
+      </section>
       {!loading && <Pagination page={studentsPage.page} totalPages={studentsPage.totalPages} onPageChange={onPageChange} />}
+
+      {ownerEditor && <div className="fixed inset-0 z-[60] flex items-center justify-center bg-slate-950/60 p-4" onMouseDown={(event) => { if (event.target === event.currentTarget && !savingOwnerFields) setOwnerEditor(null); }}>
+        <form role="dialog" aria-modal="true" aria-labelledby="owner-fields-title" onSubmit={saveOwnerFields} className="w-full max-w-lg space-y-5 rounded-2xl bg-white p-6 shadow-2xl">
+          <div className="flex items-start justify-between gap-4"><div><h3 id="owner-fields-title" className="text-xl font-black text-slate-900">Source and owner discount</h3><p className="mt-1 text-sm text-slate-500">{fullName(ownerEditor.student) || ownerEditor.student.email}</p></div><button type="button" disabled={savingOwnerFields} onClick={() => setOwnerEditor(null)} aria-label="Close" className="rounded-full bg-slate-100 p-2 text-slate-600"><FaTimes /></button></div>
+          <label className="block text-sm font-bold text-slate-700">Registration source<select value={ownerEditor.lead_source} onChange={(event) => setOwnerEditor((current) => ({ ...current, lead_source: event.target.value }))} className="mt-2 h-11 w-full rounded-xl border border-slate-300 bg-white px-3 font-normal"><option value="">Not assigned by owner</option>{sourceOptions.map((source) => <option key={source} value={source}>{source}</option>)}</select></label>
+          <label className="block text-sm font-bold text-slate-700">Owner discount (%)<input type="number" min="0" max="100" step="0.5" required value={ownerEditor.discount_percentage} onChange={(event) => setOwnerEditor((current) => ({ ...current, discount_percentage: event.target.value }))} className="mt-2 h-11 w-full rounded-xl border border-slate-300 px-3 font-normal" /></label>
+          <div className="flex justify-end gap-3"><button type="button" disabled={savingOwnerFields} onClick={() => setOwnerEditor(null)} className="rounded-xl border border-slate-300 px-4 py-2 font-bold text-slate-700">Cancel</button><button type="submit" disabled={savingOwnerFields} className="inline-flex items-center gap-2 rounded-xl bg-orange-500 px-4 py-2 font-bold text-slate-900 disabled:opacity-60">{savingOwnerFields && <FaSpinner className="animate-spin" />}Save changes</button></div>
+        </form>
+      </div>}
     </div>
   );
 };
