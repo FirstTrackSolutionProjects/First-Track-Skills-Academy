@@ -5,6 +5,7 @@ import {
   FaInstagram,
   FaLinkedinIn,
   FaYoutube,
+  FaWhatsapp,
   FaMapMarkerAlt,
   FaEnvelope,
   FaArrowRight,
@@ -186,6 +187,21 @@ const Footer = () => {
                 </p>
 
               </div>
+
+              <a
+                href="https://wa.me/918599080083"
+                target="_blank"
+                rel="noopener noreferrer"
+                aria-label="Chat with First Track Skills Academy on WhatsApp"
+                className="flex gap-4 group"
+              >
+                <div className="w-11 h-11 rounded-full bg-green-500/20 flex items-center justify-center flex-shrink-0 group-hover:bg-green-500 transition">
+                  <FaWhatsapp className="text-green-400 group-hover:text-white" />
+                </div>
+                <span className="self-center text-gray-300 group-hover:text-green-400 transition">
+                  WhatsApp: 8599080083
+                </span>
+              </a>
 
             </div>
 
