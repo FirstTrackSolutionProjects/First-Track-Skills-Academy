@@ -198,6 +198,9 @@ const Footer = () => {
                 <div className="w-11 h-11 rounded-full bg-green-500/20 flex items-center justify-center flex-shrink-0 group-hover:bg-green-500 transition">
                   <FaWhatsapp className="text-green-400 group-hover:text-white" />
                 </div>
+                <span className="self-center text-gray-300 group-hover:text-green-400 transition">
+                  Chat on WhatsApp
+                </span>
               </a>
 
             </div>
