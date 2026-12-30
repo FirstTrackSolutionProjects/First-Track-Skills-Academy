@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import { FaArrowUp, FaComments, FaTimes, FaRobot } from "react-icons/fa";
 
-const API_BASE = (import.meta.env.VITE_APP_BACKEND_URL || import.meta.env.VITE_APP_API_URL || "").replace(/\/+$/, "");
+const API_BASE = (import.meta.env.VITE_CHATBOT_API_URL || import.meta.env.VITE_APP_BACKEND_URL || import.meta.env.VITE_APP_API_URL || "").replace(/\/+$/, "");
 const starterQuestions = ["Which courses do you offer?", "How can I enroll?", "What are the course fees?"];
 
 export default function AcademyChatbot() {
