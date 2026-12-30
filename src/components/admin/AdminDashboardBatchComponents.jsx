@@ -1104,254 +1104,127 @@ export const StudentAllocationPanel = ({ batches, courses, colleges, onRefresh }
 
   const availableBatches = batches.filter((b) => {
     if (b.status !== "ACTIVE") return false;
-    if (filters.course_id && b.course_id !== filters.course_id) return false;
+    if (filters.course_id && String(b.course_id) !== String(filters.course_id)) return false;
     if (filters.batch_timing && b.batch_timing !== filters.batch_timing) return false;
     return true;
   });
 
+  // ek student ki saari courses ek saath dikhane ke liye
+  const studentKey = (s) => s.email || s.enrollment_id;
+  const groups = new Map();
+  sortedStudents.forEach((s) => groups.set(studentKey(s), [...(groups.get(studentKey(s)) || []), s]));
+  const rows = [...groups.values()].flatMap((list) => list.map((st, index) => ({ st, isFirst: index === 0 })));
+
+  const control = "h-10 w-full rounded-lg border border-slate-200 bg-white px-3 text-sm text-slate-700 focus:border-orange-500 focus:outline-none";
+  const smallButton = "rounded-lg border px-3 py-1.5 text-xs font-bold transition disabled:opacity-50";
+  const allSelected =
+    selectableStudents.length > 0 &&
+    selectedIds.size === Math.min(targetBatchAvailableSeats ?? selectableStudents.length, selectableStudents.length);
+
   return (
     <Panel>
-      <div className="mb-6 flex flex-col gap-4 lg:flex-row lg:items-center lg:justify-between">
-        <div className="flex items-center gap-4">
-          <div className="flex h-12 w-12 items-center justify-center rounded-2xl bg-orange-500 text-slate-900 text-xl">
-            <FaLayerGroup />
-          </div>
-          <div>
-            <h3 className="text-2xl font-black text-slate-900">Cross-College Student Allocation</h3>
-            <p className="text-slate-500 text-sm">
-              Assign enrolled students across partner colleges and direct individual applicants into active course batches.
-            </p>
-          </div>
+      <div className="mb-5 flex flex-wrap items-center justify-between gap-3">
+        <div>
+          <h3 className="text-xl font-bold text-slate-900">Student allocation</h3>
+          <p className="text-sm text-slate-500">One batch per course. College and direct students can share a batch.</p>
         </div>
-
         <button
           type="button"
           onClick={handleAutoAllocate}
           disabled={autoAllocating || unallocated.length === 0}
-          className="rounded-xl bg-gradient-to-r from-orange-500 to-amber-600 hover:from-orange-600 hover:to-amber-700 px-5 py-2.5 text-xs font-bold text-white shadow-md transition disabled:opacity-50 flex items-center gap-2"
+          className="flex items-center gap-2 rounded-lg bg-orange-500 px-4 py-2.5 text-sm font-bold text-slate-900 hover:bg-orange-400 disabled:opacity-50"
         >
           {autoAllocating ? <FaSpinner className="animate-spin" /> : <FaSyncAlt />}
-          Auto-Allocate All Eligible
+          Auto-allocate all eligible
         </button>
       </div>
 
-      <div className="mb-6 rounded-xl border-l-4 border-slate-900 bg-slate-100 p-4 text-slate-800 flex items-start gap-3">
-        <FaLayerGroup className="text-blue-600 text-lg mt-0.5 shrink-0" />
-        <div>
-          <h4 className="font-bold text-sm">Flexible Cross-College Student Pooling &amp; Multi-Course Enrollments</h4>
-          <p className="text-xs text-blue-800 mt-0.5">
-            Students can enroll in multiple courses concurrently, with one batch assigned per course. Each row below represents an active course enrollment. Students from partner colleges and independent direct applicants can be pooled together into any active batch of their enrolled course.
-          </p>
+      <div className="mb-3 grid gap-2 sm:grid-cols-2 lg:grid-cols-[2fr_1fr_1fr_1fr]">
+        <div className="relative">
+          <FaSearch className="absolute left-3 top-1/2 -translate-y-1/2 text-xs text-slate-400" />
+          <input
+            type="text"
+            aria-label="Search student"
+            placeholder="Search name, email or college"
+            value={filters.search}
+            onChange={(e) => setFilters({ ...filters, search: e.target.value })}
+            className={`${control} pl-9`}
+          />
         </div>
+        <select aria-label="Course" value={filters.course_id} onChange={(e) => setFilters({ ...filters, course_id: e.target.value })} className={control}>
+          <option value="">All courses</option>
+          {courses.map((c) => <option key={c.id} value={c.id}>{c.title}</option>)}
+        </select>
+        <select aria-label="Timing" value={filters.batch_timing} onChange={(e) => setFilters({ ...filters, batch_timing: e.target.value })} className={control}>
+          <option value="">All timings</option>
+          <option value="MORNING">Morning</option>
+          <option value="AFTERNOON">Afternoon</option>
+          <option value="EVENING">Evening</option>
+          <option value="NIGHT">Night</option>
+        </select>
+        <select aria-label="College" value={filters.college_id} onChange={(e) => setFilters({ ...filters, college_id: e.target.value })} className={control}>
+          <option value="">All colleges and direct</option>
+          {colleges.map((c) => <option key={c.id} value={c.id}>{c.college_name}</option>)}
+        </select>
       </div>
 
-      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3 mb-6 p-5 rounded-2xl bg-orange-50">
-        <div>
-          <label className="block text-[11px] font-bold uppercase tracking-wider text-slate-500 mb-1">
-            Filter by Course
-          </label>
-          <select
-            value={filters.course_id}
-            onChange={(e) => setFilters({ ...filters, course_id: e.target.value })}
-            className="w-full rounded-lg border border-slate-200 bg-white px-3 py-2 text-xs font-medium text-slate-700 shadow-2xs focus:border-orange-500 focus:outline-hidden"
-          >
-            <option value="">All Enrolled Courses</option>
-            {courses.map((c) => (
-              <option key={c.id} value={c.id}>
-                {c.title}
+      <div className="mb-4 flex flex-wrap items-center gap-3 rounded-xl bg-slate-50 p-3">
+        <select aria-label="Target batch" value={targetBatchId} onChange={handleTargetBatchChange} className={`${control} sm:max-w-sm`}>
+          <option value="">Choose target batch</option>
+          {availableBatches.map((b) => {
+            const seats = b.available_seats ?? Math.max(0, 50 - (b.student_count ?? b.enrollment_count ?? 0));
+            return (
+              <option key={b.id} value={b.id} disabled={seats === 0}>
+                {b.batch_name} ({b.batch_timing}), {seats > 0 ? `${seats} seats` : "full"}
               </option>
-            ))}
-          </select>
-        </div>
-
-        <div>
-          <label className="block text-[11px] font-bold uppercase tracking-wider text-slate-500 mb-1">
-            Preferred Timing
-          </label>
-          <select
-            value={filters.batch_timing}
-            onChange={(e) => setFilters({ ...filters, batch_timing: e.target.value })}
-            className="w-full rounded-lg border border-slate-200 bg-white px-3 py-2 text-xs font-medium text-slate-700 shadow-2xs focus:border-orange-500 focus:outline-hidden"
-          >
-            <option value="">All Timings</option>
-            <option value="MORNING">Morning</option>
-            <option value="AFTERNOON">Afternoon</option>
-            <option value="EVENING">Evening</option>
-            <option value="NIGHT">Night</option>
-          </select>
-        </div>
-
-        <div>
-          <label className="block text-[11px] font-bold uppercase tracking-wider text-slate-500 mb-1">
-            Partner College / Origin
-          </label>
-          <select
-            value={filters.college_id}
-            onChange={(e) => setFilters({ ...filters, college_id: e.target.value })}
-            className="w-full rounded-lg border border-slate-200 bg-white px-3 py-2 text-xs font-medium text-slate-700 shadow-2xs focus:border-orange-500 focus:outline-hidden"
-          >
-            <option value="">All Colleges &amp; Direct</option>
-            {colleges.map((c) => (
-              <option key={c.id} value={c.id}>
-                {c.college_name}
-              </option>
-            ))}
-          </select>
-        </div>
-
-        <div>
-          <label className="block text-[11px] font-bold uppercase tracking-wider text-slate-500 mb-1">
-            Search Student
-          </label>
-          <div className="relative">
-            <FaSearch className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-400 text-xs" />
-            <input
-              type="text"
-              placeholder="Name, email, college..."
-              value={filters.search}
-              onChange={(e) => setFilters({ ...filters, search: e.target.value })}
-              className="w-full rounded-lg border border-slate-200 bg-white pl-8 pr-3 py-2 text-xs font-medium text-slate-700 shadow-2xs focus:border-orange-500 focus:outline-hidden"
-            />
-          </div>
-        </div>
-      </div>
-
-      <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4 p-4 rounded-xl border border-orange-200 bg-orange-50/40 mb-4">
-        <div className="flex items-center gap-3">
-          <span className="font-bold text-sm text-slate-800">
-            {selectedIds.size} student{selectedIds.size === 1 ? "" : "s"} selected
-          </span>
-          {selectableStudents.length > 0 && (
-            <button
-              type="button"
-              onClick={toggleSelectAll}
-              className="text-xs font-semibold text-orange-600 hover:text-orange-700 underline"
-            >
-              {selectedIds.size === selectableStudents.length ? "Deselect All" : `Select All Eligible (${selectableStudents.length})`}
+            );
+          })}
+        </select>
+        <span className="text-sm text-slate-600">
+          {selectedIds.size} selected
+          {selectedTargetBatch && `, ${targetBatchAvailableSeats} seats free`}
+        </span>
+        <div className="ml-auto flex flex-wrap gap-2">
+          {selectedTargetBatch && targetBatchAvailableSeats > 0 && selectableStudents.length > 0 && (
+            <button type="button" onClick={handleAutoSelectAvailable} className={`${smallButton} border-slate-300 bg-white text-slate-700`}>
+              Auto-select {Math.min(targetBatchAvailableSeats, selectableStudents.length)}
             </button>
           )}
-        </div>
-
-        <div className="flex flex-wrap items-center gap-2 w-full sm:w-auto">
-          <select
-            value={targetBatchId}
-            onChange={handleTargetBatchChange}
-            className="rounded-lg border border-slate-300 bg-white px-3 py-2 text-xs font-semibold text-slate-800 shadow-2xs focus:border-orange-500 focus:outline-hidden max-w-xs"
-          >
-            <option value="">-- Choose Target Batch --</option>
-            {availableBatches.map((b) => {
-              const seats =
-                b.available_seats ??
-                Math.max(0, 50 - (b.student_count ?? b.enrollment_count ?? 0));
-              return (
-                <option key={b.id} value={b.id} disabled={seats === 0}>
-                  {b.batch_name} ({b.course?.title} - {b.batch_timing}) • {seats > 0 ? `${seats} seats available` : "FULL (0 seats)"}
-                </option>
-              );
-            })}
-          </select>
           <button
             type="button"
             onClick={handleManualAllocate}
             disabled={allocating || selectedIds.size === 0 || !targetBatchId}
-            className="rounded-full bg-orange-500 hover:bg-orange-400 px-4 py-2 text-xs font-bold text-slate-900 shadow-sm transition disabled:opacity-40 flex items-center gap-1.5"
+            className={`${smallButton} flex items-center gap-2 border-slate-900 bg-slate-900 text-white`}
           >
             {allocating && <FaSpinner className="animate-spin" />}
-            Allocate Selected ({selectedIds.size})
+            Allocate selected
           </button>
         </div>
       </div>
 
-      {selectedTargetBatch && (
-        <div className="mb-6 flex flex-wrap items-center justify-between gap-3 rounded-xl border border-orange-200 bg-orange-50/80 px-4 py-3 text-xs text-orange-950 shadow-2xs">
-          <div className="flex flex-wrap items-center gap-2.5">
-            <span className="font-bold uppercase tracking-wider text-orange-800 text-[11px]">Target Batch:</span>
-            <span className="font-bold rounded-md bg-white px-2.5 py-0.5 border border-orange-200 text-orange-700 shadow-2xs">
-              {selectedTargetBatch.batch_name}
-            </span>
-            <span className="text-orange-300">|</span>
-            <span className="font-bold text-slate-700">Course:</span>
-            <span className="font-semibold text-slate-800">{selectedTargetBatch.course?.title || selectedTargetBatch.course_title}</span>
-            <span className="text-orange-300">|</span>
-            <span className="font-bold text-slate-700">Timing:</span>
-            <span className="font-semibold text-slate-800">{selectedTargetBatch.batch_timing}</span>
-            <span className="text-orange-300">|</span>
-            <span
-              className={`inline-flex items-center gap-1.5 font-bold rounded-md px-2.5 py-0.5 border shadow-2xs ${
-                targetBatchAvailableSeats > 0
-                  ? "bg-emerald-100 text-emerald-800 border-emerald-300"
-                  : "bg-red-100 text-red-800 border-red-300"
-              }`}
-            >
-              <span className={`h-2 w-2 rounded-full ${targetBatchAvailableSeats > 0 ? "bg-emerald-600 animate-pulse" : "bg-red-600"}`}></span>
-              <span>
-                {targetBatchAvailableSeats > 0
-                  ? `${targetBatchAvailableSeats} Seats Available (${50 - targetBatchAvailableSeats}/50 enrolled)`
-                  : "Batch Full (0 Seats Available)"}
-              </span>
-            </span>
-          </div>
-
-          <div className="flex flex-wrap items-center gap-3">
-            <span className="font-semibold text-orange-800">
-              {selectedIds.size} of {Math.min(targetBatchAvailableSeats ?? 50, selectableStudents.length)} selected
-            </span>
-            {targetBatchAvailableSeats > 0 && selectableStudents.length > 0 && (
-              <button
-                type="button"
-                onClick={handleAutoSelectAvailable}
-                className="inline-flex items-center gap-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-700 px-3 py-1.5 text-xs font-bold text-white shadow-2xs transition"
-                title={`Auto-select up to ${Math.min(targetBatchAvailableSeats, selectableStudents.length)} available students`}
-              >
-                <FaUserCheck className="text-xs" />
-                <span>Auto-Select {Math.min(targetBatchAvailableSeats, selectableStudents.length)} Students</span>
-              </button>
-            )}
-          </div>
-        </div>
-      )}
-
       {loading ? (
         <div className="flex justify-center p-12">
-          <FaSpinner className="animate-spin text-orange-500 text-2xl" />
+          <FaSpinner className="animate-spin text-2xl text-orange-500" />
         </div>
-      ) : sortedStudents.length ? (
+      ) : rows.length ? (
         <div className="overflow-x-auto rounded-xl border border-slate-200 bg-white">
           <table className="w-full text-left text-sm">
-            <thead className="bg-slate-900 text-xs font-bold uppercase text-white">
+            <thead className="bg-slate-50 text-xs font-semibold text-slate-500">
               <tr>
-                <th className="py-3.5 px-4 w-10">
-                  <input
-                    type="checkbox"
-                    checked={
-                      selectableStudents.length > 0 &&
-                      selectedIds.size === Math.min(targetBatchAvailableSeats ?? selectableStudents.length, selectableStudents.length)
-                    }
-                    onChange={toggleSelectAll}
-                    className="h-4 w-4 rounded border-slate-300 text-orange-500 focus:ring-orange-400"
-                  />
+                <th className="w-10 px-4 py-3">
+                  <input type="checkbox" aria-label="Select all eligible" checked={allSelected} onChange={toggleSelectAll} />
                 </th>
-                <th className="py-3.5 px-4">Student Name</th>
-                <th className="py-3.5 px-4">College / Origin</th>
-                <th className="py-3.5 px-4">Enrolled Course &amp; Batch</th>
-                <th className="py-3.5 px-4">Timing</th>
-                <th className="py-3.5 px-4">Enrolled Date</th>
-                <th className="py-3.5 px-4 text-right">Actions</th>
+                <th className="px-4 py-3">Student</th>
+                <th className="px-4 py-3">Course and batch</th>
+                <th className="px-4 py-3">Enrolled on</th>
+                <th className="px-4 py-3 text-right">Actions</th>
               </tr>
             </thead>
-            <tbody className="divide-y divide-slate-100">
-              {sortedStudents.map((st) => {
+            <tbody>
+              {rows.map(({ st, isFirst }) => {
                 const isChecked = selectedIds.has(st.enrollment_id);
-                const isAlreadyInActiveCourse = Boolean(
-                  activeCourseId && st.course_id === activeCourseId && st.batch_id
-                );
-
-                const isCapacityFullForThisRow = Boolean(
-                  targetBatchAvailableSeats !== null &&
-                  selectedIds.size >= targetBatchAvailableSeats &&
-                  !isChecked
-                );
-
+                const inActiveCourse = Boolean(activeCourseId && st.course_id === activeCourseId && st.batch_id);
+                const isFull = targetBatchAvailableSeats !== null && selectedIds.size >= targetBatchAvailableSeats && !isChecked;
                 const displayName =
                   st.student_name ||
                   [st.first_name, st.last_name].filter(Boolean).join(" ") ||
@@ -1361,167 +1234,82 @@ export const StudentAllocationPanel = ({ batches, courses, colleges, onRefresh }
                 return (
                   <tr
                     key={st.enrollment_id}
-                    className={`transition ${
-                      isAlreadyInActiveCourse
-                        ? "opacity-60 bg-slate-100/70 hover:bg-slate-100"
-                        : isChecked
-                        ? "bg-orange-50/40 hover:bg-orange-50/60"
-                        : "hover:bg-slate-50/80"
-                    }`}
+                    className={`${isFirst ? "border-t border-slate-200" : ""} ${inActiveCourse ? "opacity-50" : ""} ${isChecked ? "bg-orange-50" : "hover:bg-slate-50"}`}
                   >
-                    <td className="py-3.5 px-4">
+                    <td className="px-4 py-3">
                       <input
                         type="checkbox"
+                        aria-label={`Select ${displayName}`}
                         checked={isChecked}
-                        disabled={isAlreadyInActiveCourse || isCapacityFullForThisRow}
+                        disabled={inActiveCourse || isFull}
                         onChange={() => toggleSelectOne(st.enrollment_id)}
-                        title={
-                          isAlreadyInActiveCourse
-                            ? `Already allocated to ${st.batch_name}. A student can only have 1 batch per course.`
-                            : isCapacityFullForThisRow
-                            ? `Batch capacity limit reached (${targetBatchAvailableSeats} seats available).`
-                            : undefined
-                        }
-                        className={`h-4 w-4 rounded border-slate-300 text-orange-500 focus:ring-orange-400 ${
-                          isAlreadyInActiveCourse || isCapacityFullForThisRow ? "opacity-30 cursor-not-allowed" : ""
-                        }`}
+                        title={inActiveCourse ? `Already in ${st.batch_name}` : isFull ? "Batch capacity reached" : undefined}
                       />
                     </td>
 
-                    <td className="py-3.5 px-4">
-                      <div className="flex items-center gap-2">
-                        <button
-                          type="button"
-                          onClick={() => setTrackingStudent(st)}
-                          className="font-bold text-slate-900 hover:text-orange-600 transition text-left"
-                          title="Click to track courses and batches for this student"
-                        >
-                          {displayName}
-                        </button>
-                      </div>
-                      <div className="text-xs text-slate-500">{st.email}</div>
-                    </td>
-
-                    <td className="py-3.5 px-4 whitespace-nowrap">
-                      <span
-                        className={`inline-flex items-center gap-1.5 rounded-lg px-2.5 py-1 text-xs font-semibold border shadow-2xs ${
-                          st.enrollment_type === "COLLEGE_COHORT" ||
-                          st.college_name?.toLowerCase().includes("college") ||
-                          st.college_name?.toLowerCase().includes("institute") ||
-                          st.college_name?.toLowerCase().includes("academy")
-                            ? "bg-slate-100 border-slate-200 text-slate-800"
-                            : "bg-purple-50 border-purple-200 text-purple-700"
-                        }`}
-                      >
-                        <FaBuilding className="text-[11px] shrink-0 opacity-60 text-slate-500" />
-                        <span className="truncate max-w-[200px]" title={st.college_name || "Direct Student"}>
-                          {st.college_name || "Direct Student"}
-                        </span>
-                      </span>
-                    </td>
-
-                    <td className="py-3.5 px-4">
-                      <div className="font-bold text-slate-900 text-xs">{st.course_title || "Course"}</div>
-                      {st.batch_name ? (
-                        <span className="inline-flex items-center gap-1 mt-1 text-[10px] font-bold text-emerald-700 bg-emerald-50 border border-emerald-200 rounded px-2 py-0.5 shadow-2xs">
-                          <span className="h-1.5 w-1.5 rounded-full bg-emerald-500"></span>
-                          Batch: {st.batch_name}
-                        </span>
-                      ) : (
-                        <div className="flex flex-wrap items-center gap-1 mt-1">
-                          <span className="inline-flex items-center gap-1 text-[10px] font-semibold text-amber-700 bg-amber-50 border border-amber-200 rounded px-2 py-0.5 shadow-2xs">
-                            <span className="h-1.5 w-1.5 rounded-full bg-amber-500"></span>
-                            Unassigned Batch
-                          </span>
-                          {st.enrollment_status === "APPLIED" && (
-                            <span className="inline-flex items-center gap-1 text-[10px] font-bold text-purple-700 bg-purple-50 border border-purple-200 rounded px-2 py-0.5 shadow-2xs" title="Joined via Partner Link">
-                              <span className="h-1.5 w-1.5 rounded-full bg-purple-500"></span>
-                              Applied (Partner)
-                            </span>
-                          )}
-                        </div>
-                      )}
-                      {st.student_courses && st.student_courses.length > 1 && (
-                        <div className="mt-1">
-                          <button
-                            type="button"
-                            onClick={() => setTrackingStudent(st)}
-                            className="inline-flex items-center gap-1 text-[10px] font-bold text-orange-700 bg-orange-50 hover:bg-orange-100 border border-orange-200 rounded px-2 py-0.5 transition shadow-2xs"
-                            title="Click to track all courses and batch assignments for this student"
-                          >
-                            <FaGraduationCap className="text-[10px] text-orange-600" />
-                            <span>{st.student_courses.length} Courses Enrolled (Track)</span>
+                    <td className="px-4 py-3">
+                      {isFirst && (
+                        <>
+                          <button type="button" onClick={() => setTrackingStudent(st)} className="text-left font-bold text-slate-900 hover:text-orange-600">
+                            {displayName}
                           </button>
-                        </div>
+                          <p className="text-xs text-slate-500">{st.email}</p>
+                          <p className="mt-0.5 flex items-center gap-1.5 text-xs text-slate-500">
+                            <FaBuilding className="text-slate-400" />
+                            {st.college_name || "Direct student"}
+                          </p>
+                          {st.student_courses?.length > 1 && (
+                            <button type="button" onClick={() => setTrackingStudent(st)} className="mt-1 flex items-center gap-1.5 text-xs font-semibold text-orange-600">
+                              <FaGraduationCap />
+                              {st.student_courses.length} courses
+                            </button>
+                          )}
+                        </>
                       )}
                     </td>
 
-                    <td className="py-3.5 px-4 text-xs font-semibold text-slate-600 whitespace-nowrap">
-                      {st.batch_timing || "MORNING BATCH"}
+                    <td className="px-4 py-3">
+                      <p className="font-semibold text-slate-900">{st.course_title || "Course"}</p>
+                      <p className="flex items-center gap-1.5 text-xs text-slate-500">
+                        <span className={`h-1.5 w-1.5 rounded-full ${st.batch_name ? "bg-emerald-500" : "bg-amber-500"}`} />
+                        {st.batch_name || (st.enrollment_status === "APPLIED" ? "No batch, applied via partner" : "No batch yet")}
+                        {st.batch_timing && `, ${st.batch_timing.toLowerCase()}`}
+                      </p>
                     </td>
 
-                    <td className="py-3.5 px-4 text-xs text-slate-500 whitespace-nowrap">
-                      {st.joined_at ? new Date(st.joined_at).toLocaleDateString() : "N/A"}
+                    <td className="whitespace-nowrap px-4 py-3 text-slate-500">
+                      {st.joined_at ? new Date(st.joined_at).toLocaleDateString("en-IN", { day: "numeric", month: "short", year: "numeric" }) : "N/A"}
                     </td>
 
-                    <td className="py-3.5 px-4 text-right whitespace-nowrap">
-                      <div className="inline-flex items-center justify-end gap-1.5">
-                        <button
-                          type="button"
-                          onClick={() => setTrackingStudent(st)}
-                          className="inline-flex items-center gap-1 rounded-lg border border-orange-200 bg-orange-50 hover:bg-orange-100 text-orange-700 px-2.5 py-1 text-xs font-bold transition shadow-2xs"
-                          title="Open Student Schedule Tracker"
-                        >
-                          <FaClipboardList className="text-xs text-orange-500" />
-                          <span>Track</span>
+                    <td className="whitespace-nowrap px-4 py-3 text-right">
+                      <div className="inline-flex items-center gap-2">
+                        {!st.batch_id && (
+                          <select
+                            aria-label="Select batch"
+                            value=""
+                            disabled={allocating}
+                            onChange={(e) => handleQuickAllocate(st.enrollment_id, e.target.value)}
+                            className="max-w-[150px] rounded-lg border border-orange-300 bg-white px-2 py-1.5 text-xs"
+                          >
+                            <option value="" disabled>Assign batch</option>
+                            {batches
+                              .filter((b) => b.status === "ACTIVE" && b.course_id === st.course_id)
+                              .map((b) => <option key={b.id} value={b.id}>{b.batch_name} ({b.batch_timing})</option>)}
+                          </select>
+                        )}
+                        <button type="button" onClick={() => setTrackingStudent(st)} className={`${smallButton} flex items-center gap-1.5 border-slate-200 text-slate-700 hover:bg-slate-100`}>
+                          <FaClipboardList /> Track
                         </button>
-
-                        {st.batch_id ? (
+                        {st.batch_id && (
                           <button
                             type="button"
                             onClick={() => handleUnallocate(st.batch_id, st.enrollment_id, displayName)}
                             disabled={allocating}
                             title={`Remove ${displayName} from ${st.batch_name}`}
-                            className="inline-flex items-center gap-1.5 rounded-lg border border-red-200 bg-red-50 hover:bg-red-100 text-red-600 hover:text-red-700 px-2.5 py-1 text-xs font-bold transition shadow-2xs"
+                            className={`${smallButton} flex items-center gap-1.5 border-transparent text-red-600 hover:bg-red-50`}
                           >
-                            <FaUserTimes className="text-xs" />
-                            <span>Unallocate</span>
+                            <FaUserTimes /> Unallocate
                           </button>
-                        ) : (
-                          <div className="inline-flex items-center gap-1.5">
-                            <select
-                              id={`quick-alloc-${st.enrollment_id}`}
-                              defaultValue=""
-                              className="rounded-lg border border-slate-200 bg-white px-2 py-1 text-xs text-slate-700 shadow-2xs focus:border-orange-500 focus:outline-hidden max-w-[150px]"
-                            >
-                              <option value="">Select Batch</option>
-                              {courses.map((c) => {
-                                const cBatches = batches.filter((b) => b.course_id === c.id && b.status === "ACTIVE");
-                                if (cBatches.length === 0) return null;
-                                return (
-                                  <optgroup key={c.id} label={c.title}>
-                                    {cBatches.map((mb) => (
-                                      <option key={mb.id} value={mb.id}>
-                                        {mb.batch_name} ({mb.batch_timing})
-                                      </option>
-                                    ))}
-                                  </optgroup>
-                                );
-                              })}
-                            </select>
-                            <button
-                              type="button"
-                              onClick={() => {
-                                const sel = document.getElementById(`quick-alloc-${st.enrollment_id}`);
-                                if (sel?.value) handleQuickAllocate(st.enrollment_id, sel.value);
-                                else toast.error("Please select a batch from the dropdown");
-                              }}
-                              disabled={allocating}
-                              className="rounded-lg bg-orange-50 border border-orange-200 hover:bg-orange-100 px-2.5 py-1 text-xs font-bold text-orange-700 transition"
-                            >
-                              Assign
-                            </button>
-                          </div>
                         )}
                       </div>
                     </td>
@@ -1532,8 +1320,9 @@ export const StudentAllocationPanel = ({ batches, courses, colleges, onRefresh }
           </table>
         </div>
       ) : (
-        <div className="rounded-xl border border-dashed border-emerald-300 bg-emerald-50/50 p-8 text-center text-sm text-emerald-800 font-semibold">
-          No students match the current filters.
+        <div className="rounded-xl border border-dashed border-slate-300 p-10 text-center text-sm text-slate-500">
+          <FaLayerGroup className="mx-auto mb-2 text-2xl text-slate-300" />
+          No students match these filters.
         </div>
       )}
 
