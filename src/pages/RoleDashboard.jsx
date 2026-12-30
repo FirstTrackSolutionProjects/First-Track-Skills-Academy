@@ -4,6 +4,7 @@ import { toast } from "react-toastify";
 import {
   FaBars,
   FaBookOpen,
+  FaCamera,
   FaCalendarCheck,
   FaChevronDown,
   FaClock,
@@ -933,6 +934,8 @@ const ProfilePanel = ({ auth, user, courses = [], batches = [], isStudent, onNav
   const [editing, setEditing] = useState(false);
   const [saving, setSaving] = useState(false);
   const [photoFile, setPhotoFile] = useState(null);
+  const [photoError, setPhotoError] = useState("");
+  const [photoPreviewUrl, setPhotoPreviewUrl] = useState("");
   const mentorProfile = user?.mentor_profile || {};
   const [mentorForm, setMentorForm] = useState(() => ({
     phone_number: mentorProfile.phone_number || user?.phone_number || "",
@@ -945,14 +948,24 @@ const ProfilePanel = ({ auth, user, courses = [], batches = [], isStudent, onNav
   const profile = user?.student_profile || user?.mentor_profile || user?.admin_profile || user?.college_profile || {};
   const profileImageUrl = profile?.profile_image || profile?.logo_url;
 
+  useEffect(() => {
+    if (!photoFile) {
+      setPhotoPreviewUrl(profileImageUrl || "");
+      return undefined;
+    }
+    const objectUrl = URL.createObjectURL(photoFile);
+    setPhotoPreviewUrl(objectUrl);
+    return () => URL.revokeObjectURL(objectUrl);
+  }, [photoFile, profileImageUrl]);
+
   return (
     <Panel icon={isStudent ? <FaUserGraduate /> : <FaUserTie />} title="Personal Profile">
       {/* Profile Header Banner */}
       <div className="rounded-2xl border border-orange-200 bg-gradient-to-r from-orange-50/90 to-amber-50/70 p-6 mb-6 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
         <div className="flex items-center gap-4">
-          {profileImageUrl ? (
+          {photoPreviewUrl ? (
             <img
-              src={profileImageUrl}
+              src={photoPreviewUrl}
               alt={`${fullNameStr} profile`}
               className="h-16 w-16 shrink-0 rounded-2xl object-cover shadow-md"
             />
@@ -973,7 +986,7 @@ const ProfilePanel = ({ auth, user, courses = [], batches = [], isStudent, onNav
         </div>
 
         <div className="flex items-center gap-2">
-          {!isStudent && <button type="button" onClick={() => setEditing((value) => !value)} className="rounded-xl border border-orange-200 bg-white px-4 py-2 text-sm font-bold text-orange-700 hover:bg-orange-50">{editing ? "Cancel edit" : "Edit profile"}</button>}
+          {!isStudent && <button type="button" onClick={() => setEditing((value) => { if (value) { setPhotoFile(null); setPhotoError(""); } return !value; })} className="rounded-xl border border-orange-200 bg-white px-4 py-2 text-sm font-bold text-orange-700 hover:bg-orange-50">{editing ? "Cancel edit" : "Edit profile"}</button>}
           <span className="rounded-xl border border-emerald-200 bg-emerald-50 px-3.5 py-1.5 text-xs font-bold text-emerald-700">
             Active Verified Account
           </span>
@@ -1078,7 +1091,34 @@ const ProfilePanel = ({ auth, user, courses = [], batches = [], isStudent, onNav
             } finally { setSaving(false); }
           }}>
             {[['phone_number','Phone number'],['designation','Designation'],['subjects','Expertise (comma separated)']].map(([name,label]) => <label key={name} className="text-sm font-bold text-slate-700">{label}<input className="mt-2 w-full rounded-xl border border-slate-200 bg-white px-3 py-2 font-medium" value={mentorForm[name]} onChange={(event) => setMentorForm((value) => ({ ...value, [name]: event.target.value }))} /></label>)}
-            <label className="text-sm font-bold text-slate-700">Profile photo<input type="file" accept="image/jpeg,image/png,image/webp" className="mt-2 block w-full text-sm" onChange={(event) => setPhotoFile(event.target.files?.[0] || null)} /></label>
+            <div className="rounded-xl border border-orange-200 bg-white p-4">
+              <p className="text-sm font-bold text-slate-700">Profile photo</p>
+              <div className="mt-3 flex flex-wrap items-center gap-4">
+                {photoPreviewUrl ? <img src={photoPreviewUrl} alt="Selected mentor profile preview" className="h-20 w-20 rounded-2xl border border-slate-200 object-cover" /> : <div className="flex h-20 w-20 items-center justify-center rounded-2xl bg-orange-100 text-2xl font-black text-orange-700">{(user?.first_name?.[0] || "M").toUpperCase()}</div>}
+                <div className="min-w-0 flex-1">
+                  <label className="inline-flex cursor-pointer items-center gap-2 rounded-xl bg-orange-500 px-4 py-2.5 text-sm font-bold text-slate-950 hover:bg-orange-400">
+                    <FaCamera /> {photoFile ? "Choose another photo" : "Change profile photo"}
+                    <input type="file" accept="image/jpeg,image/png,image/webp" className="sr-only" onChange={(event) => {
+                      const file = event.target.files?.[0] || null;
+                      setPhotoError("");
+                      if (file && !["image/jpeg", "image/png", "image/webp"].includes(file.type)) {
+                        setPhotoFile(null);
+                        setPhotoError("Choose a JPEG, PNG, or WebP image.");
+                      } else if (file && file.size > 5 * 1024 * 1024) {
+                        setPhotoFile(null);
+                        setPhotoError("The image must be 5 MB or smaller.");
+                      } else {
+                        setPhotoFile(file);
+                      }
+                      event.target.value = "";
+                    }} />
+                  </label>
+                  <p className="mt-2 truncate text-xs text-slate-500">{photoFile ? photoFile.name : "Current photo will stay until you choose a replacement."}</p>
+                  {photoError && <p role="alert" className="mt-1 text-sm font-semibold text-rose-600">{photoError}</p>}
+                  <p className="mt-1 text-xs text-slate-500">JPEG, PNG or WebP · up to 5 MB</p>
+                </div>
+              </div>
+            </div>
             <label className="text-sm font-bold text-slate-700 sm:col-span-2">Bio / Experience<textarea maxLength={1000} rows={4} className="mt-2 w-full rounded-xl border border-slate-200 bg-white px-3 py-2 font-medium" value={mentorForm.bio} onChange={(event) => setMentorForm((value) => ({ ...value, bio: event.target.value }))} /></label>
             <div className="flex items-center justify-between text-xs text-slate-500 sm:col-span-2"><span>Expertise ko comma se alag karein. Photo JPEG/PNG/WebP, max 5 MB.</span><span>{mentorForm.bio.length}/1000</span></div>
             <button disabled={saving} className="rounded-xl bg-orange-500 px-5 py-3 font-bold text-slate-950 disabled:opacity-50 sm:col-span-2">{saving ? "Saving…" : "Save profile"}</button>
