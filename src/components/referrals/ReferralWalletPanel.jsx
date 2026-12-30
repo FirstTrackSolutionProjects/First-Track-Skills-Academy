@@ -11,7 +11,7 @@ const statusClass = {
   PENDING: 'bg-amber-100 text-amber-800',
   REJECTED: 'bg-rose-100 text-rose-800',
 };
-const inputClass = 'mt-2 w-full rounded-xl border-2 border-slate-100 bg-slate-50 px-4 py-3 text-sm font-medium text-slate-900 outline-none transition focus:border-orange-500 focus:bg-white focus:ring-4 focus:ring-orange-100';
+const inputClass = 'mt-2 w-full rounded-xl border border-slate-200 bg-white px-4 py-3 text-sm font-medium text-slate-900 outline-none transition focus:border-orange-500 focus:bg-white focus:ring-4 focus:ring-orange-100';
 
 const ReferralWalletPanel = () => {
   const [summary, setSummary] = useState(null);
@@ -70,7 +70,7 @@ const ReferralWalletPanel = () => {
       </div>
     );
   }
-  if (!summary) return <section className="rounded-3xl bg-white p-8 text-slate-600 shadow-lg">Referral details are unavailable.</section>;
+  if (!summary) return <section className="rounded-3xl border border-slate-200 bg-white p-8 text-slate-600">Referral details are unavailable.</section>;
 
   const hasPending = summary.withdrawals?.some((item) => item.status === 'PENDING');
   const balance = Number(summary.wallet_balance);
@@ -94,35 +94,40 @@ const ReferralWalletPanel = () => {
 
   return (
     <div className="space-y-6">
-      {/* Hero */}
-      <section className="relative overflow-hidden rounded-3xl bg-slate-900 p-6 text-white shadow-xl sm:p-10">
-        <div aria-hidden="true" className="absolute -right-20 -top-24 h-72 w-72 rounded-full border-[26px] border-orange-500/70" />
+      <section className="relative overflow-hidden rounded-3xl bg-[#0d1428] p-6 text-white sm:p-7">
+        <div aria-hidden="true" className="pointer-events-none absolute -bottom-32 -right-20 h-72 w-96 rounded-full border-2 border-orange-500/40 p-5">
+          <div className="h-full w-full rounded-full border-2 border-orange-500/20" />
+        </div>
         <div className="relative">
-          <h2 className="text-3xl font-black sm:text-4xl">Refer a friend, earn 10%</h2>
-          <p className="mt-2 max-w-xl text-slate-300">You earn 10% of the course basic fee after your referral completes payment (GST excluded).</p>
-          <div className="mt-6 inline-flex flex-wrap items-center gap-3 rounded-2xl border-2 border-dashed border-orange-500 px-5 py-3">
-            <span className="text-xs font-bold text-slate-300">Your code</span>
-            <strong className="break-all font-mono text-xl">{summary.referral_code}</strong>
-            <button type="button" aria-label="Copy referral code" onClick={() => copy(summary.referral_code, 'Referral code')} className="text-orange-400 hover:text-orange-300"><FaCopy /></button>
-          </div>
-          <div className="mt-5 flex flex-wrap gap-3">
-            <a href={`https://wa.me/?text=${encodeURIComponent(referralMessage)}`} target="_blank" rel="noopener noreferrer" className="inline-flex items-center gap-2 rounded-full bg-green-500 px-6 py-3 text-sm font-black text-slate-900 hover:bg-green-400"><FaWhatsapp size={18} /> Share on WhatsApp</a>
-            <button type="button" onClick={() => copy(summary.referral_link, 'Referral link')} className="inline-flex items-center gap-2 rounded-full bg-orange-500 px-6 py-3 text-sm font-black text-slate-900 hover:bg-orange-400"><FaCopy /> Copy link</button>
-          </div>
-          <p className="mt-4 break-all text-xs text-slate-400">{summary.referral_link}</p>
-          <div className="mt-8 grid gap-3 sm:grid-cols-2">
-            {[['Available balance', money(balance)], ['Registered referrals', summary.referral_count], ['Paid referrals', summary.rewarded_referral_count || 0]].map(([label, value]) => (
-              <div key={label} className="rounded-2xl bg-white/10 p-5">
-                <p className="text-sm font-bold text-slate-300">{label}</p>
-                <p className="mt-1 text-3xl font-black">{value}</p>
-              </div>
-            ))}
-          </div>
+          <h2 className="text-2xl font-black sm:text-3xl">Refer a friend, earn 10%</h2>
+          <p className="mt-1 max-w-xl text-sm text-slate-400">You earn 10% of the course basic fee after your referral completes payment (GST excluded).</p>
         </div>
       </section>
 
+      <section className="overflow-hidden rounded-3xl border border-slate-200 bg-white shadow-sm">
+        <div className="flex flex-wrap items-center justify-between gap-4 px-5 py-5">
+          <div>
+            <h2 className="text-sm font-semibold text-slate-500">Your referral code</h2>
+            <p className="mt-1 text-4xl font-black tabular-nums text-slate-900"><span className="break-all font-mono text-2xl">{summary.referral_code}</span> <button type="button" aria-label="Copy referral code" onClick={() => copy(summary.referral_code, 'Referral code')} className="cursor-pointer text-lg text-orange-500 hover:text-orange-600"><FaCopy /></button></p>
+          </div>
+          <div className="flex flex-wrap gap-2">
+            <a href={`https://wa.me/?text=${encodeURIComponent(referralMessage)}`} target="_blank" rel="noopener noreferrer" className="inline-flex items-center gap-2 rounded-full bg-green-500 px-5 py-2.5 text-sm font-bold text-slate-950 hover:bg-green-400"><FaWhatsapp size={16} /> Share on WhatsApp</a>
+            <button type="button" onClick={() => copy(summary.referral_link, 'Referral link')} className="inline-flex cursor-pointer items-center gap-2 rounded-full bg-orange-500 px-5 py-2.5 text-sm font-bold text-slate-950 hover:bg-orange-400"><FaCopy /> Copy link</button>
+          </div>
+        </div>
+        <p className="break-all px-5 pb-4 text-xs text-slate-500">{summary.referral_link}</p>
+        <dl className="grid gap-px border-t border-slate-200 bg-slate-200 sm:grid-cols-3">
+          {[['Available balance', money(balance), 'bg-orange-500'], ['Registered referrals', summary.referral_count, 'bg-blue-500'], ['Paid referrals', summary.rewarded_referral_count || 0, 'bg-emerald-500']].map(([label, value, dot]) => (
+            <div key={label} className="bg-white px-5 py-4">
+              <dt className="flex items-center gap-2 text-sm font-semibold text-slate-500"><span className={`h-2 w-2 rounded-full ${dot}`} />{label}</dt>
+              <dd className="mt-1 text-2xl font-black tabular-nums text-slate-900">{value}</dd>
+            </div>
+          ))}
+        </dl>
+      </section>
+
       {/* Referral progress */}
-      <section className="rounded-3xl bg-white p-5 shadow-lg sm:p-8">
+      <section className="rounded-3xl border border-slate-200 bg-white p-5 shadow-sm sm:p-6">
         <div className="flex flex-wrap items-end justify-between gap-3">
           <div>
             <h3 className="text-lg font-black text-slate-900">Your referral progress</h3>
@@ -149,23 +154,23 @@ const ReferralWalletPanel = () => {
             </table>
           </div>
         ) : (
-          <p className="mt-5 rounded-2xl border-2 border-dashed border-orange-200 bg-orange-50 p-6 text-center text-sm text-slate-600">No students have registered with your referral code yet. Share your link to get started.</p>
+          <p className="mt-5 rounded-2xl border border-dashed border-slate-300 bg-slate-50 p-6 text-center text-sm text-slate-600">No students have registered with your referral code yet. Share your link to get started.</p>
         )}
       </section>
 
       {/* Withdrawal */}
-      <section className="rounded-3xl bg-white p-5 shadow-lg sm:p-8">
+      <section className="rounded-3xl border border-slate-200 bg-white p-5 shadow-sm sm:p-6">
         <div className="flex items-center gap-4">
-          <span className="flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl bg-orange-500 text-lg text-slate-900"><FaWallet /></span>
+          <span className="flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl bg-orange-50 text-lg text-orange-600"><FaWallet /></span>
           <div>
             <h3 className="text-lg font-black text-slate-900">Request a withdrawal</h3>
             <p className="text-sm text-slate-500">Only one request can be pending at a time. A rejected amount returns to your wallet.</p>
           </div>
         </div>
         <form onSubmit={submit} className="mt-6 space-y-5">
-          <div className="flex flex-wrap gap-3">
+          <div className="inline-flex flex-wrap gap-1 rounded-2xl border border-slate-200 p-1">
             {[['UPI', 'UPI ID', FaMobileAlt], ['BANK', 'Bank account', FaUniversity]].map(([value, label, Icon]) => (
-              <button key={value} type="button" aria-pressed={method === value} onClick={() => setMethod(value)} className={`inline-flex items-center gap-2 rounded-full px-5 py-2.5 text-sm font-bold ${method === value ? 'bg-slate-900 text-white' : 'bg-slate-100 text-slate-700 hover:bg-orange-50'}`}>
+              <button key={value} type="button" aria-pressed={method === value} onClick={() => setMethod(value)} className={`inline-flex items-center gap-2 rounded-xl px-4 py-2 text-sm font-bold ${method === value ? 'bg-[#0d1428] text-white' : 'text-slate-600 hover:bg-slate-100'}`}>
                 <Icon /> {label}
               </button>
             ))}
@@ -181,17 +186,17 @@ const ReferralWalletPanel = () => {
               </>
             )}
           </div>
-          <button disabled={submitting || hasPending || Number(form.amount) > balance || balance <= 0} className="w-full rounded-full bg-orange-500 py-4 font-black text-slate-900 hover:bg-orange-400 disabled:cursor-not-allowed disabled:bg-slate-200 disabled:text-slate-500">
+          <button disabled={submitting || hasPending || Number(form.amount) > balance || balance <= 0} className="w-full rounded-full bg-orange-500 px-8 py-3 sm:w-auto font-black text-slate-900 hover:bg-orange-400 disabled:cursor-not-allowed disabled:bg-slate-200 disabled:text-slate-500">
             {hasPending ? 'Withdrawal pending' : submitting ? 'Submitting…' : balance <= 0 ? 'No balance to withdraw yet' : 'Submit withdrawal request'}
           </button>
         </form>
       </section>
 
       {/* History */}
-      <section className="rounded-3xl bg-white p-5 shadow-lg sm:p-8">
+      <section className="rounded-3xl border border-slate-200 bg-white p-5 shadow-sm sm:p-6">
         <h3 className="text-lg font-black text-slate-900">Rewards and withdrawal history</h3>
         {!activity.length ? (
-          <p className="mt-4 rounded-2xl border-2 border-dashed border-orange-300 bg-orange-50 p-8 text-center text-sm text-slate-600">No referral activity yet. Share your code to get started.</p>
+          <p className="mt-4 rounded-2xl border border-dashed border-slate-300 bg-slate-50 p-8 text-center text-sm text-slate-600">No referral activity yet. Share your code to get started.</p>
         ) : (
           <ul className="mt-4 divide-y divide-slate-100">
             {activity.map((item) => (
