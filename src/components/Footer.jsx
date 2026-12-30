@@ -189,7 +189,7 @@ const Footer = () => {
               </div>
 
               <a
-                href="https://wa.me/918599080083"
+                href={`https://wa.me/918599080083?text=${encodeURIComponent("Hello First Track Skills Academy, I would like to know more about your courses and enrollment requirements. Please share the details.")}`}
                 target="_blank"
                 rel="noopener noreferrer"
                 aria-label="Chat with First Track Skills Academy on WhatsApp"
@@ -198,9 +198,6 @@ const Footer = () => {
                 <div className="w-11 h-11 rounded-full bg-green-500/20 flex items-center justify-center flex-shrink-0 group-hover:bg-green-500 transition">
                   <FaWhatsapp className="text-green-400 group-hover:text-white" />
                 </div>
-                <span className="self-center text-gray-300 group-hover:text-green-400 transition">
-                  WhatsApp: 8599080083
-                </span>
               </a>
 
             </div>
