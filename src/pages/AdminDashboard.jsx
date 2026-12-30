@@ -27,7 +27,8 @@ import { mentorOnboardingSchema } from "../validator/mentorSchema";
 import { mapZodIssuesToFieldErrors } from "../validator/validation";
 import { AdminDashboardHeader, AdminDashboardSidebar } from "../components/admin/AdminDashboardNavigation";
 import { MiniMetric, MetricCard, CollegeList, ActionButtons, CollegeDetails, UserTable, StudentMiniTable, StudentEnrollmentTable, Pagination, TextInput, SelectInput, SearchBox, StatusBadge, InfoBox, EmptyState, Panel } from "../components/admin/AdminDashboardWidgets";
-import { CollegeDrilldown, StudentsPanel, StudentAccountsPanel } from "../components/admin/AdminDashboardStudentPanels";
+import { CollegeDrilldown, StudentsPanel } from "../components/admin/AdminDashboardStudentPanels";
+import { StudentAccountsPanel } from "../components/admin/StudentAccountsPanel";
 import { HeroPanel, MetricSection, AdminDataPanel, MentorDataPanel, MentorAvailabilityPanel, StudentLeaveRequestsPanel, OperationsPanel, CourseDataPanel, BatchDataPanel, AdminFormPanel, MentorFormPanel, CourseFormPanel, BatchFormPanel, BatchTable } from "../components/admin/AdminDashboardPanels";
 import { EditCourseDurationModal, EditCoursePricingModal } from "../components/admin/AdminDashboardCourseComponents";
 import { ManageMentorsModal, BatchRosterModal, StudentBatchTrackerModal, StudentAllocationPanel } from "../components/admin/AdminDashboardBatchComponents";
@@ -844,6 +845,16 @@ const AdminDashboard = () => {
                   loading={studentAccountsLoading}
                   canManageOwnerFields={isSuperadmin}
                   onPageChange={loadStudentAccounts}
+                  onEditStudent={(student) =>
+                    openDetail("Student Details", getStudentRows(student, isSuperadmin), {
+                      type: "USER",
+                      role: "STUDENT",
+                      id: student.id,
+                      entity: student,
+                      is_active: student.is_active !== false,
+                      startEditing: true,
+                    })
+                  }
                   onOpenStudent={(student) =>
                     openDetail("Student Details", getStudentRows(student, isSuperadmin), {
                       type: "USER",

@@ -13,7 +13,7 @@ const fullName = (user) => [user?.first_name, user?.middle_name, user?.last_name
 export const DetailModal = ({ title, rows, target, onClose, onRefresh, currentUser, onEditPricing }) => {
   const [confirmAction, setConfirmAction] = useState(null);
   const [actionLoading, setActionLoading] = useState(false);
-  const [editingProfile, setEditingProfile] = useState(false);
+  const [editingProfile, setEditingProfile] = useState(Boolean(target?.startEditing));
 
   const nameRow = rows?.find((r) => r.label.includes("Name") || r.label.includes("Title"));
   const roleRow = rows?.find((r) => r.label.includes("Role") || r.label.includes("Category"));
