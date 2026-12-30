@@ -74,14 +74,14 @@ const RoleDashboard = () => {
   const copy = roleCopy[role];
 
   useEffect(() => {
-    document.body.style.overflow = mobileMenuOpen ? "hidden" : "auto";
+    document.body.style.overflow = mobileMenuOpen ? "hidden" : "";
     const handleKeyDown = (e) => {
       if (e.key === "Escape") setMobileMenuOpen(false);
     };
     if (mobileMenuOpen) window.addEventListener("keydown", handleKeyDown);
     return () => {
       window.removeEventListener("keydown", handleKeyDown);
-      document.body.style.overflow = "auto";
+      document.body.style.overflow = "";
     };
   }, [mobileMenuOpen]);
 
@@ -564,20 +564,43 @@ const CoursePanel = ({ courses, isStudent, onSelectCourse, onNavigate }) => (
           );
         })}
       </div>
+    ) : isStudent ? (
+      <div className="overflow-hidden rounded-[28px] border border-slate-200 bg-white shadow-sm">
+        <div className="relative overflow-hidden bg-[#0d1428] p-7 text-white sm:p-10">
+          <div aria-hidden="true" className="pointer-events-none absolute -bottom-40 -right-20 h-80 w-[30rem] rounded-full border-2 border-orange-500/40 p-5">
+            <div className="h-full w-full rounded-full border-2 border-orange-500/25 p-5">
+              <div className="h-full w-full rounded-full border-2 border-orange-500/15" />
+            </div>
+          </div>
+          <div className="relative">
+            <h3 className="text-2xl font-black sm:text-3xl">Your first course starts here</h3>
+            <p className="mt-2 max-w-md text-sm text-slate-400">You have not enrolled yet. Pick a career-oriented program to get live classrooms and projects.</p>
+            <Link to="/courses" className="mt-5 inline-flex items-center gap-2 rounded-full bg-orange-500 px-7 py-3 text-sm font-black text-slate-950 hover:bg-orange-400">
+              <FaBookOpen /> Explore courses
+            </Link>
+          </div>
+        </div>
+        <ol className="grid gap-px bg-slate-200 sm:grid-cols-3">
+          {[
+            ["Choose a course", "Compare programs, duration and fees."],
+            ["Get your batch", "A batch and mentor are assigned after you enroll."],
+            ["Join live classes", "Attend sessions and track your attendance here."],
+          ].map(([title, note], index) => (
+            <li key={title} className="flex gap-3 bg-white p-5">
+              <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-orange-50 text-sm font-black text-orange-600">{index + 1}</span>
+              <span>
+                <span className="block text-sm font-bold text-slate-900">{title}</span>
+                <span className="block text-sm text-slate-500">{note}</span>
+              </span>
+            </li>
+          ))}
+        </ol>
+      </div>
     ) : (
-      <div className="rounded-3xl border border-dashed border-slate-300 bg-white p-10 text-center sm:p-14">
+      <div className="rounded-3xl border border-dashed border-slate-300 bg-white p-10 text-center">
         <FaBookOpen className="mx-auto text-4xl text-orange-500" />
-        <p className="mt-4 text-xl font-black text-slate-900">
-          {isStudent ? "You have not enrolled in any courses yet" : "No courses found"}
-        </p>
-        <p className="mx-auto mt-2 max-w-md text-slate-500">
-          {isStudent ? "Explore our career-oriented programs and enroll to access live classrooms and projects." : "Courses will appear here once configured."}
-        </p>
-        {isStudent && (
-          <Link to="/courses" className="mt-6 inline-block rounded-full bg-orange-500 px-8 py-3 font-black text-slate-900 hover:bg-orange-400">
-            Explore Courses
-          </Link>
-        )}
+        <p className="mt-4 text-xl font-black text-slate-900">No courses found</p>
+        <p className="mt-2 text-slate-500">Courses will appear here once configured.</p>
       </div>
     )}
   </div>
