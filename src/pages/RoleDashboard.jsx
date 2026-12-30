@@ -34,6 +34,7 @@ import MentorProfilePanel from "../components/mentor/MentorProfilePanel";
 import MentorAttendancePanel from "../components/mentor/MentorAttendancePanel";
 import MentorLeaveRequestsPanel from "../components/mentor/MentorLeaveRequestsPanel";
 import { mentorMenu, mentorRoleCopy } from "../components/mentor/mentorDashboardConfig";
+import MentorOverview from "../components/mentor/MentorOverview";
 
 const roleCopy = {
   MENTOR: mentorRoleCopy,
@@ -88,15 +89,6 @@ const RoleDashboard = () => {
   const [activeMenu, setActiveMenu] = useState("Dashboard");
   const [selectedBatch, setSelectedBatch] = useState(null);
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
-  const [openSections, setOpenSections] = useState({
-    Overview: true,
-    Batches: true,
-    Courses: true,
-    Teaching: true,
-    Leave: true,
-    Finance: true,
-    Account: true,
-  });
 
   const role = auth?.user?.role;
   const isStudent = role === "STUDENT";
@@ -302,8 +294,6 @@ const RoleDashboard = () => {
                 key={section.title}
                 section={section}
                 activeMenu={activeMenu}
-                isOpen={openSections[section.title]}
-                onToggle={(title) => setOpenSections((prev) => ({ ...prev, [title]: !prev[title] }))}
                 onMenuClick={handleMenuClick}
               />
             ))}
@@ -387,7 +377,22 @@ const RoleDashboard = () => {
             </div>
           ) : (
             <>
-              {activeMenu === "Dashboard" && (
+              {activeMenu === "Dashboard" && role === "MENTOR" && (
+                <>
+                  <MentorOverview
+                    user={auth.user}
+                    courses={courses}
+                    batches={batches}
+                    onNavigate={handleMenuClick}
+                  />
+                  {batches.length > 0 && (
+                    <div className="mx-auto max-w-6xl">
+                      <BatchPanel batches={batches} onOpenBatch={openBatch} />
+                    </div>
+                  )}
+                </>
+              )}
+              {activeMenu === "Dashboard" && isStudent && (
                 <>
                   <HeroPanel
                     user={auth.user}
@@ -401,7 +406,6 @@ const RoleDashboard = () => {
                     onSelectCourse={handleCourseSelect}
                     onNavigate={handleMenuClick}
                   />
-                  {role === "MENTOR" && <BatchPanel batches={batches} onOpenBatch={openBatch} />}
                 </>
               )}
               {activeMenu === "Courses" && (
@@ -529,36 +533,26 @@ const ProfileMenu = ({ user, onProfile }) => {
   );
 };
 
-const SidebarSection = ({ section, activeMenu, isOpen, onToggle, onMenuClick }) => (
+const SidebarSection = ({ section, activeMenu, onMenuClick }) => (
   <div>
-    <button
-      onClick={() => onToggle(section.title)}
-      className="flex w-full items-center justify-between rounded-md px-3 py-2 text-xs font-bold uppercase tracking-[0.18em] text-slate-400 hover:bg-white/5"
-    >
-      <span className="flex items-center gap-2">
-        {section.icon}
-        {section.title}
-      </span>
-      <FaChevronDown className={`transition ${isOpen ? "rotate-180" : ""}`} />
-    </button>
-    {isOpen && (
-      <div className="mt-1 grid gap-1.5">
-        {section.items.map((item) => (
-          <button
-            key={item.name}
-            onClick={() => onMenuClick(item.name)}
-            className={`flex items-center gap-3 rounded-xl px-4 py-3 text-left text-sm font-semibold transition ${
-              activeMenu === item.name
-                ? "bg-orange-500 text-slate-900 font-bold shadow-lg"
-                : "text-slate-300 hover:bg-white/10 hover:text-white"
-            }`}
-          >
-            <span className="text-base">{item.icon}</span>
-            {item.name}
-          </button>
-        ))}
-      </div>
-    )}
+    <p className="px-3 pb-1 text-xs font-semibold text-slate-500">{section.title}</p>
+    <div className="grid gap-0.5">
+      {section.items.map((item) => (
+        <button
+          key={item.name}
+          type="button"
+          onClick={() => onMenuClick(item.name)}
+          className={`flex cursor-pointer items-center gap-3 rounded-lg border-l-4 px-3 py-2 text-left text-sm font-semibold transition ${
+            activeMenu === item.name
+              ? "border-orange-500 bg-white/10 text-white"
+              : "border-transparent text-slate-300 hover:bg-white/5 hover:text-white"
+          }`}
+        >
+          <span className={activeMenu === item.name ? "text-orange-400" : "text-slate-400"}>{item.icon}</span>
+          {item.name}
+        </button>
+      ))}
+    </div>
   </div>
 );
 
