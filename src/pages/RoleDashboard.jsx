@@ -17,7 +17,7 @@ import {
   FaTimes,
   FaUserGraduate,
 } from "react-icons/fa";
-import { getBatches, getCourses } from "../service/courseService";
+import { getCourses } from "../service/courseService";
 import { getMyMentorBatches } from "../service/batchService";
 import { getMyEnrolledCourses } from "../service/enrollmentService";
 import useStore from "../store/useStore";
@@ -379,7 +379,6 @@ const RoleDashboard = () => {
               {activeMenu === "Dashboard" && (
                 <>
                   <HeroPanel
-                    copy={copy}
                     user={auth.user}
                     metrics={metrics}
                     isStudent={isStudent}
@@ -442,12 +441,12 @@ const RoleDashboard = () => {
 
 const ProfileMenu = ({ user, onProfile }) => {
   const [open, setOpen] = useState(false);
-  const [imageFailed, setImageFailed] = useState(false);
+  const [failedImage, setFailedImage] = useState(null);
   const menuRef = useRef(null);
   const image = user.student_profile?.profile_image || user.mentor_profile?.profile_image;
   const name = user.first_name || user.name || "User";
 
-  useEffect(() => setImageFailed(false), [image]);
+  const imageFailed = failedImage === image;
 
   useEffect(() => {
     if (!open) return;
@@ -464,7 +463,7 @@ const ProfileMenu = ({ user, onProfile }) => {
 
   const avatar = (size) =>
     image && !imageFailed ? (
-      <img src={image} alt="" onError={() => setImageFailed(true)} className={size + " shrink-0 rounded-full border-2 border-orange-500 object-cover"} />
+        <img src={image} alt="" onError={() => setFailedImage(image)} className={size + " shrink-0 rounded-full border-2 border-orange-500 object-cover"} />
     ) : (
       <span className={size + " flex shrink-0 items-center justify-center rounded-full bg-orange-500 font-black text-slate-900"}>
         {name[0].toUpperCase()}
@@ -552,7 +551,7 @@ const SidebarSection = ({ section, activeMenu, isOpen, onToggle, onMenuClick }) 
   </div>
 );
 
-const HeroPanel = ({ copy, user, metrics, isStudent, onNavigate }) => {
+const HeroPanel = ({ user, metrics, isStudent, onNavigate }) => {
   const [now, setNow] = useState(() => new Date());
 
   useEffect(() => {

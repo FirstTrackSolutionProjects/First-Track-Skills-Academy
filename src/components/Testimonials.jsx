@@ -1,4 +1,3 @@
-import React from "react";
 import {
   FaQuoteLeft,
   FaStar,
@@ -110,7 +109,7 @@ const Testimonials = () => {
               },
             }}
           >
-            {testimonials.map((student, index) => (
+            {testimonials.map((student) => (
               <SwiperSlide key={student.name}>
                 <div className="relative bg-white rounded-3xl border border-orange-100 p-7 shadow-md hover:shadow-xl hover:-translate-y-2 transition-all duration-300 h-full">
 

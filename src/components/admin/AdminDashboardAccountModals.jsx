@@ -265,21 +265,27 @@ const EditUserProfileModal = ({ user, onCancel, onSuccess }) => {
   const [saving, setSaving] = useState(false);
   const [profileImageFile, setProfileImageFile] = useState(null);
   const [removeProfileImage, setRemoveProfileImage] = useState(false);
-  const [profileImagePreview, setProfileImagePreview] = useState(user.mentor_profile?.profile_image || "");
+  const [profileImagePreviewUrl, setProfileImagePreviewUrl] = useState("");
   const isAdmin = ["ADMIN", "SUPERADMIN"].includes(user.role);
   const isMentor = user.role === "MENTOR";
   const isStudent = user.role === "STUDENT";
   const hasExistingMentorImage = Boolean(user.mentor_profile?.profile_image);
 
-  useEffect(() => {
-    if (!profileImageFile) {
-      setProfileImagePreview(removeProfileImage ? "" : user.mentor_profile?.profile_image || "");
-      return undefined;
-    }
-    const previewUrl = URL.createObjectURL(profileImageFile);
-    setProfileImagePreview(previewUrl);
-    return () => URL.revokeObjectURL(previewUrl);
-  }, [profileImageFile, removeProfileImage, user.mentor_profile?.profile_image]);
+  const profileImagePreview = removeProfileImage
+    ? ""
+    : profileImagePreviewUrl || user.mentor_profile?.profile_image || "";
+
+  useEffect(() => () => {
+    if (profileImagePreviewUrl.startsWith("blob:")) URL.revokeObjectURL(profileImagePreviewUrl);
+  }, [profileImagePreviewUrl]);
+
+  const handleProfileImageChange = (event) => {
+    const file = event.target.files?.[0] || null;
+    setProfileImageFile(file);
+    setProfileImagePreviewUrl(file ? URL.createObjectURL(file) : "");
+    setRemoveProfileImage(false);
+    event.target.value = "";
+  };
 
   const handleChange = (event) => {
     const { name, value } = event.target;
@@ -413,11 +419,11 @@ const EditUserProfileModal = ({ user, onCancel, onSuccess }) => {
                   <label htmlFor="mentor-profile-photo" className="mt-2 inline-flex cursor-pointer items-center gap-2 rounded-xl border border-orange-200 bg-white px-4 py-2.5 text-sm font-bold text-orange-700 hover:bg-orange-100">
                     <FaCloudUploadAlt /> {profileImageFile ? "Choose another photo" : "Upload / replace photo"}
                   </label>
-                  <input id="mentor-profile-photo" type="file" accept="image/jpeg,image/png,image/webp" className="sr-only" onChange={(event) => { setProfileImageFile(event.target.files?.[0] || null); setRemoveProfileImage(false); }} />
+                  <input id="mentor-profile-photo" type="file" accept="image/jpeg,image/png,image/webp" className="sr-only" onChange={handleProfileImageChange} />
                   <p className="mt-2 text-xs text-slate-500">JPEG, PNG, or WebP; up to 5 MB. The photo is stored in academy image storage.</p>
                   {hasExistingMentorImage && (
                     <label className="mt-2 inline-flex items-center gap-2 text-xs font-semibold text-rose-700">
-                      <input type="checkbox" checked={removeProfileImage} onChange={(event) => { setRemoveProfileImage(event.target.checked); if (event.target.checked) setProfileImageFile(null); }} />
+                      <input type="checkbox" checked={removeProfileImage} onChange={(event) => { setRemoveProfileImage(event.target.checked); if (event.target.checked) { setProfileImageFile(null); setProfileImagePreviewUrl(""); } }} />
                       Remove current photo
                     </label>
                   )}

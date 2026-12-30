@@ -84,13 +84,13 @@ export const BatchDetails = ({ batch, onBack }) => {
   const [loading, setLoading] = useState(true);
 
   useEffect(() => {
-    if (batch?.id) {
-      setLoading(true);
-      getBatchStudents(batch.id)
-        .then((data) => setStudents(data || []))
-        .catch((err) => toast.error(err.message))
-        .finally(() => setLoading(false));
-    }
+    if (!batch?.id) return undefined;
+    let active = true;
+    getBatchStudents(batch.id)
+      .then((data) => { if (active) setStudents(data || []); })
+      .catch((err) => { if (active) toast.error(err.message); })
+      .finally(() => { if (active) setLoading(false); });
+    return () => { active = false; };
   }, [batch?.id]);
 
   return (

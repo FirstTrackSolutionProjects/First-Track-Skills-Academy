@@ -2,7 +2,6 @@ import { useCallback, useEffect, useMemo, useState } from "react";
 import { toast } from "react-toastify";
 import { FaBuilding, FaClipboardList, FaGraduationCap, FaHistory, FaLayerGroup, FaSearch, FaSpinner, FaSyncAlt, FaTimes, FaUserCheck, FaUserTie, FaUserTimes } from "react-icons/fa";
 import { getBatchStudents, getBatchSubstitutes, assignPrimaryMentor, assignSubstituteMentor, updateSubstituteStatus, allocateStudentsToBatch, unallocateStudent, transferStudentBatch, autoAllocateStudents, getUnallocatedStudents } from "../../service/batchService";
-import { getMentors } from "../../service/mentorService";
 import { Panel, StatusBadge } from "./AdminDashboardWidgets";
 
 const fullName = (user) => [user?.first_name, user?.middle_name, user?.last_name].filter(Boolean).join(" ");
@@ -20,22 +19,29 @@ export const ManageMentorsModal = ({ batch, mentors, onClose, onSuccess }) => {
   const [loadingHistory, setLoadingHistory] = useState(false);
   const [saving, setSaving] = useState(false);
 
+  const batchId = batch?.id;
   const loadHistory = useCallback(async () => {
-    if (!batch?.id) return;
+    if (!batchId) return;
     try {
       setLoadingHistory(true);
-      const data = await getBatchSubstitutes(batch.id);
+      const data = await getBatchSubstitutes(batchId);
       setSubstitutes(data || []);
     } catch (err) {
       toast.error(err.message);
     } finally {
       setLoadingHistory(false);
     }
-  }, [batch?.id]);
+  }, [batchId]);
 
   useEffect(() => {
-    loadHistory();
-  }, [loadHistory]);
+    if (!batchId) return undefined;
+    let active = true;
+    getBatchSubstitutes(batchId)
+      .then((data) => { if (active) setSubstitutes(data || []); })
+      .catch((err) => { if (active) toast.error(err.message); })
+      .finally(() => { if (active) setLoadingHistory(false); });
+    return () => { active = false; };
+  }, [batchId]);
 
   const handleUpdatePrimary = async (e) => {
     e.preventDefault();
@@ -344,22 +350,29 @@ export const BatchRosterModal = ({ batch, batches, onClose, onSuccess }) => {
   const [targetBatchId, setTargetBatchId] = useState("");
   const [actionLoading, setActionLoading] = useState(false);
 
+  const batchId = batch?.id;
   const loadStudents = useCallback(async () => {
-    if (!batch?.id) return;
+    if (!batchId) return;
     try {
       setLoading(true);
-      const data = await getBatchStudents(batch.id);
+      const data = await getBatchStudents(batchId);
       setStudents(data || []);
     } catch (err) {
       toast.error(err.message);
     } finally {
       setLoading(false);
     }
-  }, [batch?.id]);
+  }, [batchId]);
 
   useEffect(() => {
-    loadStudents();
-  }, [loadStudents]);
+    if (!batchId) return undefined;
+    let active = true;
+    getBatchStudents(batchId)
+      .then((data) => { if (active) setStudents(data || []); })
+      .catch((err) => { if (active) toast.error(err.message); })
+      .finally(() => { if (active) setLoading(false); });
+    return () => { active = false; };
+  }, [batchId]);
 
   const handleUnallocate = async (enrollmentId, studentName) => {
     if (!window.confirm(`Are you sure you want to remove ${studentName || "this student"} from this batch?`))
@@ -880,7 +893,7 @@ export const StudentBatchTrackerModal = ({ student, batches, courses, onClose, o
   );
 };
 
-export const StudentAllocationPanel = ({ batches, courses, colleges, onRefresh, onOpenStudent }) => {
+export const StudentAllocationPanel = ({ batches, courses, colleges, onRefresh }) => {
   const [unallocated, setUnallocated] = useState([]);
   const [loading, setLoading] = useState(false);
   const [filters, setFilters] = useState({
@@ -916,8 +929,25 @@ export const StudentAllocationPanel = ({ batches, courses, colleges, onRefresh, 
   }, [filters]);
 
   useEffect(() => {
-    loadUnallocated();
-  }, [loadUnallocated]);
+    let active = true;
+    const params = {};
+    if (filters.course_id) params.course_id = filters.course_id;
+    if (filters.batch_timing) params.batch_timing = filters.batch_timing;
+    if (filters.college_id) params.college_id = filters.college_id;
+    if (filters.search) params.search = filters.search;
+    params.limit = 100;
+
+    getUnallocatedStudents(params)
+      .then((data) => {
+        if (active) {
+          setUnallocated(data || []);
+          setSelectedIds(new Set());
+        }
+      })
+      .catch((err) => { if (active) toast.error(err.message); })
+      .finally(() => { if (active) setLoading(false); });
+    return () => { active = false; };
+  }, [filters]);
 
   const selectedTargetBatch = batches.find((b) => String(b.id) === String(targetBatchId));
 

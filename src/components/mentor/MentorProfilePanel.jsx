@@ -32,22 +32,15 @@ const MentorProfilePanel = ({ auth, user, batches = [] }) => {
   const subjects = toMentorForm(user).subjects.split(",").map((s) => s.trim()).filter(Boolean);
 
   useEffect(() => {
-    setForm(toMentorForm(user));
-  }, [user]);
-
-  useEffect(() => {
-    if (!photoFile) {
-      setPhotoPreviewUrl(profileImageUrl);
-      return undefined;
-    }
-    const objectUrl = URL.createObjectURL(photoFile);
-    setPhotoPreviewUrl(objectUrl);
-    return () => URL.revokeObjectURL(objectUrl);
-  }, [photoFile, profileImageUrl]);
+    return () => {
+      if (photoPreviewUrl.startsWith("blob:")) URL.revokeObjectURL(photoPreviewUrl);
+    };
+  }, [photoPreviewUrl]);
 
   const cancelEdit = () => {
     setForm(toMentorForm(user));
     setPhotoFile(null);
+    setPhotoPreviewUrl("");
     setPhotoError("");
     setEditing(false);
   };
@@ -58,15 +51,18 @@ const MentorProfilePanel = ({ auth, user, batches = [] }) => {
     setPhotoError("");
     if (file && !["image/jpeg", "image/png", "image/webp"].includes(file.type)) {
       setPhotoFile(null);
+      setPhotoPreviewUrl("");
       setPhotoError("Choose a JPEG, PNG, or WebP image.");
       return;
     }
     if (file && file.size > 5 * 1024 * 1024) {
       setPhotoFile(null);
+      setPhotoPreviewUrl("");
       setPhotoError("The image must be 5 MB or smaller.");
       return;
     }
     setPhotoFile(file);
+    setPhotoPreviewUrl(file ? URL.createObjectURL(file) : "");
   };
 
   const saveProfile = async (event) => {
@@ -112,8 +108,8 @@ const MentorProfilePanel = ({ auth, user, batches = [] }) => {
         <div className="h-28 bg-slate-900" />
         <div className="flex flex-wrap items-end justify-between gap-4 px-6 pb-6">
           <div className="flex flex-wrap items-end gap-5">
-            {photoPreviewUrl ? (
-              <img src={photoPreviewUrl} alt={`${fullName} profile`} className="-mt-14 h-28 w-28 rounded-full border-4 border-white object-cover object-top" />
+            {photoPreviewUrl || profileImageUrl ? (
+              <img src={photoPreviewUrl || profileImageUrl} alt={`${fullName} profile`} className="-mt-14 h-28 w-28 rounded-full border-4 border-white object-cover object-top" />
             ) : (
               <span className="-mt-14 flex h-28 w-28 items-center justify-center rounded-full border-4 border-white bg-orange-500 text-4xl font-black text-white">{fullName[0].toUpperCase()}</span>
             )}

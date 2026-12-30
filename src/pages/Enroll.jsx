@@ -1,10 +1,8 @@
-import React, { useState, useEffect, useRef, useMemo } from "react";
+import { useState, useEffect, useRef, useMemo } from "react";
 import { Link, NavLink, useNavigate, useSearchParams, useLocation } from "react-router-dom";
 import {
   FaArrowRight,
-  FaClock,
   FaHome,
-  FaPaperPlane,
   FaSpinner,
   FaCreditCard,
   FaShieldAlt,
@@ -12,7 +10,6 @@ import {
   FaCheckCircle,
   FaReceipt,
   FaCheck,
-  FaBuilding,
 } from "react-icons/fa";
 import { toast } from "react-toastify";
 import { COURSES_ENUM } from "../constants/enums";
@@ -57,8 +54,15 @@ const Enroll = () => {
   const { auth } = useStore();
   const isLoggedIn = Boolean(auth?.user);
   const canEnroll = auth?.user?.role === "STUDENT";
+  const paramCourse =
+    searchParams.get("course") ||
+    location.state?.course ||
+    location.state?.courseTitle;
 
-  const [formData, setFormData] = useState(INITIAL_FORM_STATE);
+  const [formData, setFormData] = useState(() => ({
+    ...INITIAL_FORM_STATE,
+    course: paramCourse || INITIAL_FORM_STATE.course,
+  }));
   const [files, setFiles] = useState({ profileImage: null, resume: null });
   const [courseList, setCourseList] = useState([]);
   const [loading, setLoading] = useState(false);
@@ -73,10 +77,6 @@ const Enroll = () => {
   const profileRef = useRef(null);
   const resumeRef = useRef(null);
 
-  const paramCourse =
-    searchParams.get("course") ||
-    location.state?.course ||
-    location.state?.courseTitle;
   const isLockedFromInfo = Boolean(paramCourse);
 
   // Fetch available courses
@@ -95,7 +95,7 @@ const Enroll = () => {
             }))
           );
         }
-      } catch (err) {
+      } catch {
         setCourseList(
           Object.values(COURSES_ENUM).map((title, idx) => ({
             id: idx + 1,
@@ -110,24 +110,19 @@ const Enroll = () => {
 
   // Pre-fill user data if logged in
   useEffect(() => {
-    if (auth?.user) {
+    if (!auth?.user) return undefined;
+    let active = true;
+    queueMicrotask(() => {
+      if (!active) return;
       setFormData((prev) => ({
         ...prev,
         first_name: auth.user.first_name || "",
         last_name: auth.user.last_name || "",
         email: auth.user.email || "",
       }));
-    }
-  }, [auth]);
-
-  // Set default / preselected course
-  useEffect(() => {
-    if (paramCourse) {
-      setFormData((prev) => ({ ...prev, course: paramCourse }));
-    } else if (courseList.length > 0 && !formData.course) {
-      setFormData((prev) => ({ ...prev, course: courseList[0].title }));
-    }
-  }, [paramCourse, courseList]);
+    });
+    return () => { active = false; };
+  }, [auth?.user]);
 
   // Identify currently selected course object and price
   const selectedCourseObj = useMemo(() => {

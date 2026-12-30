@@ -1,4 +1,3 @@
-import React from "react";
 import { useNavigate } from "react-router-dom";
 import useStore from "../store/useStore";
 import {
@@ -42,13 +41,6 @@ const features = [
     title: "Certification",
     desc: "Receive a professional course completion certificate after training.",
   },
-];
-
-const stats = [
-  { value: "Live", label: "Interactive Classes" },
-  { value: "Expert", label: "Mentors" },
-  { value: "Career", label: "Guidance" },
-  { value: "Projects", label: "Hands-on Learning" },
 ];
 
 const Features = () => {

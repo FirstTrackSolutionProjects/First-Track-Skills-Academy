@@ -15,7 +15,14 @@ const ReferralWithdrawalsAdminPanel = () => {
     catch (error) { toast.error(error.response?.data?.message || error.message || 'Could not load requests'); }
     finally { setLoading(false); }
   }, []);
-  useEffect(() => { refresh(); }, [refresh]);
+  useEffect(() => {
+    let active = true;
+    getReferralWithdrawals()
+      .then((data) => { if (active) setRows(data || []); })
+      .catch((error) => { if (active) toast.error(error.response?.data?.message || error.message || 'Could not load requests'); })
+      .finally(() => { if (active) setLoading(false); });
+    return () => { active = false; };
+  }, []);
 
   const update = async (id, status) => {
     const transaction_reference = references[id]?.trim();

@@ -1,15 +1,9 @@
-﻿import React, { useState, useEffect } from "react";
+import { useState, useEffect, useCallback } from "react";
 import { toast } from "react-toastify";
 import {
-  FaCalendarAlt,
   FaCalendarCheck,
-  FaSearch,
   FaSpinner,
-  FaEye,
   FaEdit,
-  FaFilter,
-  FaBookOpen,
-  FaLayerGroup,
   FaHistory,
 } from "react-icons/fa";
 import { getAttendanceSessions, cancelLiveSession } from "../../service/attendanceService";
@@ -25,7 +19,7 @@ const AttendanceSessionsPanel = ({ courses = [], batches = [], onEditSession }) 
   const [totalPages, setTotalPages] = useState(1);
   const [totalCount, setTotalCount] = useState(0);
 
-  const fetchSessions = async (pageToFetch = 1) => {
+  const fetchSessions = useCallback(async (pageToFetch = 1) => {
     try {
       setLoading(true);
       const params = { page: pageToFetch, limit: 15 };
@@ -45,11 +39,11 @@ const AttendanceSessionsPanel = ({ courses = [], batches = [], onEditSession }) 
     } finally {
       setLoading(false);
     }
-  };
+  }, [selectedBatchId, selectedCourseId, startDate, endDate]);
 
   useEffect(() => {
-    fetchSessions(1);
-  }, [selectedBatchId, selectedCourseId, startDate, endDate]);
+    queueMicrotask(() => { void fetchSessions(1); });
+  }, [fetchSessions]);
 
   const handleClearFilters = () => {
     setSelectedCourseId("");

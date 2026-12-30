@@ -1,4 +1,3 @@
-import React from "react";
 import {
   FaChalkboardTeacher,
   FaLaptopCode,
@@ -8,7 +7,6 @@ import {
   FaBookOpen,
   FaArrowRight,
 } from "react-icons/fa";
-import { useNavigate } from "react-router-dom";
 
 const features = [
   {
@@ -44,8 +42,6 @@ const features = [
 ];
 
 const Features = () => {
-  const navigate = useNavigate();
-  
   return (
     <section className="relative py-24 bg-[#FFF8F0] overflow-hidden">
 

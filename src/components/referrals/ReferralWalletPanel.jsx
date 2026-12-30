@@ -26,7 +26,14 @@ const ReferralWalletPanel = () => {
     finally { setLoading(false); }
   }, []);
 
-  useEffect(() => { refresh(); }, [refresh]);
+  useEffect(() => {
+    let active = true;
+    getMyReferralSummary()
+      .then((data) => { if (active) setSummary(data); })
+      .catch((error) => { if (active) toast.error(error.response?.data?.message || error.message || 'Could not load referral details'); })
+      .finally(() => { if (active) setLoading(false); });
+    return () => { active = false; };
+  }, []);
 
   const copy = async (value, label) => {
     try { await navigator.clipboard.writeText(value); toast.success(`${label} copied`); }

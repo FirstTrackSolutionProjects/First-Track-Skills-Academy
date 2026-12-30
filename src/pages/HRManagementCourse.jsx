@@ -1,4 +1,3 @@
-import React from "react";
 import { useNavigate } from "react-router-dom";
 import useCoursePricing from "../hooks/useCoursePricing";
 import { formatCourseDuration } from "../utils/courseDuration";
@@ -14,7 +13,6 @@ import {
   FaCheckCircle,
   FaChartLine,
   FaBalanceScale,
-  FaProjectDiagram,
 } from "react-icons/fa";
 
 const HRManagementCourse = () => {

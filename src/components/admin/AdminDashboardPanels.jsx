@@ -1,16 +1,18 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { toast } from "react-toastify";
 import { Link } from "react-router-dom";
-import { FaBookOpen, FaBuilding, FaCalendarCheck, FaCheck, FaChevronDown, FaClipboardList, FaCreditCard, FaExchangeAlt, FaExclamationTriangle, FaExternalLinkAlt, FaEye, FaEyeSlash, FaGraduationCap, FaHistory, FaLayerGroup, FaPaperPlane, FaPlus, FaSearch, FaSpinner, FaSyncAlt, FaTag, FaTimes, FaTrashAlt, FaUserCheck, FaUserGraduate, FaUserShield, FaUserTie, FaUserTimes, FaUsers, FaBan, FaCheckCircle } from "react-icons/fa";
+import { FaBookOpen, FaBuilding, FaEye, FaEyeSlash, FaLayerGroup, FaPlus, FaSearch, FaSpinner, FaSyncAlt, FaTimes, FaUserGraduate, FaUserShield, FaUserTimes, FaUsers } from "react-icons/fa";
 import { getOperationsOverview, getAdminAuditLogs, getDeletedRecords, retryFailedNotifications } from "../../service/adminService";
 import { getStudentLeaveRequests, reviewStudentLeaveRequest } from "../../service/leaveService";
 import { getMentorUnavailability, addMentorUnavailability, removeMentorUnavailability } from "../../service/mentorService";
 import { formatCoursePrice, getCoursePricing } from "../../utils/coursePricing";
 import { formatCourseDuration } from "../../utils/courseDuration";
-import { MiniMetric, MetricCard, CollegeList, ActionButtons, CollegeDetails, Pagination, TextInput, SelectInput, SearchBox, StatusBadge, InfoBox, EmptyState, Panel } from "./AdminDashboardWidgets";
-import { StudentMiniTable } from "./AdminDashboardWidgets";
-import { FormHeader, FormField, SelectField, TextAreaField, SubmitButton } from "./AdminDashboardFormFields";
+import { StatusBadge, EmptyState, Panel } from "./AdminDashboardWidgets";
+import { FormHeader, FormField, SubmitButton } from "./AdminDashboardFormFields";
 import { CourseTable } from "./AdminDashboardCourseComponents";
+import { updateUserStatus } from "../../service/userService";
+import { updateCourseStatus } from "../../service/courseService";
+import { updateBatchStatus } from "../../service/batchService";
 
 const fullName = (user) => [user?.first_name, user?.middle_name, user?.last_name].filter(Boolean).join(" ");
 const isActiveMentor = (mentor) => mentor?.is_active !== false && mentor?.user?.is_active !== false;
@@ -321,27 +323,32 @@ export const MentorAvailabilityPanel = ({ mentors = [] }) => {
   const [items, setItems] = useState([]);
   const [form, setForm] = useState({ start_date: "", end_date: "", reason: "" });
   const [loading, setLoading] = useState(false);
-  const selectedMentor = availableMentors.find((mentor) => String(mentorUserId(mentor)) === String(mentorId));
-
-  useEffect(() => {
-    if (!mentorId && availableMentors.length) setMentorId(String(mentorUserId(availableMentors[0])));
-  }, [mentorId, availableMentors]);
+  const effectiveMentorId = mentorId || (availableMentors[0] ? String(mentorUserId(availableMentors[0])) : "");
+  const selectedMentor = availableMentors.find((mentor) => String(mentorUserId(mentor)) === String(effectiveMentorId));
 
   const load = async () => {
-    if (!mentorId) { setItems([]); return; }
+    if (!effectiveMentorId) return;
     setLoading(true);
-    try { setItems(await getMentorUnavailability(mentorId)); }
+    try { setItems(await getMentorUnavailability(effectiveMentorId)); }
     catch (error) { toast.error(error.response?.data?.message || error.message || "Could not load mentor leave dates"); }
     finally { setLoading(false); }
   };
-  useEffect(() => { load(); }, [mentorId]);
+  useEffect(() => {
+    if (!effectiveMentorId) return undefined;
+    let active = true;
+    getMentorUnavailability(effectiveMentorId)
+      .then((data) => { if (active) setItems(data || []); })
+      .catch((error) => { if (active) toast.error(error.response?.data?.message || error.message || "Could not load mentor leave dates"); })
+      .finally(() => { if (active) setLoading(false); });
+    return () => { active = false; };
+  }, [effectiveMentorId]);
 
   const submit = async (event) => {
     event.preventDefault();
     if (!form.start_date || !form.end_date) return toast.error("Select a leave date range");
     setLoading(true);
     try {
-      await addMentorUnavailability(mentorId, form);
+      await addMentorUnavailability(effectiveMentorId, form);
       toast.success("Mentor leave dates saved. Conflicting live classes are blocked.");
       setForm({ start_date: "", end_date: "", reason: "" });
       await load();
@@ -351,7 +358,7 @@ export const MentorAvailabilityPanel = ({ mentors = [] }) => {
 
   const remove = async (item) => {
     if (!window.confirm(`Remove leave dates ${item.start_date} to ${item.end_date}?`)) return;
-    try { await removeMentorUnavailability(mentorId, item.id); toast.success("Leave record removed"); await load(); }
+    try { await removeMentorUnavailability(effectiveMentorId, item.id); toast.success("Leave record removed"); await load(); }
     catch (error) { toast.error(error.response?.data?.message || error.message || "Could not remove leave record"); }
   };
 
@@ -376,7 +383,7 @@ export const MentorAvailabilityPanel = ({ mentors = [] }) => {
             <ul className="max-h-60 space-y-1 overflow-y-auto xl:max-h-[32rem]">
               {availableMentors.map((mentor) => {
                 const id = String(mentorUserId(mentor));
-                const selected = id === String(mentorId);
+                const selected = id === String(effectiveMentorId);
                 return (
                   <li key={id}>
                     <button type="button" aria-pressed={selected} disabled={loading} onClick={() => { setItems([]); setMentorId(id); }} className={`w-full rounded-xl px-3 py-3 text-left text-sm font-bold disabled:cursor-wait ${selected ? "bg-orange-500 text-slate-900" : "text-slate-700 hover:bg-slate-100"}`}>
@@ -451,7 +458,14 @@ export const StudentLeaveRequestsPanel = () => {
     catch (error) { toast.error(error.response?.data?.message || 'Could not load student leave requests'); }
     finally { setLoading(false); }
   };
-  useEffect(() => { load(); }, [status]);
+  useEffect(() => {
+    let active = true;
+    getStudentLeaveRequests(status)
+      .then((data) => { if (active) setItems(data || []); })
+      .catch((error) => { if (active) toast.error(error.response?.data?.message || 'Could not load student leave requests'); })
+      .finally(() => { if (active) setLoading(false); });
+    return () => { active = false; };
+  }, [status]);
   const review = async (item, decision) => {
     const review_note = window.prompt(`${decision === 'APPROVED' ? 'Approval' : 'Rejection'} note (optional):`, item.review_note || '');
     if (review_note === null) return;
@@ -462,7 +476,7 @@ export const StudentLeaveRequestsPanel = () => {
   };
   const studentName = (student) => [student?.first_name, student?.middle_name, student?.last_name].filter(Boolean).join(' ') || 'Student';
   return <Panel>
-    <div className="mb-5 flex flex-wrap items-end justify-between gap-3"><div><h3 className="text-2xl font-black">Student leave requests</h3><p className="mt-1 text-slate-500">Review date ranges, approve or reject requests, and keep the student informed by email. Approved leave excuses existing absences for those class dates.</p></div><div className="flex gap-2"><select value={status} onChange={(event) => setStatus(event.target.value)} className="rounded-xl border-2 border-slate-100 bg-slate-50 px-3 py-2.5 outline-none focus:border-orange-500 font-semibold"><option value="PENDING">Pending</option><option value="APPROVED">Approved</option><option value="REJECTED">Rejected</option><option value="CANCELLED">Cancelled</option><option value="ALL">All requests</option></select><button onClick={load} className="rounded-full bg-slate-900 px-5 py-2 font-bold text-white hover:bg-slate-700">Refresh</button></div></div>
+    <div className="mb-5 flex flex-wrap items-end justify-between gap-3"><div><h3 className="text-2xl font-black">Student leave requests</h3><p className="mt-1 text-slate-500">Review date ranges, approve or reject requests, and keep the student informed by email. Approved leave excuses existing absences for those class dates.</p></div><div className="flex gap-2"><select value={status} onChange={(event) => { setLoading(true); setStatus(event.target.value); }} className="rounded-xl border-2 border-slate-100 bg-slate-50 px-3 py-2.5 outline-none focus:border-orange-500 font-semibold"><option value="PENDING">Pending</option><option value="APPROVED">Approved</option><option value="REJECTED">Rejected</option><option value="CANCELLED">Cancelled</option><option value="ALL">All requests</option></select><button onClick={load} className="rounded-full bg-slate-900 px-5 py-2 font-bold text-white hover:bg-slate-700">Refresh</button></div></div>
     {loading ? <div className="p-8 text-center text-slate-500">Loading requests…</div> : !items.length ? <div className="rounded-xl bg-slate-50 p-10 text-center text-slate-500">No {status.toLowerCase()} leave requests.</div> : <div className="space-y-3">{items.map((item) => <article key={item.id} className="rounded-2xl border-l-8 border-orange-500 bg-white p-4 shadow-md sm:p-5"><div className="flex flex-wrap items-start justify-between gap-4"><div className="min-w-0"><div className="flex flex-wrap items-center gap-2"><h4 className="text-lg font-extrabold text-slate-900">{studentName(item.student)}</h4><span className="rounded-full bg-orange-50 px-2.5 py-1 text-xs font-bold text-orange-700">{item.leave_type}</span><span className={`rounded-full px-2.5 py-1 text-xs font-bold ${item.status === 'PENDING' ? 'bg-amber-100 text-amber-800' : item.status === 'APPROVED' ? 'bg-emerald-100 text-emerald-800' : item.status === 'REJECTED' ? 'bg-rose-100 text-rose-800' : 'bg-slate-100 text-slate-600'}`}>{item.status}</span></div><p className="mt-1 text-sm text-slate-500">{item.student?.email || 'No email'} · {item.enrollment?.course?.title || 'All courses'}</p><p className="mt-3 font-bold text-slate-800">{item.start_date} – {item.end_date}</p><p className="mt-2 whitespace-pre-wrap text-sm leading-6 text-slate-700">{item.reason}</p>{item.review_note && <p className="mt-3 rounded-lg bg-slate-50 p-3 text-sm text-slate-600"><b>Review note:</b> {item.review_note}{item.reviewer_name ? ` · ${item.reviewer_name}` : ''}</p>}<p className="mt-3 text-xs text-slate-400">Submitted {item.created_at ? new Date(item.created_at).toLocaleString() : ''}</p></div>{item.status === 'PENDING' && <div className="flex shrink-0 gap-2"><button disabled={busyId === item.id} onClick={() => review(item, 'APPROVED')} className="rounded-lg bg-emerald-600 px-4 py-2 text-sm font-bold text-white disabled:opacity-60">Approve</button><button disabled={busyId === item.id} onClick={() => review(item, 'REJECTED')} className="rounded-lg border border-rose-200 px-4 py-2 text-sm font-bold text-rose-700 disabled:opacity-60">Reject</button></div>}</div></article>)}</div>}
   </Panel>;
 };
@@ -481,7 +495,19 @@ export const OperationsPanel = () => {
     } catch (error) { toast.error(error.response?.data?.message || error.message || "Could not load operations overview"); }
     finally { setLoading(false); }
   };
-  useEffect(() => { load(); }, []);
+  useEffect(() => {
+    let active = true;
+    Promise.all([getOperationsOverview(), getAdminAuditLogs({ page: 1, limit: 25 }), getDeletedRecords()])
+      .then(([ops, audit, records]) => {
+        if (!active) return;
+        setOverview(ops);
+        setLogs(audit.items || []);
+        setDeleted(records || { users: [], courses: [], batches: [] });
+      })
+      .catch((error) => { if (active) toast.error(error.response?.data?.message || error.message || "Could not load operations overview"); })
+      .finally(() => { if (active) setLoading(false); });
+    return () => { active = false; };
+  }, []);
 
   const retryEmails = async () => {
     setWorking(true);
@@ -543,14 +569,12 @@ export const CourseDataPanel = ({ courses, onOpenCourse, isSuperadmin, onEditPri
 
 export const BatchDataPanel = ({
   batches,
-  mentors,
   courses,
   initialFilterCourse = "",
   initialSearchTerm = "",
   onManageMentors,
   onViewRoster,
   onOpenBatch,
-  onRefresh,
 }) => {
   const [searchTerm, setSearchTerm] = useState(initialSearchTerm);
   const [filterCourse, setFilterCourse] = useState(initialFilterCourse);
@@ -876,8 +900,6 @@ export const BatchFormPanel = ({ form, errors, loading, courses, mentors, batche
   const activeMentors = mentors.filter(isActiveMentor);
   const change = (event) => onChange(event.target.name, event.target.value);
   const [open, setOpen] = useState(false);
-
-  useEffect(() => { setOpen(false); }, [batches.length]);
 
   useEffect(() => {
     if (!open) return undefined;

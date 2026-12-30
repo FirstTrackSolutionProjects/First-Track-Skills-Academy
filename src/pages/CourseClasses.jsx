@@ -1,5 +1,5 @@
-import React, { useState, useEffect } from "react";
-import { useParams, useNavigate, Link } from "react-router-dom";
+import { useState, useEffect } from "react";
+import { useParams, useNavigate } from "react-router-dom";
 import {
   FaArrowLeft,
   FaCheckCircle,
@@ -13,10 +13,8 @@ import {
   FaClock,
   FaChalkboardTeacher,
   FaLaptopCode,
-  FaCheck,
   FaTimes,
   FaExternalLinkAlt,
-  FaGraduationCap
 } from "react-icons/fa";
 import useStore from "../store/useStore";
 import { getMyEnrolledCourses } from "../service/enrollmentService";

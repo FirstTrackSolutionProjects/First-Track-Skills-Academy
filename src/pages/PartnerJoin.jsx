@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useState } from "react";
 import { useNavigate, useParams } from "react-router-dom";
 import { toast } from "react-toastify";
-import { FaPaperPlane, FaSignInAlt, FaSpinner, FaBuilding, FaCheck } from "react-icons/fa";
+import { FaPaperPlane, FaSignInAlt, FaSpinner, FaBuilding } from "react-icons/fa";
 import AuthFormShell from "../components/forms/AuthFormShell";
 import FormInput from "../components/forms/FormInput";
 import FormSelect from "../components/forms/FormSelect";
@@ -70,7 +70,8 @@ const PartnerJoin = () => {
     };
 
     loadPartner();
-    loadCourses();
+    const courseLoadTimer = window.setTimeout(() => { void loadCourses(); }, 0);
+    return () => window.clearTimeout(courseLoadTimer);
   }, [partnerCode, loadCourses]);
 
   const handleChange = (event) => {

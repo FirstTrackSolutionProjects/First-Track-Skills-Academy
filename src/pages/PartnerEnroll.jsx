@@ -22,7 +22,7 @@ import putObjectService from "../services/putObjectService";
 
 const PartnerEnroll = () => {
   const { partnerCode } = useParams();
-  const [searchParams, setSearchParams] = useSearchParams();
+  const [searchParams] = useSearchParams();
   const navigate = useNavigate();
   const { auth } = useStore();
   const [partner, setPartner] = useState(null);

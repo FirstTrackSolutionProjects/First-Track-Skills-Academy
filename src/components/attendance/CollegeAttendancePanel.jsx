@@ -1,20 +1,11 @@
-﻿import React, { useState, useEffect, useMemo } from "react";
+import { useState, useEffect, useMemo, useCallback } from "react";
 import { toast } from "react-toastify";
 import {
-  FaCalendarCheck,
-  FaCalendarAlt,
   FaSearch,
   FaSpinner,
   FaEye,
-  FaGraduationCap,
-  FaBookOpen,
-  FaLayerGroup,
-  FaCheckCircle,
-  FaExclamationTriangle,
   FaTimes,
-  FaClock,
   FaUserGraduate,
-  FaInfoCircle,
 } from "react-icons/fa";
 import { getCollegeAttendance } from "../../service/attendanceService";
 
@@ -26,7 +17,7 @@ const CollegeAttendancePanel = ({ courses = [] }) => {
   const [filterHealth, setFilterHealth] = useState("ALL"); // ALL, GOOD, AT_RISK
   const [selectedStudentForLog, setSelectedStudentForLog] = useState(null);
 
-  const fetchAttendance = async () => {
+  const fetchAttendance = useCallback(async () => {
     try {
       setLoading(true);
       const params = {};
@@ -41,11 +32,11 @@ const CollegeAttendancePanel = ({ courses = [] }) => {
     } finally {
       setLoading(false);
     }
-  };
+  }, [selectedCourseId, searchQuery]);
 
   useEffect(() => {
-    fetchAttendance();
-  }, [selectedCourseId]);
+    queueMicrotask(() => { void fetchAttendance(); });
+  }, [fetchAttendance]);
 
   const handleSearchSubmit = (e) => {
     e.preventDefault();

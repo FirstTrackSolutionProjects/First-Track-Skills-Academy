@@ -1,4 +1,4 @@
-﻿import React, { useState, useEffect } from "react";
+import { useState, useEffect, useCallback } from "react";
 import { toast } from "react-toastify";
 import { useMemo } from "react";
 import { FaExternalLinkAlt, FaBookOpen, FaSpinner, FaChevronDown, FaChevronLeft, FaChevronRight, FaCalendarAlt } from "react-icons/fa";
@@ -70,7 +70,7 @@ const StudentAttendancePanel = () => {
   });
   const [selectedDay, setSelectedDay] = useState("");
 
-  const fetchAttendance = async () => {
+  const fetchAttendance = useCallback(async () => {
     try {
       setLoading(true);
       const res = await getMyAttendance();
@@ -82,11 +82,11 @@ const StudentAttendancePanel = () => {
     } finally {
       setLoading(false);
     }
-  };
+  }, []);
 
   useEffect(() => {
-    fetchAttendance();
-  }, []);
+    queueMicrotask(() => { void fetchAttendance(); });
+  }, [fetchAttendance]);
 
   const overall = data?.overall || {
     total_sessions: 0,

@@ -1,4 +1,3 @@
-import React from "react";
 import { useNavigate } from "react-router-dom";
 import useCoursePricing from "../hooks/useCoursePricing";
 import { formatCoursePrice } from "../utils/coursePricing";

@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useCallback, useMemo } from "react";
+import { useState, useEffect, useCallback, useMemo } from "react";
 import { Link } from "react-router-dom";
 import {
   FaCreditCard, FaReceipt, FaSearch, FaSpinner, FaCheckCircle,
@@ -46,8 +46,18 @@ const UserPaymentHistoryPanel = ({ isCollege = false, currentUser = null }) => {
   }, []);
 
   useEffect(() => {
-    fetchPayments();
-  }, [fetchPayments]);
+    let active = true;
+    getMyPayments()
+      .then((data) => { if (active) setPayments(Array.isArray(data) ? data : []); })
+      .catch((err) => {
+        if (active) {
+          console.error("Failed to load user payments:", err);
+          toast.error(err.response?.data?.message || "Failed to load payment history");
+        }
+      })
+      .finally(() => { if (active) setLoading(false); });
+    return () => { active = false; };
+  }, []);
 
   const filteredPayments = useMemo(() => {
     const term = search.toLowerCase().trim();

@@ -23,7 +23,15 @@ const MentorLeaveRequestsPanel = ({ mentorId }) => {
     catch (error) { toast.error(error.response?.data?.message || error.message || "Could not load leave requests"); }
     finally { setLoading(false); }
   }, [mentorId]);
-  useEffect(() => { load(); }, [load]);
+  useEffect(() => {
+    if (!mentorId) return undefined;
+    let active = true;
+    getMentorUnavailability(mentorId)
+      .then((data) => { if (active) setRequests(data || []); })
+      .catch((error) => { if (active) toast.error(error.response?.data?.message || error.message || "Could not load leave requests"); })
+      .finally(() => { if (active) setLoading(false); });
+    return () => { active = false; };
+  }, [mentorId]);
 
   const submit = async (event) => {
     event.preventDefault();

@@ -1,16 +1,12 @@
-import React, { useState, useEffect, useCallback, useMemo } from "react";
+import { useState, useEffect, useCallback, useMemo } from "react";
 import {
   FaCreditCard,
   FaSearch,
   FaSpinner,
-  FaCheckCircle,
-  FaClock,
-  FaTimesCircle,
   FaSyncAlt,
   FaBuilding,
   FaUserGraduate,
   FaReceipt,
-  FaFilter,
   FaMoneyBillWave,
   FaEye,
   FaTimes,
@@ -37,7 +33,7 @@ const PaymentTransactionsPanel = () => {
   const [search, setSearch] = useState("");
   const [statusFilter, setStatusFilter] = useState("ALL");
   const [typeFilter, setTypeFilter] = useState("ALL");
-  const [page, setPage] = useState(1);
+  const page = 1;
   const [limit] = useState(25);
 
   const fetchTransactions = useCallback(async () => {
@@ -63,8 +59,29 @@ const PaymentTransactionsPanel = () => {
   }, [search, statusFilter, typeFilter, page, limit]);
 
   useEffect(() => {
-    fetchTransactions();
-  }, [fetchTransactions]);
+    let active = true;
+    getAllPayments({
+      search: search.trim() || undefined,
+      status: statusFilter !== "ALL" ? statusFilter : undefined,
+      payment_type: typeFilter !== "ALL" ? typeFilter : undefined,
+      page,
+      limit,
+    })
+      .then((res) => {
+        if (!active) return;
+        setTransactions(res?.data || []);
+        setTotalRevenue(res?.totalRevenue || 0);
+        setTotalCount(res?.totalCount || 0);
+      })
+      .catch((err) => {
+        if (active) {
+          console.error(err);
+          toast.error(err.response?.data?.message || "Failed to load transactions");
+        }
+      })
+      .finally(() => { if (active) setLoading(false); });
+    return () => { active = false; };
+  }, [search, statusFilter, typeFilter, page, limit]);
 
   const metrics = useMemo(() => {
     const successCount = transactions.filter((t) => t.status === "SUCCESS").length;

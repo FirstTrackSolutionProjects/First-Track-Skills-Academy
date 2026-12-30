@@ -1,17 +1,15 @@
-import React, { useState, useEffect, useMemo } from "react";
+import { useState, useEffect, useMemo } from "react";
 import { toast } from "react-toastify";
 import {
   FaCalendarCheck,
   FaCalendarAlt,
   FaCheck,
   FaTimes,
-  FaClock,
   FaInfoCircle,
   FaExternalLinkAlt,
   FaUsers,
   FaSearch,
   FaSpinner,
-  FaFilter,
   FaGraduationCap,
   FaBookOpen,
   FaLayerGroup,
@@ -20,7 +18,6 @@ import {
   FaEdit,
   FaPlus,
   FaChevronRight,
-  FaHistory,
 } from "react-icons/fa";
 import {
   getBatchAttendance,
@@ -67,18 +64,22 @@ const MarkAttendancePanel = ({
 
   // Handle initial preselection (e.g. from AttendanceSessionsPanel)
   useEffect(() => {
-    if (initialBatchId && batches.length) {
-      const found = batches.find((b) => String(b.id) === String(initialBatchId));
-      if (found) {
-        setSelectedBatch(found);
-        if (initialDate) {
-          setSelectedDate(initialDate);
-          setViewLevel("ROSTER");
-        } else {
-          setViewLevel("CLASSES");
+    let active = true;
+    queueMicrotask(() => {
+      if (active && initialBatchId && batches.length) {
+        const found = batches.find((b) => String(b.id) === String(initialBatchId));
+        if (found) {
+          setSelectedBatch(found);
+          if (initialDate) {
+            setSelectedDate(initialDate);
+            setViewLevel("ROSTER");
+          } else {
+            setViewLevel("CLASSES");
+          }
         }
       }
-    }
+    });
+    return () => { active = false; };
   }, [initialBatchId, initialDate, batches]);
 
   // Find course object for selected batch
@@ -135,14 +136,14 @@ const MarkAttendancePanel = ({
   // When selectedBatch changes and we enter CLASSES view
   useEffect(() => {
     if (selectedBatch && (viewLevel === "CLASSES" || viewLevel === "ROSTER")) {
-      loadBatchSessions(selectedBatch.id);
+      queueMicrotask(() => { void loadBatchSessions(selectedBatch.id); });
     }
-  }, [selectedBatch]);
+  }, [selectedBatch, viewLevel]);
 
   // When selectedBatch or selectedDate changes and we are in ROSTER view
   useEffect(() => {
     if (selectedBatch && selectedDate && viewLevel === "ROSTER") {
-      loadClassRoster(selectedBatch.id, selectedDate);
+      queueMicrotask(() => { void loadClassRoster(selectedBatch.id, selectedDate); });
     }
   }, [selectedBatch, selectedDate, viewLevel]);
 
@@ -166,7 +167,7 @@ const MarkAttendancePanel = ({
   const handleBackToClasses = () => {
     setViewLevel("CLASSES");
     if (selectedBatch) {
-      loadBatchSessions(selectedBatch.id);
+      queueMicrotask(() => { void loadBatchSessions(selectedBatch.id); });
     }
   };
 
@@ -226,12 +227,12 @@ const MarkAttendancePanel = ({
       );
 
       // Refresh batch sessions list
-      await loadBatchSessions(selectedBatch.id);
+      await queueMicrotask(() => { void loadBatchSessions(selectedBatch.id); });
 
       if (returnToClasses) {
         setViewLevel("CLASSES");
       } else {
-        await loadClassRoster(selectedBatch.id, selectedDate);
+        await queueMicrotask(() => { void loadClassRoster(selectedBatch.id, selectedDate); });
       }
     } catch (error) {
       toast.error(error.message || "Failed to save attendance");

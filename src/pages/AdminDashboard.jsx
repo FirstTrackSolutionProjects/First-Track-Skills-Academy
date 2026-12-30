@@ -788,6 +788,7 @@ const AdminDashboard = () => {
               )}
               {activeMenu === "Add Batch" && (
                 <BatchFormPanel
+                  key={batches.length}
                   form={batchForm}
                   errors={fieldErrors}
                   loading={formLoading}

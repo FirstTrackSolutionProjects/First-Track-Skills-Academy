@@ -18,7 +18,10 @@ export default function StudentLeavePanel({ courses = [] }) {
     catch (error) { toast.error(error.response?.data?.message || 'Could not load leave requests'); }
     finally { setLoading(false); }
   }, []);
-  useEffect(() => { load(); }, [load]);
+  useEffect(() => {
+    const timer = window.setTimeout(() => { void load(); }, 0);
+    return () => window.clearTimeout(timer);
+  }, [load]);
   const counts = useMemo(() => ({ pending: items.filter((item) => item.status === 'PENDING').length, approved: items.filter((item) => item.status === 'APPROVED').length }), [items]);
   const submit = async (event) => {
     event.preventDefault();

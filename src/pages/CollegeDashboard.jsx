@@ -19,7 +19,7 @@ import {
   FaUserGraduate,
   FaReceipt,
 } from "react-icons/fa";
-import useStore, { storeActions } from "../store/useStore";
+import useStore from "../store/useStore";
 import { logoutUser } from "../service/authService";
 import { getCollegeDashboard } from "../service/collegeService";
 import { updateMyCollegeProfile } from "../service/collegeService";

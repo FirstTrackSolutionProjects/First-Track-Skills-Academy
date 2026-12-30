@@ -1,5 +1,3 @@
-﻿import React from "react";
-
 export const InfoBox = ({ label, value }) => (
   <div className="rounded-xl border border-slate-200 bg-white p-5 shadow-sm">
     <p className="text-xs font-bold uppercase tracking-wider text-slate-400">{label}</p>
