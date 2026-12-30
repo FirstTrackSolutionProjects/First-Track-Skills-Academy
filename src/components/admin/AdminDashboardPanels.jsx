@@ -220,61 +220,72 @@ const PeopleDirectory = ({ title, subtitle, users, onOpen, emptyText, action, no
   const tabs = [["all", "All", users.length], ["active", "Active", activeCount], ["inactive", "Inactive", users.length - activeCount]];
 
   return (
-    <div className="space-y-5">
-      <header className="flex flex-wrap items-center justify-between gap-4">
+    <div className="mx-auto max-w-7xl space-y-6">
+      <header className="flex flex-wrap items-center justify-between gap-4 rounded-2xl bg-slate-900 p-6 sm:p-8">
         <div>
-          <h3 className="text-xl font-bold text-slate-900">{title}</h3>
-          <p className="mt-1 max-w-xl text-sm text-slate-500">{subtitle}</p>
+          <h3 className="text-2xl font-semibold tracking-tight text-white">{title}</h3>
+          <p className="mt-1 max-w-xl text-sm text-slate-400">{subtitle}</p>
         </div>
         {action}
       </header>
 
       <div className="flex flex-wrap items-center justify-between gap-3">
-        <div className="flex gap-1 rounded-2xl border border-slate-200 bg-white p-1">
+        <div className="flex gap-1 rounded-xl border border-slate-200 bg-white p-1">
           {tabs.map(([key, label, count]) => (
-            <button key={key} type="button" aria-pressed={filter === key} onClick={() => setFilter(key)} className={`rounded-xl px-4 py-2 text-sm font-bold focus-visible:ring-4 focus-visible:ring-orange-200 ${filter === key ? "bg-orange-500 text-slate-900" : "text-slate-600 hover:bg-slate-100"}`}>
-              {label} <span className="ml-1 tabular-nums opacity-70">{count}</span>
+            <button key={key} type="button" aria-pressed={filter === key} onClick={() => setFilter(key)} className={`rounded-lg px-4 py-2 text-sm font-medium focus-visible:ring-2 focus-visible:ring-orange-500 ${filter === key ? "bg-slate-900 text-white" : "text-slate-600 hover:bg-slate-100"}`}>
+              {label} <span className={`ml-1 tabular-nums ${filter === key ? "text-orange-400" : "text-slate-400"}`}>{count}</span>
             </button>
           ))}
         </div>
         <div className="relative w-full sm:w-80">
           <FaSearch className="absolute left-4 top-1/2 -translate-y-1/2 text-slate-400" />
-          <input type="search" value={term} onChange={(event) => setTerm(event.target.value)} placeholder="Search by name, email or skill" aria-label={`Search ${title}`} className="h-12 w-full rounded-2xl border border-slate-200 bg-white pl-11 pr-4 text-sm outline-none focus:border-orange-500 focus:ring-4 focus:ring-orange-100" />
+          <input type="search" value={term} onChange={(event) => setTerm(event.target.value)} placeholder="Search by name, email or skill" aria-label={`Search ${title}`} className="h-11 w-full rounded-xl border border-slate-200 bg-white pl-11 pr-4 text-sm outline-none focus:border-orange-500 focus:ring-4 focus:ring-orange-100" />
         </div>
       </div>
 
       {note && <p className="text-sm text-slate-500">{note}</p>}
 
       {visible.length ? (
-        <ul className="grid gap-4 md:grid-cols-2 2xl:grid-cols-3">
+        <ul className="grid gap-5 md:grid-cols-2 xl:grid-cols-3">
           {visible.map((user) => {
             const active = isActiveMentor(user);
+            const email = emailOf(user);
             return (
-              <li key={user.id} className="flex flex-col rounded-3xl border border-slate-200 bg-white p-5 transition hover:border-orange-400 hover:shadow-lg">
-                <div className="flex items-start gap-4">
-                  <Avatar user={user} />
-                  <div className="min-w-0 flex-1">
-                    <h4 className="truncate text-lg font-extrabold text-slate-900" title={fullName(user)}>{fullName(user) || "Unnamed"}</h4>
-                    {headlineOf(user) && <p className="truncate text-sm text-slate-500">{headlineOf(user)}</p>}
-                    <p className="mt-2 flex items-center gap-2 text-xs font-bold">
-                      <span className={`h-2 w-2 rounded-full ${active ? "bg-emerald-500" : "bg-slate-300"}`} />
-                      <span className={active ? "text-emerald-700" : "text-slate-500"}>{active ? "Active" : "Inactive"}</span>
-                      {user.role && <span className="ml-auto rounded-full bg-orange-50 px-2.5 py-1 capitalize text-orange-700">{String(user.role).toLowerCase()}</span>}
-                    </p>
-                  </div>
+              <li key={user.id} className="flex flex-col overflow-hidden rounded-2xl border border-slate-200 bg-white transition-shadow hover:shadow-xl hover:shadow-slate-900/10">
+                <div className="relative h-20 bg-slate-900">
+                  <span className="absolute right-4 top-4 flex items-center gap-2 rounded-full bg-white/10 px-3 py-1 text-xs font-medium text-white">
+                    <span className={`h-2 w-2 rounded-full ${active ? "bg-emerald-400" : "bg-slate-500"}`} />
+                    {active ? "Active" : "Inactive"}
+                  </span>
                 </div>
-                <p className={`my-4 truncate border-t border-slate-100 pt-4 text-sm ${emailOf(user) ? "text-slate-700" : "italic text-slate-400"}`} title={emailOf(user)}>
-                  {emailOf(user) || "Email not added"}
-                </p>
-                <button type="button" onClick={() => onOpen(user)} className="mt-auto inline-flex w-full items-center justify-center gap-2 rounded-xl bg-slate-100 py-2.5 text-sm font-bold text-slate-900 hover:bg-slate-900 hover:text-white focus-visible:ring-4 focus-visible:ring-orange-200">
-                  <FaEye /> View profile
-                </button>
+                <div className="flex flex-1 flex-col px-5 pb-5">
+                  <div className="relative -mt-8 w-fit rounded-[20px] bg-white p-1">
+                    <Avatar user={user} />
+                  </div>
+                  <h4 className="mt-3 break-words text-lg font-semibold leading-snug text-slate-900">{fullName(user) || "Unnamed"}</h4>
+                  {headlineOf(user) && <p className="mt-0.5 text-sm text-slate-500">{headlineOf(user)}</p>}
+                  <dl className="my-4 space-y-2 border-t border-slate-100 pt-4 text-sm">
+                    {user.role && (
+                      <div className="flex justify-between gap-3">
+                        <dt className="text-slate-500">Role</dt>
+                        <dd className="font-medium capitalize text-orange-600">{String(user.role).toLowerCase()}</dd>
+                      </div>
+                    )}
+                    <div className="flex justify-between gap-3">
+                      <dt className="text-slate-500">Email</dt>
+                      <dd className={`min-w-0 break-all text-right ${email ? "text-slate-800" : "italic text-slate-400"}`}>{email || "Not added"}</dd>
+                    </div>
+                  </dl>
+                  <button type="button" onClick={() => onOpen(user)} className="mt-auto inline-flex w-full items-center justify-center gap-2 rounded-lg border border-slate-200 py-2.5 text-sm font-semibold text-slate-900 transition-colors hover:border-slate-900 hover:bg-slate-900 hover:text-white focus-visible:ring-4 focus-visible:ring-orange-200">
+                    <FaEye /> View profile
+                  </button>
+                </div>
               </li>
             );
           })}
         </ul>
       ) : (
-        <p className="rounded-3xl border border-dashed border-slate-300 bg-white p-12 text-center text-slate-500">
+        <p className="rounded-2xl border border-dashed border-slate-300 bg-white p-12 text-center text-slate-500">
           {users.length ? "No one matches this search or filter." : emptyText}
         </p>
       )}
