@@ -1,7 +1,7 @@
 ﻿import { useEffect, useState } from "react";
 import { toast } from "react-toastify";
 import { FaCamera, FaEnvelope, FaPen, FaPhoneAlt } from "react-icons/fa";
-import { updateMyMentorProfile } from "../../service/mentorService";
+import { getMyMentorProfile, updateMyMentorProfile } from "../../service/mentorService";
 import uploadProfileImage from "../../services/profileImageUpload";
 import { storeActions } from "../../store/useStore";
 
@@ -24,12 +24,28 @@ const MentorProfilePanel = ({ auth, user, batches = [] }) => {
   const [photoFile, setPhotoFile] = useState(null);
   const [photoError, setPhotoError] = useState("");
   const [photoPreviewUrl, setPhotoPreviewUrl] = useState("");
+  const [profileUser, setProfileUser] = useState(user);
+  const [profileImageUnavailable, setProfileImageUnavailable] = useState(false);
+  const [imageRefreshAttempted, setImageRefreshAttempted] = useState(false);
   const [form, setForm] = useState(() => toMentorForm(user));
-  const profile = user?.mentor_profile || {};
+  const profile = profileUser?.mentor_profile || {};
   const profileImageUrl = profile.profile_image || "";
-  const fullName = [user?.first_name, user?.middle_name, user?.last_name].filter(Boolean).join(" ") || user?.name || "Mentor";
-  const phone = profile.phone_number || user?.phone_number || "Not provided";
-  const subjects = toMentorForm(user).subjects.split(",").map((s) => s.trim()).filter(Boolean);
+  const fullName = [profileUser?.first_name, profileUser?.middle_name, profileUser?.last_name].filter(Boolean).join(" ") || profileUser?.name || "Mentor";
+  const phone = profile.phone_number || profileUser?.phone_number || "Not provided";
+  const subjects = toMentorForm(profileUser).subjects.split(",").map((s) => s.trim()).filter(Boolean);
+
+  useEffect(() => {
+    let active = true;
+    getMyMentorProfile()
+      .then((latest) => {
+        if (!active) return;
+        setProfileUser((current) => ({ ...current, ...latest, mentor_profile: { ...current?.mentor_profile, ...latest.mentor_profile } }));
+        setProfileImageUnavailable(false);
+        setImageRefreshAttempted(false);
+      })
+      .catch(() => {});
+    return () => { active = false; };
+  }, []);
 
   useEffect(() => {
     return () => {
@@ -38,7 +54,7 @@ const MentorProfilePanel = ({ auth, user, batches = [] }) => {
   }, [photoPreviewUrl]);
 
   const cancelEdit = () => {
-    setForm(toMentorForm(user));
+    setForm(toMentorForm(profileUser));
     setPhotoFile(null);
     setPhotoPreviewUrl("");
     setPhotoError("");
@@ -76,12 +92,13 @@ const MentorProfilePanel = ({ auth, user, batches = [] }) => {
       };
       if (photoFile) payload.profile_image = await uploadProfileImage(photoFile);
       const updated = await updateMyMentorProfile(payload);
+      setProfileUser((current) => ({ ...current, ...updated, mentor_profile: { ...current?.mentor_profile, ...updated.mentor_profile } }));
       storeActions.setAuth({
         ...auth,
         user: {
-          ...user,
+          ...profileUser,
           ...updated,
-          mentor_profile: { ...user.mentor_profile, ...updated.mentor_profile },
+          mentor_profile: { ...profileUser.mentor_profile, ...updated.mentor_profile },
         },
       });
       setPhotoFile(null);
@@ -102,14 +119,33 @@ const MentorProfilePanel = ({ auth, user, batches = [] }) => {
     </label>
   );
 
+  const handleProfileImageError = () => {
+    if (photoPreviewUrl) {
+      setPhotoPreviewUrl("");
+      return;
+    }
+    if (imageRefreshAttempted) {
+      setProfileImageUnavailable(true);
+      return;
+    }
+    setImageRefreshAttempted(true);
+    getMyMentorProfile()
+      .then((latest) => {
+        setProfileUser((current) => ({ ...current, ...latest, mentor_profile: { ...current?.mentor_profile, ...latest.mentor_profile } }));
+        const freshImageUrl = latest.mentor_profile?.profile_image;
+        setProfileImageUnavailable(!freshImageUrl || freshImageUrl === profileImageUrl);
+      })
+      .catch(() => setProfileImageUnavailable(true));
+  };
+
   return (
     <div className="space-y-5">
       <section className="overflow-hidden rounded-2xl border border-slate-200 bg-white">
         <div className="h-28 bg-slate-900" />
         <div className="flex flex-wrap items-end justify-between gap-4 px-6 pb-6">
           <div className="flex flex-wrap items-end gap-5">
-            {photoPreviewUrl || profileImageUrl ? (
-              <img src={photoPreviewUrl || profileImageUrl} alt={`${fullName} profile`} className="-mt-14 h-28 w-28 rounded-full border-4 border-white object-cover object-top" />
+            {(photoPreviewUrl || profileImageUrl) && !profileImageUnavailable ? (
+              <img src={photoPreviewUrl || profileImageUrl} alt={`${fullName} profile`} onError={handleProfileImageError} className="-mt-14 h-28 w-28 rounded-full border-4 border-white object-cover object-top" />
             ) : (
               <span className="-mt-14 flex h-28 w-28 items-center justify-center rounded-full border-4 border-white bg-orange-500 text-4xl font-black text-white">{fullName[0].toUpperCase()}</span>
             )}
@@ -117,7 +153,7 @@ const MentorProfilePanel = ({ auth, user, batches = [] }) => {
               <h3 className="text-2xl font-black text-slate-900">{fullName}</h3>
               <p className="text-sm text-slate-500">{profile.designation || "Academy Mentor"}</p>
               <div className="mt-2 flex flex-wrap gap-x-5 gap-y-1 text-sm text-slate-600">
-                <span className="inline-flex items-center gap-2 break-all"><FaEnvelope className="text-orange-500" />{user?.email}</span>
+                <span className="inline-flex items-center gap-2 break-all"><FaEnvelope className="text-orange-500" />{profileUser?.email}</span>
                 <span className="inline-flex items-center gap-2"><FaPhoneAlt className="text-orange-500" />{phone}</span>
               </div>
             </div>
@@ -164,7 +200,7 @@ const MentorProfilePanel = ({ auth, user, batches = [] }) => {
           <section className={card}>
             <h4 className="font-bold text-slate-900">Account</h4>
             <dl className="mt-2 divide-y divide-slate-100 text-sm">
-              {[["Account ID", `#MEN-${user?.id || "001"}`], ["Role", "Mentor"], ["Status", "Active"], ["Active batches", batches.length]].map(([label, value]) => (
+              {[["Account ID", `#MEN-${profileUser?.id || "001"}`], ["Role", "Mentor"], ["Status", "Active"], ["Active batches", batches.length]].map(([label, value]) => (
                 <div key={label} className="flex justify-between gap-3 py-3">
                   <dt className="text-slate-500">{label}</dt>
                   <dd className="font-bold text-slate-900">{value}</dd>
