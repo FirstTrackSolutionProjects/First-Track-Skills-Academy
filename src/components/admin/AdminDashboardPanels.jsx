@@ -212,6 +212,7 @@ const Avatar = ({ user }) => {
 const PeopleDirectory = ({ title, subtitle, users, onOpen, emptyText, action, note }) => {
   const [term, setTerm] = useState("");
   const [filter, setFilter] = useState("all");
+  const [view, setView] = useState("cards");
   const activeCount = users.filter(isActiveMentor).length;
   const query = term.trim().toLowerCase();
   const visible = users.filter((user) =>
@@ -237,6 +238,13 @@ const PeopleDirectory = ({ title, subtitle, users, onOpen, emptyText, action, no
             </button>
           ))}
         </div>
+        <div className="flex gap-1 rounded-xl border border-slate-200 bg-white p-1">
+          {[["cards", "Cards"], ["table", "Columns"]].map(([key, label]) => (
+            <button key={key} type="button" aria-pressed={view === key} onClick={() => setView(key)} className={`rounded-lg px-4 py-2 text-sm font-medium focus-visible:ring-2 focus-visible:ring-orange-500 ${view === key ? "bg-orange-500 text-white" : "text-slate-600 hover:bg-slate-100"}`}>
+              {label}
+            </button>
+          ))}
+        </div>
         <div className="relative w-full sm:w-80">
           <FaSearch className="absolute left-4 top-1/2 -translate-y-1/2 text-slate-400" />
           <input type="search" value={term} onChange={(event) => setTerm(event.target.value)} placeholder="Search by name, email or skill" aria-label={`Search ${title}`} className="h-11 w-full rounded-xl border border-slate-200 bg-white pl-11 pr-4 text-sm outline-none focus:border-orange-500 focus:ring-4 focus:ring-orange-100" />
@@ -245,7 +253,40 @@ const PeopleDirectory = ({ title, subtitle, users, onOpen, emptyText, action, no
 
       {note && <p className="text-sm text-slate-500">{note}</p>}
 
-      {visible.length ? (
+      {visible.length && view === "table" ? (
+        <div className="overflow-x-auto rounded-2xl border border-slate-200 bg-white">
+          <table className="w-full min-w-[760px] text-left text-sm">
+            <thead className="bg-slate-900 text-slate-300">
+              <tr>{["Name", "Role", "Email", "Status", "Action"].map((head) => <th key={head} className="px-5 py-3.5 font-medium">{head}</th>)}</tr>
+            </thead>
+            <tbody className="divide-y divide-slate-100">
+              {visible.map((user) => (
+                <tr key={user.id} className="hover:bg-slate-50">
+                  <td className="px-5 py-3">
+                    <div className="flex items-center gap-3">
+                      <Avatar user={user} />
+                      <div>
+                        <p className="font-semibold text-slate-900">{fullName(user) || "Unnamed"}</p>
+                        <p className="text-slate-500">{headlineOf(user)}</p>
+                      </div>
+                    </div>
+                  </td>
+                  <td className="px-5 py-3 font-medium capitalize text-orange-600">{String(user.role || "").toLowerCase()}</td>
+                  <td className="px-5 py-3 text-slate-700">{emailOf(user) || "Not added"}</td>
+                  <td className="px-5 py-3">
+                    <span className={`rounded-full px-2.5 py-1 text-xs font-semibold ${isActiveMentor(user) ? "bg-emerald-50 text-emerald-700" : "bg-slate-100 text-slate-600"}`}>{isActiveMentor(user) ? "Active" : "Inactive"}</span>
+                  </td>
+                  <td className="px-5 py-3">
+                    <button type="button" onClick={() => onOpen(user)} className="inline-flex items-center gap-2 whitespace-nowrap rounded-lg border border-slate-200 px-3 py-2 font-semibold text-slate-900 hover:bg-slate-900 hover:text-white">
+                      <FaEye /> View
+                    </button>
+                  </td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      ) : visible.length ? (
         <ul className="grid gap-5 md:grid-cols-2 xl:grid-cols-3">
           {visible.map((user) => {
             const active = isActiveMentor(user);
