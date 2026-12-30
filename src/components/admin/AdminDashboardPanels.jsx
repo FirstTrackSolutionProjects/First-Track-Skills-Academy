@@ -8,7 +8,6 @@ import { getMentorUnavailability, addMentorUnavailability, removeMentorUnavailab
 import { formatCoursePrice, getCoursePricing } from "../../utils/coursePricing";
 import { formatCourseDuration } from "../../utils/courseDuration";
 import { StatusBadge, EmptyState, Panel } from "./AdminDashboardWidgets";
-import { FormHeader, FormField, SubmitButton } from "./AdminDashboardFormFields";
 import { CourseTable } from "./AdminDashboardCourseComponents";
 import { updateUserStatus } from "../../service/userService";
 import { updateCourseStatus } from "../../service/courseService";
@@ -871,27 +870,64 @@ const PopupInput = ({ form, errors, onChange, name, label, span = "md:col-span-3
   );
 };
 
-export const AdminFormPanel = ({ form, errors, loading, imageFile, onImageChange, onChange, onSubmit }) => (
-  <Panel>
-    <FormHeader icon={<FaUserShield />} title="Add Admin" text="Create an admin account for academy operations." />
-    <form onSubmit={onSubmit} className="grid gap-5">
-      <div className="grid gap-5 md:grid-cols-3">
-        <FormField label="First Name" name="first_name" value={form.first_name} error={errors.first_name} onChange={onChange} required />
-        <FormField label="Middle Name" name="middle_name" value={form.middle_name} error={errors.middle_name} onChange={onChange} />
-        <FormField label="Last Name" name="last_name" value={form.last_name} error={errors.last_name} onChange={onChange} />
-      </div>
-      <div className="grid gap-5 md:grid-cols-2">
-        <FormField label="Email" type="email" name="email" value={form.email} error={errors.email} onChange={onChange} required />
-        <FormField label="Phone Number" name="phone_number" value={form.phone_number} error={errors.phone_number} onChange={onChange} required />
-        <FormField label="Password" type="password" name="password" value={form.password} error={errors.password} onChange={onChange} required />
-        <FormField label="Confirm Password" type="password" name="confirm_password" value={form.confirm_password} error={errors.confirm_password} onChange={onChange} required />
-        <FormField label="Department" name="department" value={form.department} error={errors.department} onChange={onChange} required />
-      </div>
-      <RequiredImageField label="Admin Profile Image" imageFile={imageFile} error={errors.profile_image} onChange={onImageChange} />
-      <SubmitButton loading={loading} text="Create Admin" />
-    </form>
-  </Panel>
-);
+export const AdminFormPanel = ({ form, errors, loading, imageFile, onImageChange, onChange, onSubmit }) => {
+  const field = { form, errors, onChange };
+  const sections = [
+    ["Personal details", "Name, phone and department of the new admin."],
+    ["Login details", "The admin signs in with this email and password."],
+    ["Profile photo", "Shown on the admin’s profile."],
+  ];
+  const row = "grid gap-4 border-b border-slate-200 p-6 lg:grid-cols-[14rem_1fr] lg:gap-8";
+  const heading = ([title, text]) => (
+    <div>
+      <h4 className="font-semibold text-slate-900">{title}</h4>
+      <p className="mt-1 text-sm text-slate-500">{text}</p>
+    </div>
+  );
+
+  return (
+    <div className="mx-auto max-w-5xl space-y-5">
+      <header>
+        <h3 className="text-2xl font-semibold tracking-tight text-slate-900">Add admin</h3>
+        <p className="mt-1 text-sm text-slate-500">Create an admin account for academy operations.</p>
+      </header>
+
+      <form onSubmit={onSubmit} autoComplete="off" className="overflow-hidden rounded-xl border border-slate-200 bg-white shadow-sm">
+        <div className={row}>
+          {heading(sections[0])}
+          <div className="grid gap-4 md:grid-cols-6">
+            <PopupInput {...field} name="first_name" label="First name" span="md:col-span-2" required />
+            <PopupInput {...field} name="middle_name" label="Middle name" span="md:col-span-2" />
+            <PopupInput {...field} name="last_name" label="Last name" span="md:col-span-2" />
+            <PopupInput {...field} name="phone_number" label="Phone number" type="tel" required />
+            <PopupInput {...field} name="department" label="Department" required />
+          </div>
+        </div>
+
+        <div className={row}>
+          {heading(sections[1])}
+          <div className="grid gap-4 md:grid-cols-6">
+            <PopupInput {...field} name="email" label="Email" type="email" span="md:col-span-6" autoComplete="off" required />
+            <PopupInput {...field} name="password" label="Password" type="password" autoComplete="new-password" required />
+            <PopupInput {...field} name="confirm_password" label="Confirm password" type="password" autoComplete="new-password" required />
+          </div>
+        </div>
+
+        <div className={row}>
+          {heading(sections[2])}
+          <RequiredImageField label="Admin profile image" imageFile={imageFile} error={errors.profile_image} onChange={onImageChange} />
+        </div>
+
+        <div className="flex justify-end bg-slate-50 px-6 py-4">
+          <button type="submit" disabled={loading} className="inline-flex items-center gap-2 rounded-lg bg-orange-500 px-5 py-2.5 text-sm font-semibold text-white hover:bg-orange-600 focus-visible:ring-4 focus-visible:ring-orange-200 disabled:opacity-60">
+            {loading && <FaSpinner className="animate-spin" />}
+            {loading ? "Creating…" : "Create admin"}
+          </button>
+        </div>
+      </form>
+    </div>
+  );
+};
 
 export const MentorFormPanel = ({ form, errors, loading, imageFile, onImageChange, onChange, onSubmit, mentors = [] }) => {
   const [open, setOpen] = useFormPopup(loading, form.first_name);
