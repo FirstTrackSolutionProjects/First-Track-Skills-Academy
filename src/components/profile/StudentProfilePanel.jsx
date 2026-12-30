@@ -20,20 +20,12 @@ const Field = ({ label, className = "", children }) => (
   </label>
 );
 
-const Card = ({ icon: Icon, title, hint, children }) => (
-  <section className="rounded-3xl border border-slate-200 bg-white p-5 shadow-sm sm:p-6">
-    <div className="mb-5 flex items-center gap-3">
-      <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl bg-orange-50 text-orange-600">
-        <Icon />
-      </span>
-      <div>
-        <h3 className="font-black text-slate-900">{title}</h3>
-        <p className="text-sm text-slate-500">{hint}</p>
-      </div>
-    </div>
-    {children}
-  </section>
-);
+const tabs = [
+  ["personal", "Personal", FaUser],
+  ["contact", "Contact", FaPhoneAlt],
+  ["education", "Education", FaGraduationCap],
+  ["resume", "Resume", FaFileAlt],
+];
 
 const StudentProfilePanel = ({ auth }) => {
   const user = auth?.user || {};
@@ -49,6 +41,7 @@ const StudentProfilePanel = ({ auth }) => {
   const [saving, setSaving] = useState(false);
   const [openingResume, setOpeningResume] = useState(false);
   const [zoomed, setZoomed] = useState(false);
+  const [tab, setTab] = useState("personal");
 
   // Esc dabane par badi photo band ho jati hai
   useEffect(() => {
@@ -108,6 +101,13 @@ const StudentProfilePanel = ({ auth }) => {
 
   const save = async (event) => {
     event.preventDefault();
+    // Galat field kisi band tab mein ho to pehle wo tab kholo, phir browser ka message dikhao
+    const invalid = [...event.currentTarget.elements].find((el) => el.willValidate && !el.validity.valid);
+    if (invalid) {
+      setTab(invalid.closest("[data-tab]").dataset.tab);
+      setTimeout(() => invalid.reportValidity());
+      return;
+    }
     setSaving(true);
     try {
       const payload = {
@@ -141,50 +141,47 @@ const StudentProfilePanel = ({ auth }) => {
   const name = [form.first_name, form.middle_name, form.last_name].filter(Boolean).join(" ");
 
   return (
-    <form onSubmit={save} className="mx-auto grid max-w-6xl items-start gap-5 xl:grid-cols-[18rem_1fr]">
-      {/* Profile card, badi screen par left side mein tika rehta hai */}
-      <aside className="overflow-hidden rounded-3xl border border-slate-200 bg-white text-center shadow-sm xl:sticky xl:top-24">
-        <div className="relative h-24 overflow-hidden bg-[#0d1428]">
-          <div aria-hidden="true" className="absolute -right-10 -top-16 h-40 w-40 rounded-full border-2 border-orange-500/50 p-3">
-            <div className="h-full w-full rounded-full border-2 border-orange-500/25" />
-          </div>
+    <form noValidate onSubmit={save} className="mx-auto max-w-5xl overflow-hidden rounded-[28px] border border-slate-200 bg-white shadow-xl shadow-slate-900/5">
+      {/* Student ID card: photo ke chaaron taraf profile completion ring */}
+      <header className="relative overflow-hidden bg-[#0d1428] p-6 text-white sm:p-8">
+        <div aria-hidden="true" className="pointer-events-none absolute -bottom-40 -right-24 h-80 w-[30rem] rounded-full border-2 border-orange-500/40 p-5">
+          <div className="h-full w-full rounded-full border-2 border-orange-500/20" />
         </div>
-        <div className="px-5 pb-5">
-          <div className="relative mx-auto -mt-14 h-28 w-28">
+        <div className="relative flex flex-col items-center gap-5 text-center sm:flex-row sm:text-left">
+          <div className="relative shrink-0 rounded-full p-1.5" style={{ background: `conic-gradient(#f97316 ${completion}%, rgba(255,255,255,0.15) 0)` }}>
             {shownImage ? (
-              <button type="button" onClick={() => setZoomed(true)} aria-label="View profile photo" className="block cursor-zoom-in rounded-full focus-visible:ring-4 focus-visible:ring-orange-300">
-                <img src={shownImage} alt="Student profile" className="h-28 w-28 rounded-full border-4 border-white object-cover ring-2 ring-orange-500" />
+              <button type="button" onClick={() => setZoomed(true)} aria-label="View profile photo" className="block cursor-zoom-in rounded-full">
+                <img src={shownImage} alt="Student profile" className="h-28 w-28 rounded-full border-4 border-[#0d1428] object-cover" />
               </button>
             ) : (
-              <span className="flex h-28 w-28 items-center justify-center rounded-full border-4 border-white bg-orange-500 text-4xl font-black text-slate-900">
+              <span className="flex h-28 w-28 items-center justify-center rounded-full border-4 border-[#0d1428] bg-orange-500 text-4xl font-black text-slate-900">
                 {form.first_name?.[0]?.toUpperCase() || "S"}
               </span>
             )}
-            <label title="Change photo" className="absolute bottom-0 right-0 flex h-9 w-9 cursor-pointer items-center justify-center rounded-full bg-[#0d1428] text-white shadow-lg hover:bg-orange-500 focus-within:ring-4 focus-within:ring-orange-300">
+            <label title="Change photo" className="absolute bottom-0 right-0 flex h-9 w-9 cursor-pointer items-center justify-center rounded-full bg-white text-slate-900 shadow-lg hover:bg-orange-100 focus-within:ring-4 focus-within:ring-orange-400">
               <FaCamera />
               <input type="file" aria-label="Change profile photo (JPEG, PNG or WebP, maximum 5 MB)" accept="image/jpeg,image/png,image/webp" className="sr-only" onChange={(e) => setPhotoFile(e.target.files?.[0] || null)} />
             </label>
           </div>
-          <h2 className="mt-3 break-words text-xl font-black capitalize text-slate-900">{name || "Your profile"}</h2>
-          <p className="break-all text-sm text-slate-500">{user.email || "Email unavailable"}</p>
-          <div className="mt-5 text-left">
-            <div className="flex justify-between text-sm font-semibold text-slate-600">
-              <span>Profile completed</span>
-              <span className="font-black text-slate-900">{completion}%</span>
-            </div>
-            <div className="mt-2 h-2 overflow-hidden rounded-full bg-slate-100">
-              <div className={`h-full rounded-full transition-all ${completion === 100 ? "bg-emerald-500" : "bg-orange-500"}`} style={{ width: `${completion}%` }} />
-            </div>
+          <div className="min-w-0">
+            <h2 className="break-words text-3xl font-black capitalize">{name || "Your profile"}</h2>
+            <p className="break-all text-sm text-slate-400">{user.email || "Email unavailable"}</p>
+            <p className="mt-3 inline-block rounded-full bg-white/10 px-3 py-1 text-xs font-bold text-orange-300">Profile {completion}% complete</p>
+            {photoFile && <p className="mt-2 text-sm font-bold text-emerald-400">New photo selected. Save to apply.</p>}
           </div>
-          {photoFile && <p className="mt-3 text-sm font-bold text-emerald-600">New photo selected. Save to apply.</p>}
-          <button type="submit" disabled={saving} className="mt-5 hidden w-full cursor-pointer rounded-full bg-orange-500 py-3 text-sm font-black text-slate-950 hover:bg-orange-400 disabled:cursor-wait disabled:opacity-60 xl:block">
-            {saving ? "Saving profile…" : "Save profile"}
-          </button>
         </div>
-      </aside>
+      </header>
 
-      <div className="min-w-0 space-y-5">
-        <Card icon={FaUser} title="Personal details" hint="Your name and basic information">
+      <nav aria-label="Profile sections" className="flex overflow-x-auto border-b border-slate-200 px-3">
+        {tabs.map(([key, label, Icon]) => (
+          <button key={key} type="button" aria-pressed={tab === key} onClick={() => setTab(key)} className={`flex shrink-0 cursor-pointer items-center gap-2 border-b-2 px-5 py-4 text-sm font-bold ${tab === key ? "border-orange-500 text-slate-900" : "border-transparent text-slate-500 hover:text-slate-900"}`}>
+            <Icon className={tab === key ? "text-orange-500" : ""} /> {label}
+          </button>
+        ))}
+      </nav>
+
+      <div className="min-h-[17rem] p-5 sm:p-8">
+        <div data-tab="personal" hidden={tab !== "personal"}>
           <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
             <Field label="First name"><input required minLength={2} maxLength={50} autoComplete="given-name" {...bind("first_name")} /></Field>
             <Field label="Middle name"><input maxLength={50} autoComplete="additional-name" {...bind("middle_name")} /></Field>
@@ -197,9 +194,8 @@ const StudentProfilePanel = ({ auth }) => {
               </select>
             </Field>
           </div>
-        </Card>
-
-        <Card icon={FaPhoneAlt} title="Contact and address" hint="So the academy can reach you">
+        </div>
+        <div data-tab="contact" hidden={tab !== "contact"}>
           <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
             <Field label="Email address" className="lg:col-span-2">
               <input readOnly disabled className={fieldClass} value={user.email || ""} />
@@ -210,16 +206,14 @@ const StudentProfilePanel = ({ auth }) => {
             <Field label="State"><input maxLength={100} autoComplete="address-level1" {...bind("state")} /></Field>
             <Field label="PIN code"><input inputMode="numeric" pattern="[0-9]{4,10}" maxLength={10} autoComplete="postal-code" {...bind("pin")} /></Field>
           </div>
-        </Card>
-
-        <Card icon={FaGraduationCap} title="Education" hint="Your highest qualification">
+        </div>
+        <div data-tab="education" hidden={tab !== "education"}>
           <div className="grid gap-4 sm:grid-cols-2">
             <Field label="Highest qualification"><input maxLength={150} placeholder="e.g. B.Tech, pursuing" {...bind("qualification")} /></Field>
             <Field label="College / University"><input maxLength={180} placeholder="College or university name" {...bind("college")} /></Field>
           </div>
-        </Card>
-
-        <Card icon={FaFileAlt} title="Resume / CV" hint="PDF, DOC or DOCX, maximum 10 MB">
+        </div>
+        <div data-tab="resume" hidden={tab !== "resume"}>
           <label className="flex cursor-pointer items-center gap-4 rounded-2xl border border-dashed border-slate-300 bg-slate-50 p-4 hover:border-orange-500 hover:bg-orange-50 focus-within:ring-4 focus-within:ring-orange-200">
             <FaCloudUploadAlt className="shrink-0 text-3xl text-orange-500" />
             <span className="min-w-0 break-all text-sm font-bold text-slate-900">
@@ -232,17 +226,17 @@ const StudentProfilePanel = ({ auth }) => {
               {openingResume ? "Opening resume…" : "View current resume"}
             </button>
           )}
-        </Card>
+        </div>
+      </div>
 
+      <footer className="flex flex-wrap items-center justify-between gap-3 border-t border-slate-200 bg-slate-50 px-5 py-4 sm:px-8">
         <p className="flex items-center gap-2 text-sm text-slate-500">
           <FaCheckCircle className="text-emerald-500" /> Visible only to authorized academy staff
         </p>
-
-        {/* Chhoti screen par save button neeche chipka rehta hai */}
-        <button type="submit" disabled={saving} className="sticky bottom-4 z-10 w-full rounded-full bg-orange-500 py-3 text-sm font-black text-slate-950 shadow-xl disabled:opacity-60 xl:hidden">
+        <button type="submit" disabled={saving} className="cursor-pointer rounded-full bg-orange-500 px-8 py-3 text-sm font-black text-slate-950 hover:bg-orange-400 disabled:cursor-wait disabled:opacity-60">
           {saving ? "Saving profile…" : "Save profile"}
         </button>
-      </div>
+      </footer>
 
       {zoomed && shownImage && (
         <div role="dialog" aria-modal="true" aria-label="Profile photo" onClick={() => setZoomed(false)} className="fixed inset-0 z-[100] flex items-center justify-center bg-slate-950/90 p-6">
