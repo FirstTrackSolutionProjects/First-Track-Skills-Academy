@@ -120,24 +120,35 @@ const RoleDashboard = () => {
         if (role === "STUDENT") {
           const enrolledData = await getMyEnrolledCourses();
           setCourses(enrolledData || []);
+        } else if (role === "MENTOR") {
+          const batchData = await getMyMentorBatches();
+          const normalized = Array.isArray(batchData)
+            ? batchData.map((batch) => ({
+                ...batch,
+                role_type: batch.is_user_substitute ? "SUBSTITUTE" : "PRIMARY",
+              }))
+            : [
+                ...(batchData?.primary_batches || []).map((batch) => ({ ...batch, role_type: "PRIMARY" })),
+                ...(batchData?.substitute_batches || []).map((batch) => ({ ...batch, role_type: "SUBSTITUTE" })),
+              ];
+
+          setBatches(normalized);
+          const accessibleCourses = new Map();
+          normalized.forEach((batch) => {
+            const courseId = batch.course_id ?? batch.course?.id;
+            if (!courseId || accessibleCourses.has(String(courseId))) return;
+            accessibleCourses.set(String(courseId), {
+              ...(batch.course || {}),
+              id: courseId,
+              title: batch.course?.title || batch.course_title || "Course",
+              category: batch.course?.category || batch.course_category || "",
+              duration_weeks: batch.course?.duration_weeks ?? batch.duration_weeks ?? null,
+            });
+          });
+          setCourses([...accessibleCourses.values()]);
         } else {
           const courseData = await getCourses(auth.token);
           setCourses(courseData || []);
-        }
-
-        if (role === "MENTOR") {
-          const batchData = await getMyMentorBatches();
-          if (Array.isArray(batchData)) {
-            const normalized = batchData.map((b) => ({
-              ...b,
-              role_type: b.is_user_substitute ? "SUBSTITUTE" : "PRIMARY",
-            }));
-            setBatches(normalized);
-          } else {
-            const primary = (batchData?.primary_batches || []).map((b) => ({ ...b, role_type: "PRIMARY" }));
-            const substitute = (batchData?.substitute_batches || []).map((b) => ({ ...b, role_type: "SUBSTITUTE" }));
-            setBatches([...primary, ...substitute]);
-          }
         }
       } catch (error) {
         toast.error(error.message);

@@ -113,12 +113,7 @@ export const getMyMentorBatches = async () => {
     const res = await axiosBatchInstance.get("/my-batches");
     return res.data.data;
   } catch (error) {
-    try {
-      const fallbackRes = await axiosBatchInstance.get("");
-      return fallbackRes.data.data;
-    } catch {
-      throw new Error(extractError(error, "Failed to load mentor batches"));
-    }
+    throw new Error(extractError(error, "Failed to load mentor batches"), { cause: error });
   }
 };
 
