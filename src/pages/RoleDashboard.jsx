@@ -6,10 +6,13 @@ import {
   FaBookOpen,
   FaCalendarCheck,
   FaChevronDown,
+  FaChevronRight,
   FaClock,
   FaCreditCard,
+  FaEnvelopeOpenText,
   FaHistory,
   FaHome,
+  FaLayerGroup,
   FaReceipt,
   FaShareAlt,
   FaSignOutAlt,
@@ -34,7 +37,6 @@ import MentorProfilePanel from "../components/mentor/MentorProfilePanel";
 import MentorAttendancePanel from "../components/mentor/MentorAttendancePanel";
 import MentorLeaveRequestsPanel from "../components/mentor/MentorLeaveRequestsPanel";
 import { mentorMenu, mentorRoleCopy } from "../components/mentor/mentorDashboardConfig";
-import MentorOverview from "../components/mentor/MentorOverview";
 
 const roleCopy = {
   MENTOR: mentorRoleCopy,
@@ -612,6 +614,117 @@ const MiniMetric = ({ label, value, onClick }) => (
     <p className="mt-1 break-words text-2xl font-black">{value}</p>
   </div>
 );
+
+const mentorActions = [
+  { menu: "Attendance", title: "Mark attendance", note: "Record today's class", icon: <FaCalendarCheck /> },
+  { menu: "Batch Timings", title: "Batch timings", note: "See your class schedule", icon: <FaClock /> },
+  { menu: "Leave Requests", title: "Leave requests", note: "Review student leave", icon: <FaEnvelopeOpenText /> },
+];
+
+const focusRing = "focus:outline-none focus-visible:ring-2 focus-visible:ring-orange-500";
+
+const MentorOverview = ({ user, courses, batches, onNavigate }) => {
+  const now = new Date();
+  const hour = now.getHours();
+  const greeting = hour < 12 ? "Good morning" : hour < 17 ? "Good afternoon" : "Good evening";
+  const date = now.toLocaleDateString("en-IN", { weekday: "long", day: "numeric", month: "long" });
+  const name = user.first_name || user.name || "Mentor";
+  const substituteCount = batches.filter((b) => b.role_type === "SUBSTITUTE").length;
+
+  const stats = [
+    { label: "Assigned batches", value: batches.length },
+    { label: "Substitute batches", value: substituteCount },
+    { label: "Courses", value: courses.length },
+  ];
+
+  return (
+    <div className="mx-auto max-w-6xl space-y-6">
+      <section className="overflow-hidden rounded-2xl bg-slate-900 text-white">
+        <div className="flex flex-col gap-6 p-6 sm:p-8 md:flex-row md:items-end md:justify-between">
+          <div>
+            <p className="text-sm text-slate-400">{date}</p>
+            <h1 className="mt-1 text-2xl font-bold sm:text-3xl">
+              {greeting}, {name}
+            </h1>
+            <p className="mt-2 text-sm text-slate-300">
+              {batches.length
+                ? "Pick up where you left off with your batches."
+                : "No batch is assigned to you yet. Your admin can assign one."}
+            </p>
+          </div>
+
+          <dl className="grid grid-cols-3 divide-x divide-white/10">
+            {stats.map((stat) => (
+              <div key={stat.label} className="flex flex-col-reverse justify-end px-4 first:pl-0 last:pr-0 sm:px-6">
+                <dt className="mt-1 text-xs text-slate-400">{stat.label}</dt>
+                <dd className="text-3xl font-bold tabular-nums">{stat.value}</dd>
+              </div>
+            ))}
+          </dl>
+        </div>
+        <div className="h-1 bg-orange-500" />
+      </section>
+
+      <section className="grid gap-3 sm:grid-cols-3">
+        {mentorActions.map((action) => (
+          <button
+            key={action.menu}
+            type="button"
+            onClick={() => onNavigate(action.menu)}
+            className={`group flex cursor-pointer items-center gap-3 rounded-xl border border-orange-100 bg-white p-4 text-left transition hover:border-orange-400 ${focusRing}`}
+          >
+            <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg bg-orange-50 text-orange-600">
+              {action.icon}
+            </span>
+            <span className="min-w-0 flex-1">
+              <span className="block text-sm font-bold text-slate-900">{action.title}</span>
+              <span className="block text-xs text-slate-500">{action.note}</span>
+            </span>
+            <FaChevronRight className="text-xs text-slate-300 group-hover:text-orange-500" />
+          </button>
+        ))}
+      </section>
+
+      <section className="overflow-hidden rounded-2xl border border-orange-100 bg-white">
+        <div className="flex items-center justify-between gap-3 border-b border-slate-100 px-5 py-4">
+          <h2 className="text-lg font-bold text-slate-900">Your courses</h2>
+          <button
+            type="button"
+            onClick={() => onNavigate("Courses")}
+            className={`cursor-pointer rounded-md text-sm font-semibold text-orange-600 hover:text-orange-700 ${focusRing}`}
+          >
+            View all
+          </button>
+        </div>
+
+        {courses.length ? (
+          <ul className="divide-y divide-slate-100">
+            {courses.map((course) => (
+              <li key={course.id} className="flex items-center gap-4 px-5 py-4">
+                <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-lg bg-slate-900 text-orange-400">
+                  <FaLayerGroup />
+                </span>
+                <div className="min-w-0 flex-1">
+                  <p className="font-bold text-slate-900">{course.title}</p>
+                  <p className="truncate text-sm text-slate-500">
+                    {course.description || course.category?.replaceAll("_", " ") || "No description added"}
+                  </p>
+                </div>
+                <span className="shrink-0 text-sm font-semibold text-slate-600">
+                  {formatCourseDuration(course.duration_weeks)}
+                </span>
+              </li>
+            ))}
+          </ul>
+        ) : (
+          <p className="px-5 py-10 text-center text-sm text-slate-500">
+            Courses will show here once a batch is assigned to you.
+          </p>
+        )}
+      </section>
+    </div>
+  );
+};
 
 const CoursePanel = ({ courses, isStudent, onSelectCourse, onNavigate }) => (
   <div className="space-y-5">
