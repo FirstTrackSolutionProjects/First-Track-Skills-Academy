@@ -20,6 +20,8 @@ import { StudentAllocationPanel } from "../batches/StudentAllocationPanel";
 import { getAdminRows, getMentorRows, getStudentRows, getCourseRows, getBatchRows, adminMenuRouteSlugs, fullName } from "../admins/adminDashboardConfig";
 import { ensureAcademyMentorRoster } from "../../../service/mentorService";
 import { logoutUser } from "../../../service/authService";
+import { softDeleteUser, updateUserStatus } from "../../../service/userService";
+import { toast } from "react-toastify";
 
 export default function AdminDashboardContent({ data, ui, actions, forms }) {
   const { auth, isSuperadmin, metrics, courses, batches, users, mentors, colleges, superColleges, studentsPage, studentAccountsPage, studentFilters, studentsLoading, studentAccountsLoading, courseOptions, visibleColleges, attendancePreselection, batchDataNavigation, updatingId, search } = data;
@@ -84,11 +86,46 @@ export default function AdminDashboardContent({ data, ui, actions, forms }) {
                     openDetail("Mentor Details", getMentorRows(mentor), {
                       type: "USER",
                       role: "MENTOR",
-                      id: mentor.id || mentor.mentor_profile?.id || mentor.user?.id,
+                      id: mentor.user?.id || mentor.id || mentor.user_id,
                       entity: mentor,
                       is_active: (mentor.is_active !== undefined ? mentor.is_active : mentor.user?.is_active) !== false,
                     })
                   }
+                  onEditMentor={(mentor) =>
+                    openDetail("Mentor Details", getMentorRows(mentor), {
+                      type: "USER",
+                      role: "MENTOR",
+                      id: mentor.user?.id || mentor.id || mentor.user_id,
+                      entity: mentor,
+                      is_active: (mentor.is_active !== undefined ? mentor.is_active : mentor.user?.is_active) !== false,
+                      startEditing: true,
+                    })
+                  }
+                  onToggleMentorStatus={async (mentor) => {
+                    const mentorId = mentor.user?.id || mentor.id || mentor.user_id;
+                    if (!mentorId) return toast.error("Mentor account ID not found");
+                    const isActive = mentor.is_active !== false;
+                    try {
+                      await updateUserStatus(mentorId, { is_active: !isActive });
+                      toast.success(isActive ? "Mentor account disabled." : "Mentor account enabled.");
+                      await loadBaseData(false);
+                    } catch (error) {
+                      toast.error(error.response?.data?.message || error.message || "Could not update mentor status");
+                    }
+                  }}
+                  onRemoveMentor={async (mentor) => {
+                    const mentorId = mentor.user?.id || mentor.id || mentor.user_id;
+                    if (!mentorId) return toast.error("Mentor account ID not found");
+                    const name = fullName(mentor) || mentor.email || "this mentor";
+                    if (!window.confirm(`Remove ${name}'s account?`)) return;
+                    try {
+                      await softDeleteUser(mentorId);
+                      toast.success("Mentor account removed.");
+                      await loadBaseData(false);
+                    } catch (error) {
+                      toast.error(error.response?.data?.message || error.message || "Could not remove mentor");
+                    }
+                  }}
                 />
               )}
               {activeMenu === "Mentor Availability" && <MentorAvailabilityPanel mentors={mentors} />}

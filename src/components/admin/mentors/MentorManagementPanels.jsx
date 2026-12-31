@@ -6,7 +6,7 @@ import { PeopleDirectory } from "../shared/PeopleDirectory";
 
 const fullName = (user) => [user?.first_name, user?.middle_name, user?.last_name].filter(Boolean).join(" ");
 
-export const MentorDataPanel = ({ mentors, onOpenMentor, onSyncRoster }) => {
+export const MentorDataPanel = ({ mentors, onOpenMentor, onEditMentor, onToggleMentorStatus, onRemoveMentor, onSyncRoster }) => {
   const [syncing, setSyncing] = useState(false);
   const sync = async () => {
     setSyncing(true);
@@ -26,6 +26,9 @@ export const MentorDataPanel = ({ mentors, onOpenMentor, onSyncRoster }) => {
       subtitle="Profiles, contact details, expertise and account status."
       users={mentors}
       onOpen={onOpenMentor}
+      onEdit={onEditMentor}
+      onToggleStatus={onToggleMentorStatus}
+      onRemove={onRemoveMentor}
       emptyText="No mentors yet. Sync the academy roster to add them."
       note="Newly synced profiles stay inactive until the owner enables them."
       action={

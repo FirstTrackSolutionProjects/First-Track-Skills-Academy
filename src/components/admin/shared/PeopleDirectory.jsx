@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { FaEdit, FaSearch } from "react-icons/fa";
+import { FaBan, FaCheckCircle, FaEdit, FaSearch, FaTrashAlt } from "react-icons/fa";
 
 const fullName = (user) => [user?.first_name, user?.middle_name, user?.last_name].filter(Boolean).join(" ");
 const isActiveMentor = (mentor) => mentor?.is_active !== false && mentor?.user?.is_active !== false;
@@ -21,7 +21,7 @@ const Avatar = ({ user }) => {
   );
 };
 
-export const PeopleDirectory = ({ title, subtitle, users, onOpen, onEdit, emptyText, action, note }) => {
+export const PeopleDirectory = ({ title, subtitle, users, onOpen, onEdit, onToggleStatus, onRemove, emptyText, action, note }) => {
   const [term, setTerm] = useState("");
   const [filter, setFilter] = useState("all");
   const activeCount = users.filter(isActiveMentor).length;
@@ -59,7 +59,7 @@ export const PeopleDirectory = ({ title, subtitle, users, onOpen, onEdit, emptyT
 
         {visible.length ? (
           <div className="overflow-x-auto">
-            <table className="w-full min-w-[760px] text-left text-sm">
+            <table className="w-full min-w-[920px] text-left text-sm">
               <thead className="border-b border-slate-200 bg-slate-50 text-slate-500">
                 <tr>
                   {["Name", "Role", "Email", "Status"].map((head) => <th key={head} className="px-5 py-3 font-medium">{head}</th>)}
@@ -96,6 +96,16 @@ export const PeopleDirectory = ({ title, subtitle, users, onOpen, onEdit, emptyT
                           {onEdit && (
                             <button type="button" onClick={() => onEdit(user)} className="inline-flex items-center gap-1.5 whitespace-nowrap rounded-lg border border-orange-300 bg-orange-50 px-3 py-1.5 font-semibold text-orange-800 hover:bg-orange-100 focus-visible:ring-2 focus-visible:ring-orange-500">
                               <FaEdit /> Edit
+                            </button>
+                          )}
+                          {onToggleStatus && (
+                            <button type="button" onClick={() => onToggleStatus(user)} className={`inline-flex items-center gap-1.5 whitespace-nowrap rounded-lg border px-3 py-1.5 font-semibold focus-visible:ring-2 focus-visible:ring-orange-500 ${active ? "border-amber-300 bg-amber-50 text-amber-800 hover:bg-amber-100" : "border-emerald-300 bg-emerald-50 text-emerald-800 hover:bg-emerald-100"}`}>
+                              {active ? <FaBan /> : <FaCheckCircle />}{active ? "Disable" : "Enable"}
+                            </button>
+                          )}
+                          {onRemove && (
+                            <button type="button" onClick={() => onRemove(user)} className="inline-flex items-center gap-1.5 whitespace-nowrap rounded-lg border border-rose-200 bg-rose-50 px-3 py-1.5 font-semibold text-rose-700 hover:bg-rose-100 focus-visible:ring-2 focus-visible:ring-rose-500">
+                              <FaTrashAlt /> Remove
                             </button>
                           )}
                         </div>
