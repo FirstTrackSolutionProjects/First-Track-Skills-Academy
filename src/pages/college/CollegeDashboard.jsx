@@ -463,7 +463,11 @@ const ProfilePanel = ({ profile, onSave }) => {
     }
   };
 
-  const details = [["college_code", "College code"], ...profileFields];
+  const sections = [
+    ["College details", [["college_name", "College name"], ["college_code", "College code", true], ["website", "Website", false, "sm:col-span-2"]]],
+    ["Contact person", [["designation", "Designation"], ["contact_number", "Contact number"]]],
+    ["Address", [["address", "Address", false, "sm:col-span-2"], ["city", "City"], ["state", "State"]]],
+  ];
 
   return (
     <div className="mx-auto max-w-4xl space-y-5">
@@ -482,36 +486,48 @@ const ProfilePanel = ({ profile, onSave }) => {
         )}
       </section>
 
-      {!editing ? (
-        <dl className="divide-y divide-slate-100 rounded-xl border border-slate-200 bg-white px-6 shadow-sm">
-          {details.map(([name, label]) => (
-            <div key={name} className="grid gap-1 py-4 text-sm sm:grid-cols-[14rem_1fr]">
-              <dt className="text-slate-500">{label}</dt>
-              <dd className="break-all font-medium text-slate-900">{profile[name] || "Not added"}</dd>
+      <form onSubmit={submit} className="divide-y divide-slate-200 overflow-hidden rounded-xl border border-slate-200 bg-white shadow-sm">
+        {sections.map(([title, fields]) => (
+          <fieldset key={title} className="p-6">
+            <legend className="float-left mb-4 w-full font-semibold text-slate-900">{title}</legend>
+            <div className="clear-both grid gap-4 sm:grid-cols-2">
+              {fields.map(([name, label, locked, span = ""]) => {
+                const readOnly = !editing || locked;
+                return (
+                  <label key={name} className={`text-sm font-medium text-slate-700 ${span}`}>
+                    {label}
+                    <input
+                      value={readOnly ? profile[name] || "" : form[name]}
+                      readOnly={readOnly}
+                      required={!readOnly && name !== "website"}
+                      placeholder="Not added"
+                      onChange={(event) => setForm((current) => ({ ...current, [name]: event.target.value }))}
+                      className={`mt-1.5 h-10 w-full rounded-lg border px-3 font-normal text-slate-900 outline-none ${readOnly ? "border-slate-200 bg-slate-50" : "border-slate-300 bg-white focus:border-orange-500 focus:ring-2 focus:ring-orange-100"}`}
+                    />
+                  </label>
+                );
+              })}
             </div>
-          ))}
-        </dl>
-      ) : (
-        <form onSubmit={submit} className="overflow-hidden rounded-xl border border-slate-200 bg-white shadow-sm">
-          <div className="grid gap-4 p-6 sm:grid-cols-2">
-            {profileFields.map(([name, label]) => (
-              <label key={name} className={`text-sm font-medium text-slate-700 ${name === "address" ? "sm:col-span-2" : ""}`}>
-                {label}
-                <input value={form[name]} required={name !== "website"} onChange={(event) => setForm((current) => ({ ...current, [name]: event.target.value }))} className="mt-1.5 h-10 w-full rounded-lg border border-slate-300 px-3 font-normal outline-none focus:border-orange-500 focus:ring-2 focus:ring-orange-100" />
-              </label>
-            ))}
-            <label className="text-sm font-medium text-slate-700 sm:col-span-2">
+          </fieldset>
+        ))}
+
+        {editing && (
+          <div className="p-6">
+            <label className="text-sm font-medium text-slate-700">
               College logo
               <input type="file" accept="image/jpeg,image/png,image/webp" onChange={(event) => setLogoFile(event.target.files?.[0] || null)} className="mt-1.5 block w-full text-sm" />
               <span className="mt-1 block text-xs font-normal text-slate-500">JPEG, PNG or WebP, up to 5 MB.</span>
             </label>
           </div>
-          <div className="flex justify-end gap-3 border-t border-slate-200 bg-slate-50 px-6 py-4">
+        )}
+
+        {editing && (
+          <div className="flex justify-end gap-3 bg-slate-50 px-6 py-4">
             <button type="button" disabled={saving} onClick={() => setEditing(false)} className="rounded-lg border border-slate-300 bg-white px-5 py-2.5 text-sm font-semibold text-slate-700">Cancel</button>
             <button type="submit" disabled={saving} className="rounded-lg bg-orange-500 px-5 py-2.5 text-sm font-semibold text-white hover:bg-orange-600 disabled:opacity-50">{saving ? "Saving…" : "Save changes"}</button>
           </div>
-        </form>
-      )}
+        )}
+      </form>
     </div>
   );
 };
