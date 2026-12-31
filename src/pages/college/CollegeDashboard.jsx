@@ -394,58 +394,127 @@ const CourseDetails = ({ course, onBack, onOpenStudent }) => (
 );
 
 const PartnerPanel = ({ profile }) => {
+  const copy = async (value, label) => {
+    try {
+      await navigator.clipboard.writeText(value);
+      toast.success(`${label} copied`);
+    } catch {
+      toast.error("Could not copy. Please select and copy it manually.");
+    }
+  };
+
   return (
-    <Panel icon={<FaLink />} title="Partner Referral Link">
-      <div className="grid gap-5">
-        <InfoBox label="Student Join Link" value={profile.partner_link} />
-        <InfoBox label="Partner Code" value={profile.partner_code} />
-      </div>
-    </Panel>
+    <div className="mx-auto max-w-4xl space-y-5">
+      <header>
+        <h3 className="text-2xl font-semibold tracking-tight text-slate-900">Partner link</h3>
+        <p className="mt-1 text-sm text-slate-500">Students who join through this link are connected to your college.</p>
+      </header>
+      <section className="divide-y divide-slate-200 rounded-xl border border-slate-200 bg-white shadow-sm">
+        {[["Student join link", profile.partner_link], ["Partner code", profile.partner_code]].map(([label, value]) => (
+          <div key={label} className="p-6">
+            <p className="text-sm text-slate-500">{label}</p>
+            <div className="mt-2 flex flex-wrap items-center gap-3">
+              <p className="min-w-0 flex-1 break-all rounded-lg bg-slate-50 px-4 py-3 font-mono text-sm text-slate-900">{value || "Not available"}</p>
+              <button type="button" disabled={!value} onClick={() => copy(value, label)} className="rounded-lg bg-orange-500 px-5 py-3 text-sm font-semibold text-white hover:bg-orange-600 disabled:opacity-50">Copy</button>
+            </div>
+          </div>
+        ))}
+      </section>
+    </div>
   );
 };
+
+const profileFields = [
+  ["college_name", "College name"],
+  ["designation", "Contact person designation"],
+  ["contact_number", "Contact number"],
+  ["website", "Website"],
+  ["city", "City"],
+  ["state", "State"],
+  ["address", "Address"],
+];
+
+const toForm = (profile) => Object.fromEntries(profileFields.map(([name]) => [name, profile[name] || ""]));
 
 const ProfilePanel = ({ profile, onSave }) => {
   const [editing, setEditing] = useState(false);
   const [saving, setSaving] = useState(false);
   const [logoFile, setLogoFile] = useState(null);
-  const [form, setForm] = useState(() => ({
-    college_name: profile.college_name || "", website: profile.website || "", address: profile.address || "",
-    city: profile.city || "", state: profile.state || "", designation: profile.designation || "",
-    contact_number: profile.contact_number || "",
-  }));
-  const bind = (name) => ({ value: form[name], onChange: (event) => setForm((value) => ({ ...value, [name]: event.target.value })) });
-  const fields = [["college_name", "College name"], ["website", "Website"], ["address", "Address"], ["city", "City"], ["state", "State"], ["designation", "Contact person designation"], ["contact_number", "Contact number"]];
+  const [form, setForm] = useState(() => toForm(profile));
 
-  return <Panel icon={<FaUserGraduate />} title="College Profile" action={<button type="button" onClick={() => setEditing((value) => !value)} className="rounded-xl border border-orange-200 px-4 py-2 text-sm font-bold text-orange-700 hover:bg-orange-50">{editing ? "Cancel edit" : "Edit profile"}</button>}>
-    {profile.logo_url && <img src={profile.logo_url} alt={`${profile.college_name} logo`} className="mb-5 h-24 w-24 rounded-xl border border-slate-200 object-contain p-2" />}
-    {!editing ? <div className="grid gap-5 md:grid-cols-2">
-      <InfoBox label="College Name" value={profile.college_name} /><InfoBox label="College Code" value={profile.college_code || "N/A"} />
-      <InfoBox label="Location" value={`${profile.city}, ${profile.state}`} /><InfoBox label="Address" value={profile.address || "N/A"} />
-      <InfoBox label="Contact Number" value={profile.contact_number} /><InfoBox label="Designation" value={profile.designation} />
-      <InfoBox label="Website" value={profile.website || "N/A"} />
-    </div> : <form className="grid gap-4 sm:grid-cols-2" onSubmit={async (event) => {
-      event.preventDefault(); setSaving(true);
-      try {
-        const payload = { ...form };
-        if (logoFile) payload.logo_url = await uploadProfileImage(logoFile, "collegeLogo");
-        await onSave(payload); setLogoFile(null); setEditing(false);
-      } catch (error) { toast.error(error.response?.data?.message || error.message || "Could not save college profile"); }
-      finally { setSaving(false); }
-    }}>
-      {fields.map(([name, label]) => <label key={name} className="text-sm font-bold text-slate-700">{label}<input {...bind(name)} required={!["website"].includes(name)} className="mt-2 w-full rounded-xl border border-slate-200 px-3 py-2 font-medium" /></label>)}
-      <label className="text-sm font-bold text-slate-700">College logo<input type="file" accept="image/jpeg,image/png,image/webp" className="mt-2 block w-full text-sm" onChange={(event) => setLogoFile(event.target.files?.[0] || null)} /></label>
-      <p className="self-end text-xs text-slate-500">Logo JPEG, PNG, or WebP; max 5 MB.</p>
-      <button disabled={saving} className="rounded-xl bg-orange-500 px-5 py-3 font-bold text-slate-950 disabled:opacity-50 sm:col-span-2">{saving ? "Saving…" : "Save profile"}</button>
-    </form>}
-  </Panel>;
+  const startEdit = () => {
+    setForm(toForm(profile));
+    setLogoFile(null);
+    setEditing(true);
+  };
+
+  const submit = async (event) => {
+    event.preventDefault();
+    setSaving(true);
+    try {
+      const payload = { ...form };
+      if (logoFile) payload.logo_url = await uploadProfileImage(logoFile, "collegeLogo");
+      await onSave(payload);
+      setEditing(false);
+    } catch (error) {
+      toast.error(error.response?.data?.message || error.message || "Could not save college profile");
+    } finally {
+      setSaving(false);
+    }
+  };
+
+  const details = [["college_code", "College code"], ...profileFields];
+
+  return (
+    <div className="mx-auto max-w-4xl space-y-5">
+      <section className="flex flex-wrap items-center gap-4 rounded-xl bg-[#0d1428] p-6 text-white">
+        {profile.logo_url ? (
+          <img src={profile.logo_url} alt="" className="h-16 w-16 shrink-0 rounded-xl bg-white object-contain p-1" />
+        ) : (
+          <span className="flex h-16 w-16 shrink-0 items-center justify-center rounded-xl bg-orange-500 text-2xl font-bold uppercase">{profile.college_name?.[0] || "C"}</span>
+        )}
+        <div className="min-w-0 flex-1">
+          <h3 className="break-words text-2xl font-semibold">{profile.college_name}</h3>
+          <p className="text-sm text-slate-400">{[profile.city, profile.state].filter(Boolean).join(", ")}</p>
+        </div>
+        {!editing && (
+          <button type="button" onClick={startEdit} className="rounded-lg bg-orange-500 px-5 py-2.5 text-sm font-semibold text-white hover:bg-orange-600">Edit profile</button>
+        )}
+      </section>
+
+      {!editing ? (
+        <dl className="divide-y divide-slate-100 rounded-xl border border-slate-200 bg-white px-6 shadow-sm">
+          {details.map(([name, label]) => (
+            <div key={name} className="grid gap-1 py-4 text-sm sm:grid-cols-[14rem_1fr]">
+              <dt className="text-slate-500">{label}</dt>
+              <dd className="break-all font-medium text-slate-900">{profile[name] || "Not added"}</dd>
+            </div>
+          ))}
+        </dl>
+      ) : (
+        <form onSubmit={submit} className="overflow-hidden rounded-xl border border-slate-200 bg-white shadow-sm">
+          <div className="grid gap-4 p-6 sm:grid-cols-2">
+            {profileFields.map(([name, label]) => (
+              <label key={name} className={`text-sm font-medium text-slate-700 ${name === "address" ? "sm:col-span-2" : ""}`}>
+                {label}
+                <input value={form[name]} required={name !== "website"} onChange={(event) => setForm((current) => ({ ...current, [name]: event.target.value }))} className="mt-1.5 h-10 w-full rounded-lg border border-slate-300 px-3 font-normal outline-none focus:border-orange-500 focus:ring-2 focus:ring-orange-100" />
+              </label>
+            ))}
+            <label className="text-sm font-medium text-slate-700 sm:col-span-2">
+              College logo
+              <input type="file" accept="image/jpeg,image/png,image/webp" onChange={(event) => setLogoFile(event.target.files?.[0] || null)} className="mt-1.5 block w-full text-sm" />
+              <span className="mt-1 block text-xs font-normal text-slate-500">JPEG, PNG or WebP, up to 5 MB.</span>
+            </label>
+          </div>
+          <div className="flex justify-end gap-3 border-t border-slate-200 bg-slate-50 px-6 py-4">
+            <button type="button" disabled={saving} onClick={() => setEditing(false)} className="rounded-lg border border-slate-300 bg-white px-5 py-2.5 text-sm font-semibold text-slate-700">Cancel</button>
+            <button type="submit" disabled={saving} className="rounded-lg bg-orange-500 px-5 py-2.5 text-sm font-semibold text-white hover:bg-orange-600 disabled:opacity-50">{saving ? "Saving…" : "Save changes"}</button>
+          </div>
+        </form>
+      )}
+    </div>
+  );
 };
-
-const InfoBox = ({ label, value }) => (
-  <div className="border border-slate-200 rounded-lg bg-white p-5 shadow-sm">
-    <p className="text-sm font-bold text-slate-500">{label}</p>
-    <p className="text-lg font-semibold text-slate-900 break-all mt-2">{value}</p>
-  </div>
-);
 
 const Panel = ({ icon, title, children }) => (
   <section className="bg-white border border-slate-200 rounded-2xl p-4 sm:p-6">
