@@ -48,7 +48,20 @@ const StudentProfilePanel = ({ auth }) => {
     let active = true;
     getMyStudentProfile()
       .then((refreshed) => {
-        if (active) setOwnerDiscountPercentage(Number(refreshed?.student_profile?.discount_percentage) || 0);
+        if (!active) return;
+        setOwnerDiscountPercentage(Number(refreshed?.student_profile?.discount_percentage) || 0);
+        const latestAuth = storeActions.getAuth() || auth;
+        storeActions.setAuth({
+          ...latestAuth,
+          user: {
+            ...latestAuth.user,
+            ...refreshed,
+            student_profile: {
+              ...latestAuth.user?.student_profile,
+              ...refreshed?.student_profile,
+            },
+          },
+        });
       })
       .catch(() => {});
     return () => { active = false; };

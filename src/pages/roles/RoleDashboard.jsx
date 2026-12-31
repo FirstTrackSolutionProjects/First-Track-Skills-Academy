@@ -8,8 +8,9 @@ import {
 import { getCourses } from "../../service/courseService";
 import { getMyMentorBatches } from "../../service/batchService";
 import { getMyEnrolledCourses } from "../../service/enrollmentService";
-import useStore from "../../store/useStore";
+import useStore, { storeActions } from "../../store/useStore";
 import { logoutUser } from "../../service/authService";
+import { getMyStudentProfile } from "../../service/userService";
 import StudentAttendancePanel from "../../components/student/attendance/StudentAttendancePanel";
 import UserCourseHistoryPanel from "../../components/courses/UserCourseHistoryPanel";
 import UserPaymentHistoryPanel from "../../components/payments/UserPaymentHistoryPanel";
@@ -134,6 +135,34 @@ const RoleDashboard = ({ expectedRole = null } = {}) => {
       loadCourses();
     }
   }, [auth, copy, role]);
+
+  // Student profile image URLs are short-lived S3 signed URLs. The auth object
+  // is persisted in localStorage, so its image URL can expire between visits.
+  // Rehydrate the profile on each dashboard load to get a fresh signed URL.
+  useEffect(() => {
+    if (role !== "STUDENT" || !auth?.token || !auth?.user?.id) return undefined;
+    let active = true;
+    getMyStudentProfile()
+      .then((freshProfile) => {
+        if (!active || !freshProfile) return;
+        const latestAuth = storeActions.getAuth() || auth;
+        storeActions.setAuth({
+          ...latestAuth,
+          user: {
+            ...latestAuth.user,
+            ...freshProfile,
+            student_profile: {
+              ...latestAuth.user?.student_profile,
+              ...freshProfile.student_profile,
+            },
+          },
+        });
+      })
+      .catch(() => {
+        // Keep the saved profile visible if the refresh endpoint is temporarily unavailable.
+      });
+    return () => { active = false; };
+  }, [role, auth?.token, auth?.user?.id]);
 
   const metrics = useMemo(() => {
     const activeBatches = courses.filter(

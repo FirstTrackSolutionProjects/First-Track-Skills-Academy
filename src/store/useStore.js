@@ -42,6 +42,9 @@ const emit = () => {
 };
 
 export const storeActions = {
+  getAuth() {
+    return state.auth;
+  },
   setAuth(auth) {
     state = { ...state, auth };
     if (auth) {
