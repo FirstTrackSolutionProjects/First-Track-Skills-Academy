@@ -32,6 +32,16 @@ export const getMyPayments = async () => {
   return response.data.data;
 };
 
+export const getMyEmiPlans = async () => {
+  const response = await axiosPaymentInstance.get('/emi-plans');
+  return response.data.data;
+};
+
+export const createEmiInstallmentOrder = async (installmentId) => {
+  const response = await axiosPaymentInstance.post(`/emi-installments/${installmentId}/create-order`);
+  return response.data.data;
+};
+
 /**
  * Retrieves all transactions for Admin / Superadmin
  */

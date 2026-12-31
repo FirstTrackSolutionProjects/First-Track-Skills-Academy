@@ -1,8 +1,9 @@
 import { useMemo, useState } from "react";
-import { FaBan, FaBuilding, FaCheckCircle, FaChevronDown, FaEdit, FaEye, FaSpinner, FaTag, FaTimes, FaTrashAlt, FaUsers } from "react-icons/fa";
+import { FaBan, FaBuilding, FaCalendarAlt, FaCheckCircle, FaChevronDown, FaEdit, FaEye, FaSpinner, FaTag, FaTimes, FaTrashAlt, FaUsers } from "react-icons/fa";
 import { EmptyState, Panel, Pagination, SelectInput, StatusBadge, StudentEnrollmentTable, StudentMiniTable, TextInput } from "../shared/AdminDashboardWidgets";
 import { toast } from "react-toastify";
 import { softDeleteUser, updateStudentProfileByAdmin, updateUserStatus } from "../../../service/userService";
+import StudentEmiPlanModal from "./StudentEmiPlanModal";
 
 const fullName = (user) => [user?.first_name, user?.middle_name, user?.last_name].filter(Boolean).join(" ");
 
@@ -142,6 +143,7 @@ export const StudentAccountsPanel = ({ studentsPage, loading, canManageOwnerFiel
   const [discountFilter, setDiscountFilter] = useState("ALL");
   const [busyId, setBusyId] = useState(null);
   const [ownerEditor, setOwnerEditor] = useState(null);
+  const [emiStudent, setEmiStudent] = useState(null);
   const [savingOwnerFields, setSavingOwnerFields] = useState(false);
   const students = (studentsPage.data || []).filter((user) => !user.role || String(user.role).toUpperCase() === "STUDENT");
   const collegeOptions = useMemo(() => [...new Set(students.map((student) => student.student_profile?.college).filter(Boolean))].sort(), [students]);
@@ -235,6 +237,7 @@ export const StudentAccountsPanel = ({ studentsPage, loading, canManageOwnerFiel
                   <button type="button" onClick={() => onOpenStudent(student)} className={`${actionButton} border-slate-200 text-slate-700`}><FaEye />View</button>
                   <button type="button" onClick={() => onEditStudent(student)} className={`${actionButton} border-orange-300 bg-orange-50 text-orange-800`}><FaEdit />Edit</button>
                   {canManageOwnerFields && <button type="button" onClick={() => setOwnerEditor({ student, lead_source: profile.lead_source || "", discount_percentage: String(Number(profile.discount_percentage) || 0) })} className={`${actionButton} border-violet-200 bg-violet-50 text-violet-800`}><FaTag />Source / discount</button>}
+                  {canManageOwnerFields && <button type="button" onClick={() => setEmiStudent(student)} className={`${actionButton} border-emerald-200 bg-emerald-50 text-emerald-800`}><FaCalendarAlt />EMI plan</button>}
                   <button type="button" disabled={busy} onClick={() => window.confirm(`${active ? "Disable" : "Enable"} ${name}'s account?`) && runAction(student, () => updateUserStatus(student.id, { is_active: !active }), active ? "Account disabled." : "Account enabled.")} className={`${actionButton} border-amber-200 text-amber-800`}>{active ? <FaBan /> : <FaCheckCircle />}{active ? "Disable" : "Enable"}</button>
                   <button type="button" disabled={busy} onClick={() => window.confirm(`Delete ${name}'s account?`) && runAction(student, () => softDeleteUser(student.id), "Account deleted.")} className={`${actionButton} border-rose-200 bg-rose-50 text-rose-700`}><FaTrashAlt />Delete</button>
                 </div></td>
@@ -253,6 +256,7 @@ export const StudentAccountsPanel = ({ studentsPage, loading, canManageOwnerFiel
           <div className="flex justify-end gap-3"><button type="button" disabled={savingOwnerFields} onClick={() => setOwnerEditor(null)} className="rounded-xl border border-slate-300 px-4 py-2 font-bold text-slate-700">Cancel</button><button type="submit" disabled={savingOwnerFields} className="inline-flex items-center gap-2 rounded-xl bg-orange-500 px-4 py-2 font-bold text-slate-900 disabled:opacity-60">{savingOwnerFields && <FaSpinner className="animate-spin" />}Save changes</button></div>
         </form>
       </div>}
+      {emiStudent && <StudentEmiPlanModal student={emiStudent} onClose={() => setEmiStudent(null)} />}
     </div>
   );
 };

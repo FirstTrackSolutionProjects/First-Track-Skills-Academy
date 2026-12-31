@@ -1,4 +1,5 @@
 import axiosUserInstance from '../axiosInstance/axiosUserInstance';
+import axiosAdminInstance from '../axiosInstance/axiosAdminInstance';
 
 export const createStudent = async (payload) => {
   const response = await axiosUserInstance.post('/', payload);
@@ -59,6 +60,16 @@ export const updateUserProfile = async (userId, payload) => {
 export const updateStudentProfileByAdmin = async (userId, payload) => {
   const response = await axiosUserInstance.patch(`/admin/${userId}/profile`, payload);
   return response.data;
+};
+
+export const getStudentEmiPlansByAdmin = async (userId) => {
+  const response = await axiosAdminInstance.get(`/students/${userId}/emi-plans`);
+  return response.data.data;
+};
+
+export const createStudentEmiPlanByAdmin = async (userId, payload) => {
+  const response = await axiosAdminInstance.post(`/students/${userId}/emi-plans`, payload);
+  return response.data.data;
 };
 
 export const softDeleteUser = async (userId) => {

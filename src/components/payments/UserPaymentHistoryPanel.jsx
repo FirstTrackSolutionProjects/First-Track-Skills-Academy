@@ -160,6 +160,7 @@ const UserPaymentHistoryPanel = ({ isCollege = false, currentUser = null }) => {
                       <h3 className="mt-1 text-lg font-black text-slate-900">
                         {payment.course?.title || "Industry Training Program"}
                       </h3>
+                      {payment.emi_installment && <p className="mt-1 text-xs font-bold text-emerald-700">EMI installment {payment.emi_installment.sequence_number} of {payment.emi_installment.plan?.installment_count}</p>}
                       {isCollege && (
                         <p className="mt-1 text-sm text-slate-600">
                           {fullName(payment.student) || "Student"} ({payment.student?.email || "N/A"})

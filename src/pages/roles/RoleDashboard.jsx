@@ -13,6 +13,7 @@ import { logoutUser } from "../../service/authService";
 import StudentAttendancePanel from "../../components/student/attendance/StudentAttendancePanel";
 import UserCourseHistoryPanel from "../../components/courses/UserCourseHistoryPanel";
 import UserPaymentHistoryPanel from "../../components/payments/UserPaymentHistoryPanel";
+import StudentEmiPlansPanel from "../../components/payments/StudentEmiPlansPanel";
 import ReferralWalletPanel from "../../components/student/referrals/ReferralWalletPanel";
 import StudentProfilePanel from "../../components/student/profile/StudentProfilePanel";
 import StudentLeavePanel from "../../components/student/attendance/StudentLeavePanel";
@@ -52,6 +53,7 @@ const menuByRole = {
       icon: <FaReceipt />,
       items: [
         { name: "Payment History", icon: <FaCreditCard /> },
+        { name: "EMI Plans", icon: <FaCalendarCheck /> },
         { name: "Referral Rewards", icon: <FaShareAlt /> },
       ],
     },
@@ -237,6 +239,7 @@ const RoleDashboard = ({ expectedRole = null } = {}) => {
                 />
               )}
               {activeMenu === "Payment History" && <UserPaymentHistoryPanel currentUser={auth.user} />}
+              {activeMenu === "EMI Plans" && isStudent && <StudentEmiPlansPanel currentUser={auth.user} />}
               {activeMenu === "Referral Rewards" && isStudent && <ReferralWalletPanel />}
               {activeMenu === "Batches" && <BatchPanel batches={batches} onOpenBatch={openBatch} />}
               {activeMenu === "Batch Details" && selectedBatch && (
