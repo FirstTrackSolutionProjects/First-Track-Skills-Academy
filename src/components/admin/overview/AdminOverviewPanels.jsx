@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
 import { FaBuilding, FaLayerGroup, FaPlus, FaUserGraduate, FaUsers, FaUserShield, FaUserTimes } from "react-icons/fa";
+import { StatusBadge } from "../shared/AdminDashboardWidgets";
 
 const fullName = (user) => [user?.first_name, user?.middle_name, user?.last_name].filter(Boolean).join(" ");
 const dashboardPath = (slug) => `/admin-dashboard/${slug}`;
