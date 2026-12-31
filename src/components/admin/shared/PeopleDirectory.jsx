@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { FaSearch } from "react-icons/fa";
+import { FaEdit, FaSearch } from "react-icons/fa";
 
 const fullName = (user) => [user?.first_name, user?.middle_name, user?.last_name].filter(Boolean).join(" ");
 const isActiveMentor = (mentor) => mentor?.is_active !== false && mentor?.user?.is_active !== false;
@@ -21,7 +21,7 @@ const Avatar = ({ user }) => {
   );
 };
 
-export const PeopleDirectory = ({ title, subtitle, users, onOpen, emptyText, action, note }) => {
+export const PeopleDirectory = ({ title, subtitle, users, onOpen, onEdit, emptyText, action, note }) => {
   const [term, setTerm] = useState("");
   const [filter, setFilter] = useState("all");
   const activeCount = users.filter(isActiveMentor).length;
@@ -88,10 +88,17 @@ export const PeopleDirectory = ({ title, subtitle, users, onOpen, emptyText, act
                           {active ? "Active" : "Inactive"}
                         </span>
                       </td>
-                      <td className="px-5 py-3 text-right">
-                        <button type="button" onClick={() => onOpen(user)} className="whitespace-nowrap rounded-lg border border-slate-300 px-3 py-1.5 font-medium text-slate-700 hover:border-slate-900 hover:bg-slate-900 hover:text-white focus-visible:ring-2 focus-visible:ring-orange-500">
-                          View profile
-                        </button>
+                      <td className="px-5 py-3">
+                        <div className="flex justify-end gap-2">
+                          <button type="button" onClick={() => onOpen(user)} className="whitespace-nowrap rounded-lg border border-slate-300 px-3 py-1.5 font-medium text-slate-700 hover:border-slate-900 hover:bg-slate-900 hover:text-white focus-visible:ring-2 focus-visible:ring-orange-500">
+                            View profile
+                          </button>
+                          {onEdit && (
+                            <button type="button" onClick={() => onEdit(user)} className="inline-flex items-center gap-1.5 whitespace-nowrap rounded-lg border border-orange-300 bg-orange-50 px-3 py-1.5 font-semibold text-orange-800 hover:bg-orange-100 focus-visible:ring-2 focus-visible:ring-orange-500">
+                              <FaEdit /> Edit
+                            </button>
+                          )}
+                        </div>
                       </td>
                     </tr>
                   );

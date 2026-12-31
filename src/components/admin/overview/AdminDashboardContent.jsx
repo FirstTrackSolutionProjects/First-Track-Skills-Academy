@@ -61,6 +61,16 @@ export default function AdminDashboardContent({ data, ui, actions, forms }) {
                       is_active: admin.is_active !== false,
                     })
                   }
+                  onEditAdmin={(admin) =>
+                    openDetail("Admin Details", getAdminRows(admin), {
+                      type: "USER",
+                      role: admin.role,
+                      id: admin.id,
+                      entity: admin,
+                      is_active: admin.is_active !== false,
+                      startEditing: true,
+                    })
+                  }
                 />
               )}
               {activeMenu === "Mentor Data" && (
