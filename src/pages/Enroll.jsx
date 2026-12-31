@@ -18,7 +18,7 @@ import getEnrollUploadUrls from "@/services/courses/get_enroll_upload_urls.cours
 import putObjectService from "@/services/putObjectService";
 import sendEnrollment from "@/services/courses/send_enrollment.courses.service";
 import useStore, { storeActions } from "../store/useStore";
-import { createStudent, updateStudentResume } from "../service/userService";
+import { createStudent, getMyStudentProfile, updateStudentResume } from "../service/userService";
 import { login } from "../service/authService";
 import { createPaymentOrder, verifyPayment } from "../service/paymentService";
 import { loadRazorpayScript } from "../utils/loadRazorpay";
@@ -68,6 +68,7 @@ const Enroll = () => {
   const [loading, setLoading] = useState(false);
   const [submitted, setSubmitted] = useState(false);
   const [submittedData, setSubmittedData] = useState(null);
+  const [ownerDiscountPercentage, setOwnerDiscountPercentage] = useState(0);
 
   // Dev Mock Sandbox modal state
   const [mockModalOpen, setMockModalOpen] = useState(false);
@@ -76,6 +77,26 @@ const Enroll = () => {
 
   const profileRef = useRef(null);
   const resumeRef = useRef(null);
+
+  useEffect(() => {
+    if (auth?.user?.role !== "STUDENT") {
+      setOwnerDiscountPercentage(0);
+      return undefined;
+    }
+
+    let active = true;
+    getMyStudentProfile()
+      .then((profileData) => {
+        if (!active) return;
+        const profile = profileData?.student_profile || {};
+        setOwnerDiscountPercentage(Math.max(0, Math.min(100, Number(profile.discount_percentage) || 0)));
+      })
+      .catch((error) => {
+        console.warn("Could not load your owner discount:", error);
+      });
+
+    return () => { active = false; };
+  }, [auth?.user?.id, auth?.user?.role]);
 
   const isLockedFromInfo = Boolean(paramCourse);
 
@@ -139,12 +160,14 @@ const Enroll = () => {
 
   const {
     basePrice,
-    effectivePrice: courseFee,
-    gstAmount,
-    totalPrice: payableAmount,
+    effectivePrice: courseFeeBeforeOwnerDiscount,
     hasDiscount,
     discountPercentage,
   } = getCoursePricing(selectedCourseObj, formData.course);
+  const ownerDiscountAmount = Math.round((courseFeeBeforeOwnerDiscount * ownerDiscountPercentage / 100 + Number.EPSILON) * 100) / 100;
+  const courseFee = Math.max(0, Math.round((courseFeeBeforeOwnerDiscount - ownerDiscountAmount + Number.EPSILON) * 100) / 100);
+  const gstAmount = Math.round((courseFee * 0.18 + Number.EPSILON) * 100) / 100;
+  const payableAmount = Math.round((courseFee + gstAmount + Number.EPSILON) * 100) / 100;
 
   const handleChange = (e) => {
     const { name, value, type, checked, files: inputFiles } = e.target;
@@ -898,6 +921,12 @@ const Enroll = () => {
                           ₹{formatCoursePrice(courseFee)}
                         </span>
                       </div>
+                      {ownerDiscountPercentage > 0 && (
+                        <div className="flex justify-between rounded-lg bg-emerald-50 px-2.5 py-2 text-emerald-800">
+                          <span>Owner discount ({ownerDiscountPercentage}%)</span>
+                          <span className="font-bold">-{formatCoursePrice(ownerDiscountAmount)}</span>
+                        </div>
+                      )}
                       <div className="flex justify-between text-slate-600">
                         <span>GST (18%)</span>
                         <span>₹{formatCoursePrice(gstAmount)}</span>

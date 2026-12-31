@@ -42,6 +42,17 @@ const StudentProfilePanel = ({ auth }) => {
   const [openingResume, setOpeningResume] = useState(false);
   const [zoomed, setZoomed] = useState(false);
   const [tab, setTab] = useState("personal");
+  const [ownerDiscountPercentage, setOwnerDiscountPercentage] = useState(() => Number(profile.discount_percentage) || 0);
+
+  useEffect(() => {
+    let active = true;
+    getMyStudentProfile()
+      .then((refreshed) => {
+        if (active) setOwnerDiscountPercentage(Number(refreshed?.student_profile?.discount_percentage) || 0);
+      })
+      .catch(() => {});
+    return () => { active = false; };
+  }, [user.id]);
 
   // Esc dabane par badi photo band ho jati hai
   useEffect(() => {
@@ -167,6 +178,7 @@ const StudentProfilePanel = ({ auth }) => {
             <h2 className="break-words text-3xl font-black capitalize">{name || "Your profile"}</h2>
             <p className="break-all text-sm text-slate-400">{user.email || "Email unavailable"}</p>
             <p className="mt-3 inline-block rounded-full bg-white/10 px-3 py-1 text-xs font-bold text-orange-300">Profile {completion}% complete</p>
+            {ownerDiscountPercentage > 0 && <p className="mt-2 inline-flex items-center gap-1.5 rounded-full bg-emerald-400/15 px-3 py-1.5 text-sm font-bold text-emerald-300">{ownerDiscountPercentage}% owner discount available at enrollment checkout</p>}
             {photoFile && <p className="mt-2 text-sm font-bold text-emerald-400">New photo selected. Save to apply.</p>}
           </div>
         </div>
