@@ -63,99 +63,43 @@ const CollegeAttendancePanel = ({ courses = [] }) => {
   }, [data, filterHealth]);
 
   return (
-    <div className="space-y-6">
-      {/* KPI Cards */}
-      <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-3.5">
-        <div className="rounded-2xl border border-slate-200 bg-white p-4 shadow-xs">
-          <p className="text-[11px] font-bold uppercase tracking-wider text-slate-500">Partner Students</p>
-          <p className="text-2xl font-black text-slate-900 mt-1">{summary.total_enrolled}</p>
-          <p className="text-[11px] text-slate-400 mt-1">Joined via partner link</p>
-        </div>
+    <div className="mx-auto max-w-7xl space-y-5">
+      <header>
+        <h3 className="text-2xl font-semibold tracking-tight text-slate-900">Student attendance</h3>
+        <p className="mt-1 text-sm text-slate-500">Read-only view of class attendance for students who joined through your college.</p>
+      </header>
 
-        <div className="rounded-2xl border border-blue-200 bg-blue-50/50 p-4 shadow-xs">
-          <p className="text-[11px] font-bold uppercase tracking-wider text-blue-700">Lectures Held</p>
-          <p className="text-2xl font-black text-blue-700 mt-1">{summary.total_sessions}</p>
-          <p className="text-[11px] text-blue-600/80 mt-1">Total recorded sessions</p>
-        </div>
-
-        <div className="rounded-2xl border border-orange-200 bg-orange-50/50 p-4 shadow-xs">
-          <p className="text-[11px] font-bold uppercase tracking-wider text-orange-700">Average Rate</p>
-          <p className="text-2xl font-black text-orange-600 mt-1">{summary.avg_attendance_percentage}%</p>
-          <p className="text-[11px] text-orange-600/80 mt-1">Across all courses</p>
-        </div>
-
-        <div className="rounded-2xl border border-emerald-200 bg-emerald-50/50 p-4 shadow-xs">
-          <p className="text-[11px] font-bold uppercase tracking-wider text-emerald-700">Regular (≥75%)</p>
-          <p className="text-2xl font-black text-emerald-700 mt-1">{summary.high_attendance_count}</p>
-          <p className="text-[11px] text-emerald-600/80 mt-1">Satisfactory standing</p>
-        </div>
-
-        <div className="rounded-2xl border border-rose-200 bg-rose-50/50 p-4 shadow-xs col-span-2 sm:col-span-1">
-          <p className="text-[11px] font-bold uppercase tracking-wider text-rose-700">Low Attendance (&lt;75%)</p>
-          <p className="text-2xl font-black text-rose-700 mt-1">{summary.low_attendance_count}</p>
-          <p className="text-[11px] text-rose-600/80 mt-1">Needs attention</p>
-        </div>
+      <div className="grid grid-cols-2 gap-px overflow-hidden rounded-xl border border-slate-200 bg-slate-200 lg:grid-cols-5">
+        {[
+          ["Students", summary.total_enrolled ?? 0],
+          ["Lectures held", summary.total_sessions ?? 0],
+          ["Average attendance", `${summary.avg_attendance_percentage ?? 0}%`],
+          ["Regular (75% or more)", summary.high_attendance_count ?? 0, "text-emerald-600"],
+          ["Below 75%", summary.low_attendance_count ?? 0, "text-rose-600"],
+        ].map(([label, value, tone], index) => (
+          <div key={label} className={`bg-white p-5 ${index === 4 ? "col-span-2 lg:col-span-1" : ""}`}>
+            <p className="text-sm text-slate-500">{label}</p>
+            <p className={`mt-1 text-3xl font-semibold tabular-nums ${tone || "text-slate-900"}`}>{value}</p>
+          </div>
+        ))}
       </div>
 
-      {/* Main Filter & Roster Panel */}
-      <div className="rounded-2xl border border-slate-200 bg-white shadow-sm overflow-hidden">
-        {/* Banner with Read-Only Notice */}
-        <div className="p-5 border-b border-slate-100 flex flex-col md:flex-row md:items-center justify-between gap-4">
-          <div>
-            <div className="flex items-center gap-2">
-              <h3 className="text-xl font-bold text-slate-900">Student Attendance Tracker</h3>
-              <span className="rounded-full bg-slate-100 border border-slate-200 text-slate-700 px-2.5 py-0.5 text-xs font-bold uppercase tracking-wider">
-                Read-Only Partner View
-              </span>
-            </div>
-            <p className="text-xs text-slate-500 mt-1">
-              Verify if students enrolled via your college partnership are attending their scheduled Google Classroom sessions.
-            </p>
+      <div className="overflow-hidden rounded-xl border border-slate-200 bg-white shadow-sm">
+        <form onSubmit={handleSearchSubmit} className="flex flex-wrap items-center gap-3 border-b border-slate-200 p-4">
+          <div className="relative min-w-[220px] flex-1">
+            <FaSearch className="absolute left-3 top-1/2 -translate-y-1/2 text-xs text-slate-400" />
+            <input type="search" aria-label="Search students" placeholder="Search student name or email" value={searchQuery} onChange={(e) => setSearchQuery(e.target.value)} className="h-10 w-full rounded-lg border border-slate-300 pl-9 pr-3 text-sm outline-none focus:border-orange-500 focus:ring-2 focus:ring-orange-100" />
           </div>
-
-          <form onSubmit={handleSearchSubmit} className="flex items-center gap-2 flex-wrap">
-            <div className="relative">
-              <FaSearch className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-400 text-xs" />
-              <input
-                type="text"
-                placeholder="Search student name or email..."
-                value={searchQuery}
-                onChange={(e) => setSearchQuery(e.target.value)}
-                className="w-52 sm:w-64 rounded-xl border border-slate-200 bg-slate-50 pl-8 pr-3 py-2 text-xs text-slate-800 focus:border-orange-500 focus:bg-white focus:outline-none transition"
-              />
-            </div>
-
-            <select
-              value={selectedCourseId}
-              onChange={(e) => setSelectedCourseId(e.target.value)}
-              className="rounded-xl border border-slate-200 bg-slate-50 px-3 py-2 text-xs font-semibold text-slate-700 focus:border-orange-500 focus:bg-white focus:outline-none transition"
-            >
-              <option value="">All Partner Courses</option>
-              {courses.map((c) => (
-                <option key={c.id} value={c.id}>
-                  {c.title}
-                </option>
-              ))}
-            </select>
-
-            <select
-              value={filterHealth}
-              onChange={(e) => setFilterHealth(e.target.value)}
-              className="rounded-xl border border-slate-200 bg-slate-50 px-3 py-2 text-xs font-semibold text-slate-700 focus:border-orange-500 focus:bg-white focus:outline-none transition"
-            >
-              <option value="ALL">All Attendance Levels</option>
-              <option value="GOOD">Regular (&ge; 75%)</option>
-              <option value="AT_RISK">At Risk (&lt; 75%)</option>
-            </select>
-
-            <button
-              type="submit"
-              className="rounded-xl bg-orange-500 hover:bg-orange-600 text-white px-3.5 py-2 text-xs font-bold transition shadow-xs"
-            >
-              Filter
-            </button>
-          </form>
-        </div>
+          <select aria-label="Filter by course" value={selectedCourseId} onChange={(e) => setSelectedCourseId(e.target.value)} className="h-10 rounded-lg border border-slate-300 bg-white px-3 text-sm text-slate-700 outline-none focus:border-orange-500">
+            <option value="">All courses</option>
+            {courses.map((c) => <option key={c.id} value={c.id}>{c.title}</option>)}
+          </select>
+          <select aria-label="Filter by attendance level" value={filterHealth} onChange={(e) => setFilterHealth(e.target.value)} className="h-10 rounded-lg border border-slate-300 bg-white px-3 text-sm text-slate-700 outline-none focus:border-orange-500">
+            <option value="ALL">All attendance levels</option>
+            <option value="GOOD">Regular (75% or more)</option>
+            <option value="AT_RISK">Below 75%</option>
+          </select>
+        </form>
 
         {/* Student Attendance Table */}
         {loading ? (
@@ -165,24 +109,24 @@ const CollegeAttendancePanel = ({ courses = [] }) => {
           </div>
         ) : !students.length ? (
           <div className="p-12 text-center text-slate-500">
-            <FaUserGraduate className="mx-auto text-4xl text-slate-300 mb-3" />
-            <p className="font-bold text-slate-700">No student attendance records found</p>
+            <FaUserGraduate className="mx-auto mb-3 h-14 w-14 rounded-full bg-orange-50 p-3.5 text-orange-500" />
+            <p className="font-semibold text-slate-900">No attendance records to show</p>
             <p className="text-xs text-slate-400 mt-1">
-              Either no students have enrolled through your link yet, or no attendance sessions have been logged.
+              Records appear once students join through your link and classes are marked. If you are searching or filtering, try clearing it.
             </p>
           </div>
         ) : (
           <div className="overflow-x-auto">
             <table className="w-full text-left text-sm">
-              <thead className="bg-slate-50/90 text-xs font-bold uppercase tracking-wider text-slate-500 border-b border-slate-200">
+              <thead className="border-b border-slate-200 bg-slate-50 text-slate-500">
                 <tr>
-                  <th className="py-3 px-4">Student</th>
-                  <th className="py-3 px-4">Course & Batch</th>
-                  <th className="py-3 px-4 text-center">Lectures Held</th>
-                  <th className="py-3 px-4 text-center">Attended</th>
-                  <th className="py-3 px-4 text-center">Absent</th>
-                  <th className="py-3 px-4">Attendance Rate</th>
-                  <th className="py-3 px-4 text-right">Details</th>
+                  <th className="py-3 px-4 font-medium">Student</th>
+                  <th className="py-3 px-4 font-medium">Course & Batch</th>
+                  <th className="py-3 px-4 font-medium text-center">Lectures Held</th>
+                  <th className="py-3 px-4 font-medium text-center">Attended</th>
+                  <th className="py-3 px-4 font-medium text-center">Absent</th>
+                  <th className="py-3 px-4 font-medium">Attendance Rate</th>
+                  <th className="py-3 px-4 font-medium text-right">Details</th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-slate-100">
@@ -202,7 +146,7 @@ const CollegeAttendancePanel = ({ courses = [] }) => {
                               className="h-9 w-9 rounded-full object-cover border border-slate-200"
                             />
                           ) : (
-                            <div className="flex h-9 w-9 items-center justify-center rounded-full bg-blue-100 text-blue-700 font-bold text-xs uppercase">
+                            <div className="flex h-9 w-9 items-center justify-center rounded-full bg-slate-900 text-orange-400 font-bold text-xs uppercase">
                               {name.slice(0, 2)}
                             </div>
                           )}
