@@ -1,5 +1,4 @@
 import { useMemo, useState } from "react";
-import { FaBookOpen } from "react-icons/fa";
 import { CourseTable } from "./CourseManagementComponents";
 import { EmptyState, StatusBadge } from "../shared/AdminDashboardWidgets";
 
@@ -7,23 +6,16 @@ const fullName = (user) => [user?.first_name, user?.middle_name, user?.last_name
 const shortDate = (value) => value ? new Date(value).toLocaleDateString("en-IN", { day: "2-digit", month: "short", year: "numeric" }) : "N/A";
 
 export const CourseDataPanel = ({ courses, onOpenCourse, isSuperadmin, onEditPricing, onEditDuration, onToggleCourse, onRemoveCourse }) => (
-  <div className="space-y-4">
-    <header className="flex flex-wrap items-center justify-between gap-4 rounded-2xl bg-gradient-to-r from-orange-500 to-orange-400 px-6 py-5 text-slate-900">
-      <div className="flex items-center gap-4">
-        <span className="flex h-12 w-12 items-center justify-center rounded-xl bg-slate-900 text-xl text-orange-400"><FaBookOpen /></span>
-        <div>
-          <h3 className="text-2xl font-black">Courses</h3>
-          <p className="text-sm font-medium">Fees, duration and details of every course.</p>
-        </div>
+  <div className="space-y-5">
+    <header className="flex flex-wrap items-end justify-between gap-4">
+      <div>
+        <h3 className="text-2xl font-semibold tracking-tight text-slate-900">Courses</h3>
+        <p className="mt-1 text-sm text-slate-500">Fees, duration and details of every course.</p>
       </div>
-      <div className="flex gap-3">
-        {[["Total", courses.length], ["Active", courses.filter((course) => course.is_active !== false).length]].map(([label, value]) => (
-          <p key={label} className="rounded-xl bg-white px-5 py-2 text-center">
-            <span className="block text-2xl font-black">{value}</span>
-            <span className="block text-xs text-slate-500">{label}</span>
-          </p>
-        ))}
-      </div>
+      <p className="text-sm text-slate-500">
+        <span className="font-semibold text-slate-900">{courses.length}</span> total,{" "}
+        <span className="font-semibold text-emerald-600">{courses.filter((course) => course.is_active !== false).length}</span> active
+      </p>
     </header>
     <CourseTable courses={courses} onOpenCourse={onOpenCourse} isSuperadmin={isSuperadmin} onEditPricing={onEditPricing} onEditDuration={onEditDuration} onToggleCourse={onToggleCourse} onRemoveCourse={onRemoveCourse} />
   </div>
@@ -74,6 +66,8 @@ export const BatchDataPanel = ({
   );
 };
 
+// Shared helper: other files may import it from here.
+// eslint-disable-next-line react-refresh/only-export-components
 export const withCourse = (batches, courses = []) =>
   batches.map((batch) => ({
     ...batch,
