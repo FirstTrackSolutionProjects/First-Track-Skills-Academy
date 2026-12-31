@@ -1,28 +1,21 @@
 import { useState } from "react";
 import { toast } from "react-toastify";
-import { FaCheck, FaEllipsisH, FaSpinner, FaTimes } from "react-icons/fa";
+import { FaCheck, FaSpinner, FaTimes } from "react-icons/fa";
 import { updateCourseDuration, updateCoursePricing } from "../../../service/courseService";
 import { formatCoursePrice, getCoursePricing } from "../../../utils/coursePricing";
 import { formatCourseDuration } from "../../../utils/courseDuration";
 import { EmptyState } from "../shared/AdminDashboardWidgets";
 
-const button = "whitespace-nowrap rounded-lg border border-slate-300 bg-white px-3 py-1.5 text-sm font-medium text-slate-700 hover:border-slate-900 hover:bg-slate-900 hover:text-white";
-const menuItem = "block w-full px-4 py-2 text-left text-sm hover:bg-slate-50";
-const columns = "lg:grid lg:grid-cols-[minmax(0,1fr)_7rem_10rem_6rem_14rem] lg:items-center lg:gap-4";
+const button = "whitespace-nowrap rounded-md border border-slate-300 bg-white px-2.5 py-1.5 text-xs font-semibold hover:bg-slate-100";
+const columns = "xl:grid xl:grid-cols-[minmax(0,1fr)_6rem_8rem_5rem_27rem] xl:items-center xl:gap-3";
 
 export const CourseTable = ({ courses, onOpenCourse, isSuperadmin, onEditPricing, onEditDuration, onToggleCourse, onRemoveCourse }) => {
   const [search, setSearch] = useState("");
-  const [menuId, setMenuId] = useState(null);
 
   if (!courses.length) return <EmptyState text="No courses found." />;
 
   const term = search.trim().toLowerCase();
   const visible = courses.filter((course) => `${course.title || ""} ${course.category || ""}`.toLowerCase().includes(term));
-  const run = (action, course) => {
-    setMenuId(null);
-    action?.(course);
-  };
-
   return (
     <div className="rounded-xl border border-slate-200 bg-white shadow-sm">
       <div className="border-b border-slate-200 p-4">
@@ -57,26 +50,14 @@ export const CourseTable = ({ courses, onOpenCourse, isSuperadmin, onEditPricing
               <span className="flex items-center gap-2 text-sm text-slate-600">
                 <span className={`h-2 w-2 rounded-full ${active ? "bg-emerald-500" : "bg-slate-300"}`} />{active ? "Active" : "Inactive"}
               </span>
-              <div className="flex items-center gap-2 lg:justify-end">
-                <button type="button" onClick={() => onOpenCourse?.(course)} className={button}>View</button>
+              <div className="flex flex-wrap items-center gap-1.5 xl:flex-nowrap xl:justify-end">
+                <button type="button" onClick={() => onOpenCourse?.(course)} className={`${button} text-slate-700`}>View</button>
                 {isSuperadmin && (
                   <>
-                    <button type="button" onClick={() => onEditPricing?.(course)} className={button}>Edit price</button>
-                    <div className="relative">
-                      <button type="button" aria-label={`More actions for ${course.title}`} aria-expanded={menuId === course.id} onClick={() => setMenuId(menuId === course.id ? null : course.id)} className="flex h-9 w-9 items-center justify-center rounded-lg border border-slate-300 bg-white text-slate-600 hover:bg-slate-100">
-                        <FaEllipsisH />
-                      </button>
-                      {menuId === course.id && (
-                        <>
-                          <button type="button" aria-label="Close menu" onClick={() => setMenuId(null)} className="fixed inset-0 z-10 cursor-default" />
-                          <div className="absolute left-0 top-full z-20 mt-1 w-44 rounded-lg border border-slate-200 bg-white py-1 shadow-lg lg:left-auto lg:right-0">
-                            <button type="button" onClick={() => run(onEditDuration, course)} className={`${menuItem} text-slate-700`}>Edit duration</button>
-                            {onToggleCourse && <button type="button" onClick={() => run(onToggleCourse, course)} className={`${menuItem} text-slate-700`}>{active ? "Disable" : "Enable"}</button>}
-                            {onRemoveCourse && <button type="button" onClick={() => run(onRemoveCourse, course)} className={`${menuItem} text-rose-600`}>Remove</button>}
-                          </div>
-                        </>
-                      )}
-                    </div>
+                    <button type="button" onClick={() => onEditPricing?.(course)} className={`${button} text-slate-700`}>Edit price</button>
+                    <button type="button" onClick={() => onEditDuration?.(course)} className={`${button} text-slate-700`}>Edit duration</button>
+                    {onToggleCourse && <button type="button" onClick={() => onToggleCourse(course)} className={`${button} text-slate-700`}>{active ? "Disable" : "Enable"}</button>}
+                    {onRemoveCourse && <button type="button" onClick={() => onRemoveCourse(course)} className={`${button} text-rose-600`}>Remove</button>}
                   </>
                 )}
               </div>
