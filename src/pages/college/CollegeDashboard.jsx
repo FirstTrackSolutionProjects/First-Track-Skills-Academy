@@ -405,9 +405,9 @@ const PartnerPanel = ({ profile }) => {
 
   return (
     <div className="mx-auto max-w-4xl space-y-5">
-      <header>
-        <h3 className="text-2xl font-semibold tracking-tight text-slate-900">Partner link</h3>
-        <p className="mt-1 text-sm text-slate-500">Students who join through this link are connected to your college.</p>
+      <header className="rounded-2xl bg-[#0d1428] p-6 text-white sm:p-8">
+        <h3 className="text-2xl font-black">Partner link</h3>
+        <p className="mt-1 text-sm text-slate-400">Students who join through this link are connected to your college.</p>
       </header>
       <section className="divide-y divide-slate-200 rounded-xl border border-slate-200 bg-white shadow-sm">
         {[["Student join link", profile.partner_link], ["Partner code", profile.partner_code]].map(([label, value]) => (
@@ -471,21 +471,47 @@ const ProfilePanel = ({ profile, onSave }) => {
 
   return (
     <div className="mx-auto max-w-4xl space-y-5">
-      <section className="flex flex-wrap items-center gap-4 rounded-xl bg-[#0d1428] p-6 text-white">
-        {profile.logo_url ? (
-          <img src={profile.logo_url} alt="" className="h-16 w-16 shrink-0 rounded-xl bg-white object-contain p-1" />
-        ) : (
-          <span className="flex h-16 w-16 shrink-0 items-center justify-center rounded-xl bg-orange-500 text-2xl font-bold uppercase">{profile.college_name?.[0] || "C"}</span>
-        )}
-        <div className="min-w-0 flex-1">
-          <h3 className="break-words text-2xl font-semibold">{profile.college_name}</h3>
-          <p className="text-sm text-slate-400">{[profile.city, profile.state].filter(Boolean).join(", ")}</p>
+      <section className="overflow-hidden rounded-2xl border border-slate-200 bg-white">
+        <div className="h-32 bg-[#0d1428]" />
+        <div className="flex flex-wrap items-end justify-between gap-4 px-6 pb-6">
+          <div className="flex flex-wrap items-end gap-5">
+            <div className="-mt-12 flex h-28 w-28 shrink-0 items-center justify-center overflow-hidden rounded-full border-4 border-white bg-orange-500 text-4xl font-bold uppercase text-white">
+              {profile.logo_url ? <img src={profile.logo_url} alt="" className="h-full w-full bg-white object-contain" /> : profile.college_name?.[0] || "C"}
+            </div>
+            <div className="min-w-0 pt-3">
+              <h3 className="break-words text-2xl font-black text-slate-900">{profile.college_name}</h3>
+              <p className="text-sm text-slate-500">{[profile.city, profile.state].filter(Boolean).join(", ")}</p>
+              <p className="mt-1 text-sm text-slate-600">{profile.contact_number}</p>
+            </div>
+          </div>
+          {!editing && (
+            <button type="button" onClick={startEdit} className="rounded-xl bg-orange-500 px-5 py-3 text-sm font-bold text-slate-950 hover:bg-orange-400">Edit profile</button>
+          )}
         </div>
-        {!editing && (
-          <button type="button" onClick={startEdit} className="rounded-lg bg-orange-500 px-5 py-2.5 text-sm font-semibold text-white hover:bg-orange-600">Edit profile</button>
-        )}
       </section>
 
+      {!editing && (
+        <div className="grid items-start gap-5 lg:grid-cols-[2fr_1fr]">
+          {[
+            ["About the college", [["Address", profile.address], ["City", profile.city], ["State", profile.state], ["Website", profile.website]]],
+            ["Account", [["College code", profile.college_code], ["Contact person", profile.designation], ["Status", profile.status], ["Partner code", profile.partner_code]]],
+          ].map(([title, rows]) => (
+            <section key={title} className="rounded-2xl border border-slate-200 bg-white p-6">
+              <h4 className="font-bold text-slate-900">{title}</h4>
+              <dl className="mt-2 divide-y divide-slate-100 text-sm">
+                {rows.map(([label, value]) => (
+                  <div key={label} className="flex justify-between gap-4 py-3">
+                    <dt className="shrink-0 text-slate-500">{label}</dt>
+                    <dd className="min-w-0 break-all text-right font-semibold text-slate-900">{value || "Not added"}</dd>
+                  </div>
+                ))}
+              </dl>
+            </section>
+          ))}
+        </div>
+      )}
+
+      {editing && (
       <form onSubmit={submit} className="divide-y divide-slate-200 overflow-hidden rounded-xl border border-slate-200 bg-white shadow-sm">
         {sections.map(([title, fields]) => (
           <fieldset key={title} className="p-6">
@@ -528,6 +554,7 @@ const ProfilePanel = ({ profile, onSave }) => {
           </div>
         )}
       </form>
+      )}
     </div>
   );
 };
