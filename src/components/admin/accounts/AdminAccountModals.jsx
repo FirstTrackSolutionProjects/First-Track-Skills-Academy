@@ -1,13 +1,13 @@
 import { useEffect, useState } from "react";
 import { toast } from "react-toastify";
 import { FaBan, FaCheckCircle, FaCloudUploadAlt, FaEdit, FaExclamationTriangle, FaSpinner, FaTag, FaTimes, FaTrashAlt } from "react-icons/fa";
-import { softDeleteBatch, updateBatchStatus } from "../../service/batchService";
-import { softDeleteCourse, updateCourseStatus } from "../../service/courseService";
-import { updateMentorProfile } from "../../service/mentorService";
-import { softDeleteUser, updateStudentProfileByAdmin, updateUserProfile, updateUserStatus } from "../../service/userService";
-import { superadminUserProfileSchema } from "../../validator/adminProfileSchema";
-import { mapZodIssuesToFieldErrors } from "../../validator/validation";
-import uploadProfileImage from "../../services/profileImageUpload";
+import { softDeleteBatch, updateBatchStatus } from "../../../service/batchService";
+import { softDeleteCourse, updateCourseStatus } from "../../../service/courseService";
+import { updateMentorProfile } from "../../../service/mentorService";
+import { softDeleteUser, updateStudentProfileByAdmin, updateUserProfile, updateUserStatus } from "../../../service/userService";
+import { superadminUserProfileSchema } from "../../../validator/adminProfileSchema";
+import { mapZodIssuesToFieldErrors } from "../../../validator/validation";
+import uploadProfileImage from "../../../services/profileImageUpload";
 
 const fullName = (user) => [user?.first_name, user?.middle_name, user?.last_name].filter(Boolean).join(" ");
 export const DetailModal = ({ title, rows, target, onClose, onRefresh, currentUser, onEditPricing }) => {
@@ -491,3 +491,4 @@ const EditUserProfileModal = ({ user, onCancel, onSuccess }) => {
     </div>
   );
 };
+

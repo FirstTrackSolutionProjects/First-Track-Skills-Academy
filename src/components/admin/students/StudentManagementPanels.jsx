@@ -1,8 +1,8 @@
 import { useMemo, useState } from "react";
 import { FaBan, FaBuilding, FaCheckCircle, FaChevronDown, FaEdit, FaEye, FaSpinner, FaTag, FaTimes, FaTrashAlt, FaUsers } from "react-icons/fa";
-import { EmptyState, Panel, Pagination, SelectInput, StatusBadge, StudentEnrollmentTable, StudentMiniTable, TextInput } from "./AdminDashboardWidgets";
+import { EmptyState, Panel, Pagination, SelectInput, StatusBadge, StudentEnrollmentTable, StudentMiniTable, TextInput } from "../shared/AdminDashboardWidgets";
 import { toast } from "react-toastify";
-import { softDeleteUser, updateStudentProfileByAdmin, updateUserStatus } from "../../service/userService";
+import { softDeleteUser, updateStudentProfileByAdmin, updateUserStatus } from "../../../service/userService";
 
 const fullName = (user) => [user?.first_name, user?.middle_name, user?.last_name].filter(Boolean).join(" ");
 
@@ -256,3 +256,4 @@ export const StudentAccountsPanel = ({ studentsPage, loading, canManageOwnerFiel
     </div>
   );
 };
+

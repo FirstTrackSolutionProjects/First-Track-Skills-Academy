@@ -29,9 +29,12 @@ import CollegeOnboarding from "./pages/CollegeOnboarding";
 import StudentOnboarding from "./pages/StudentOnboarding";
 import CourseClasses from "./pages/CourseClasses";
 import PartnerJoin from "./pages/PartnerJoin";
-import AdminDashboard from "./pages/AdminDashboard";
-import CollegeDashboard from "./pages/CollegeDashboard";
-import RoleDashboard from "./pages/RoleDashboard";
+import AdminDashboard from "./pages/admin/AdminDashboard";
+import CollegeDashboard from "./pages/college/CollegeDashboard";
+import RoleDashboard from "./pages/roles/RoleDashboard";
+import StudentDashboard from "./pages/student/StudentDashboard";
+import MentorDashboard from "./pages/mentor/MentorDashboard";
+
 import PartnerEnroll from "./pages/PartnerEnroll";
 import { ToastContainer } from 'react-toastify';
 
@@ -87,6 +90,8 @@ function App() {
         <Route path="/mentor-onboarding" element={<Navigate to="/dashboard" replace />} />
         <Route path="/admin/approvals" element={<Navigate to="/admin-dashboard" replace />} />
         <Route path="/college-dashboard" element={<CollegeDashboard />} />
+        <Route path="/dashboard/student" element={<StudentDashboard />} />
+        <Route path="/dashboard/mentor" element={<MentorDashboard />} />
         <Route path="/dashboard" element={<RoleDashboard />} />
         <Route path="/course/:courseId/classes" element={<CourseClasses />} />
         <Route path="/join/:partnerCode/enroll" element={<PartnerEnroll />} />
@@ -100,3 +105,6 @@ function App() {
 }
 
 export default App;
+
+
+

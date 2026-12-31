@@ -1,10 +1,10 @@
 import { useState } from "react";
 import { toast } from "react-toastify";
 import { FaCheck, FaSpinner, FaTimes } from "react-icons/fa";
-import { updateCourseDuration, updateCoursePricing } from "../../service/courseService";
-import { formatCoursePrice, getCoursePricing } from "../../utils/coursePricing";
-import { formatCourseDuration } from "../../utils/courseDuration";
-import { EmptyState } from "./AdminDashboardWidgets";
+import { updateCourseDuration, updateCoursePricing } from "../../../service/courseService";
+import { formatCoursePrice, getCoursePricing } from "../../../utils/coursePricing";
+import { formatCourseDuration } from "../../../utils/courseDuration";
+import { EmptyState } from "../shared/AdminDashboardWidgets";
 const actionButton = "rounded-lg px-3 py-1.5 text-xs font-bold transition";
 const columns = "lg:grid lg:grid-cols-[minmax(0,1fr)_7rem_11rem_6rem_15rem] lg:items-center lg:gap-4";
 
@@ -244,3 +244,4 @@ export const EditCoursePricingModal = ({ course, onClose, onSuccess }) => {
     </div>
   );
 };
+
