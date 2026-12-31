@@ -19,6 +19,7 @@ import { OperationsPanel } from "../operations/OperationsPanel";
 import { StudentAllocationPanel } from "../batches/StudentAllocationPanel";
 import { getAdminRows, getMentorRows, getStudentRows, getCourseRows, getBatchRows, adminMenuRouteSlugs, fullName } from "../admins/adminDashboardConfig";
 import { ensureAcademyMentorRoster } from "../../../service/mentorService";
+import { softDeleteCourse, updateCourseStatus } from "../../../service/courseService";
 import { logoutUser } from "../../../service/authService";
 import { softDeleteUser, updateUserStatus } from "../../../service/userService";
 import { toast } from "react-toastify";
@@ -137,6 +138,26 @@ export default function AdminDashboardContent({ data, ui, actions, forms }) {
                   isSuperadmin={isSuperadmin}
                   onEditPricing={(course) => setSelectedCourseForPricing(course)}
                   onEditDuration={(course) => setSelectedCourseForDuration(course)}
+                  onToggleCourse={async (course) => {
+                    const isActive = course.is_active !== false;
+                    try {
+                      await updateCourseStatus(course.id, { is_active: !isActive });
+                      toast.success(isActive ? "Course disabled." : "Course enabled.");
+                      await loadBaseData(false);
+                    } catch (error) {
+                      toast.error(error.response?.data?.message || error.message || "Could not update course status");
+                    }
+                  }}
+                  onRemoveCourse={async (course) => {
+                    if (!window.confirm(`Remove ${course.title}? Existing enrollment and payment history will be retained.`)) return;
+                    try {
+                      await softDeleteCourse(course.id);
+                      toast.success("Course removed.");
+                      await loadBaseData(false);
+                    } catch (error) {
+                      toast.error(error.response?.data?.message || error.message || "Could not remove course");
+                    }
+                  }}
                   onOpenCourse={(course) =>
                     openDetail("Course Details", getCourseRows(course), {
                       type: "COURSE",

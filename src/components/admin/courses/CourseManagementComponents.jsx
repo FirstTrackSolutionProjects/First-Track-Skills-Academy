@@ -1,14 +1,14 @@
 import { useState } from "react";
 import { toast } from "react-toastify";
-import { FaCheck, FaSpinner, FaTimes } from "react-icons/fa";
+import { FaBan, FaCheck, FaCheckCircle, FaSpinner, FaTimes, FaTrashAlt } from "react-icons/fa";
 import { updateCourseDuration, updateCoursePricing } from "../../../service/courseService";
 import { formatCoursePrice, getCoursePricing } from "../../../utils/coursePricing";
 import { formatCourseDuration } from "../../../utils/courseDuration";
 import { EmptyState } from "../shared/AdminDashboardWidgets";
 const actionButton = "rounded-lg px-3 py-1.5 text-xs font-bold transition";
-const columns = "lg:grid lg:grid-cols-[minmax(0,1fr)_7rem_11rem_6rem_15rem] lg:items-center lg:gap-4";
+const columns = "lg:grid lg:grid-cols-[minmax(0,1fr)_7rem_11rem_6rem_minmax(23rem,auto)] lg:items-center lg:gap-4";
 
-export const CourseTable = ({ courses, onOpenCourse, isSuperadmin, onEditPricing, onEditDuration }) =>
+export const CourseTable = ({ courses, onOpenCourse, isSuperadmin, onEditPricing, onEditDuration, onToggleCourse, onRemoveCourse }) =>
   courses.length ? (
     <div className="overflow-hidden rounded-xl border border-slate-200 bg-white">
       <div className={`hidden bg-slate-900 px-5 py-3 text-xs font-bold text-white ${columns}`}>
@@ -38,8 +38,10 @@ export const CourseTable = ({ courses, onOpenCourse, isSuperadmin, onEditPricing
               <div className="flex flex-wrap gap-1 lg:justify-end">
                 {isSuperadmin && (
                   <>
-                    <button type="button" onClick={() => onEditPricing?.(course)} className={`${actionButton} bg-orange-500 text-white hover:bg-orange-600`}>Pricing</button>
-                    <button type="button" onClick={() => onEditDuration?.(course)} className={`${actionButton} bg-indigo-600 text-white hover:bg-indigo-700`}>Duration</button>
+                    <button type="button" onClick={() => onEditPricing?.(course)} className={`${actionButton} bg-orange-500 text-white hover:bg-orange-600`}>Edit price</button>
+                    <button type="button" onClick={() => onEditDuration?.(course)} className={`${actionButton} bg-indigo-600 text-white hover:bg-indigo-700`}>Edit duration</button>
+                    {onToggleCourse && <button type="button" onClick={() => onToggleCourse(course)} className={`${actionButton} inline-flex items-center gap-1.5 ${active ? "border border-amber-300 bg-amber-50 text-amber-800 hover:bg-amber-100" : "border border-emerald-300 bg-emerald-50 text-emerald-800 hover:bg-emerald-100"}`}>{active ? <FaBan /> : <FaCheckCircle />}{active ? "Disable" : "Enable"}</button>}
+                    {onRemoveCourse && <button type="button" onClick={() => onRemoveCourse(course)} className={`${actionButton} inline-flex items-center gap-1.5 border border-rose-200 bg-rose-50 text-rose-700 hover:bg-rose-100`}><FaTrashAlt />Remove</button>}
                   </>
                 )}
                 <button type="button" onClick={() => onOpenCourse?.(course)} className={`${actionButton} bg-emerald-600 text-white hover:bg-emerald-700`}>View</button>

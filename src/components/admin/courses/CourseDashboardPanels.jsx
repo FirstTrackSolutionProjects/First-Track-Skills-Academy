@@ -6,7 +6,7 @@ import { EmptyState, StatusBadge } from "../shared/AdminDashboardWidgets";
 const fullName = (user) => [user?.first_name, user?.middle_name, user?.last_name].filter(Boolean).join(" ");
 const shortDate = (value) => value ? new Date(value).toLocaleDateString("en-IN", { day: "2-digit", month: "short", year: "numeric" }) : "N/A";
 
-export const CourseDataPanel = ({ courses, onOpenCourse, isSuperadmin, onEditPricing, onEditDuration }) => (
+export const CourseDataPanel = ({ courses, onOpenCourse, isSuperadmin, onEditPricing, onEditDuration, onToggleCourse, onRemoveCourse }) => (
   <div className="space-y-4">
     <header className="flex flex-wrap items-center justify-between gap-4 rounded-2xl bg-gradient-to-r from-orange-500 to-orange-400 px-6 py-5 text-slate-900">
       <div className="flex items-center gap-4">
@@ -25,7 +25,7 @@ export const CourseDataPanel = ({ courses, onOpenCourse, isSuperadmin, onEditPri
         ))}
       </div>
     </header>
-    <CourseTable courses={courses} onOpenCourse={onOpenCourse} isSuperadmin={isSuperadmin} onEditPricing={onEditPricing} onEditDuration={onEditDuration} />
+    <CourseTable courses={courses} onOpenCourse={onOpenCourse} isSuperadmin={isSuperadmin} onEditPricing={onEditPricing} onEditDuration={onEditDuration} onToggleCourse={onToggleCourse} onRemoveCourse={onRemoveCourse} />
   </div>
 );
 
