@@ -5,11 +5,7 @@ import {
   FaBars,
   FaBookOpen,
   FaCalendarCheck,
-  FaChartBar,
-  FaChevronDown,
-  FaClock,
   FaEye,
-  FaFolderOpen,
   FaHome,
   FaLink,
   FaSignOutAlt,
@@ -62,11 +58,6 @@ const CollegeDashboard = () => {
   const [dashboard, setDashboard] = useState(null);
   const [loading, setLoading] = useState(true);
   const [activeMenu, setActiveMenu] = useState("Dashboard");
-  const [openSections, setOpenSections] = useState({
-    Overview: true,
-    Courses: false,
-    College: false,
-  });
   const [selectedCourse, setSelectedCourse] = useState(null);
   const [selectedStudent, setSelectedStudent] = useState(null);
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
@@ -166,10 +157,6 @@ const CollegeDashboard = () => {
     setMobileMenuOpen(false);
   };
 
-  const toggleSection = (title) => {
-    setOpenSections((prev) => ({ ...prev, [title]: !prev[title] }));
-  };
-
   return (
     <div className="min-h-screen bg-[#f3f6fa] text-slate-950">
       {/* Mobile Drawer Backdrop */}
@@ -180,221 +167,51 @@ const CollegeDashboard = () => {
         />
       )}
 
-      {/* Sidebar Drawer on Mobile / Fixed Sidebar on Desktop */}
-      <aside
-        className={`fixed top-0 left-0 z-50 h-screen w-[275px] lg:w-[255px] bg-white border-r border-slate-200 flex flex-col shadow-2xl transition-transform duration-300 ease-in-out lg:z-30 lg:translate-x-0 lg:shadow-none lg:border-b-0 ${
-          mobileMenuOpen ? "translate-x-0" : "-translate-x-full"
-        }`}
-      >
-        {/* Pinned Top: Logo & Navigation Shortcuts */}
-        <div className="shrink-0 p-4 sm:p-5 pb-3 border-b border-slate-100">
-          <div className="flex items-center justify-between mb-4">
-            <Link
-              to="/"
-              onClick={() => setMobileMenuOpen(false)}
-              className="group block"
-              title="Go to Website Homepage"
-            >
-              <div className="flex items-center gap-2.5 sm:gap-3">
-                <img
-                  src="/images/companylogo.jpg"
-                  alt="First Track"
-                  className="h-10 w-10 rounded-full border-2 border-orange-500 object-cover shadow-sm transition group-hover:scale-105 shrink-0"
-                />
-                <div className="min-w-0">
-                  <h1 className="text-sm sm:text-base font-extrabold text-gray-900 transition group-hover:text-orange-500 leading-tight">
-                    First Track <span className="text-orange-500">Skills Academy</span>
-                  </h1>
-                  <p className="text-[11px] font-semibold text-slate-500">College Portal</p>
-                </div>
+      {/* Sidebar */}
+      <aside className={`fixed left-0 top-0 z-50 flex h-screen w-[255px] flex-col bg-[#0d1428] text-white transition-transform duration-300 lg:z-30 lg:translate-x-0 ${mobileMenuOpen ? "translate-x-0" : "-translate-x-full"}`}>
+        <div className="shrink-0 border-b border-white/10 p-5">
+          <div className="flex items-center justify-between gap-2">
+            <Link to="/" className="flex min-w-0 items-center gap-3" title="Go to homepage">
+              <img src="/images/companylogo.jpg" alt="First Track" className="h-12 w-12 shrink-0 rounded-full border-2 border-orange-500 object-cover" />
+              <div>
+                <p className="text-sm font-extrabold leading-tight">First Track<br /><span className="text-orange-500">Skills Academy</span></p>
+                <p className="text-[11px] text-slate-400">College Portal</p>
               </div>
             </Link>
-
-            {/* Mobile close button */}
-            <button
-              type="button"
-              onClick={() => setMobileMenuOpen(false)}
-              className="lg:hidden rounded-lg p-2 text-slate-500 hover:bg-slate-100 hover:text-slate-800 transition"
-              aria-label="Close menu"
-            >
-              <FaTimes className="text-lg" />
-            </button>
+            <button type="button" onClick={() => setMobileMenuOpen(false)} aria-label="Close menu" className="rounded-lg p-2 text-slate-300 hover:bg-white/10 lg:hidden"><FaTimes /></button>
           </div>
-
-          <div className="space-y-1.5">
-            <Link
-              to="/"
-              onClick={() => setMobileMenuOpen(false)}
-              className="flex items-center justify-center gap-2 rounded-xl border border-orange-200 bg-orange-50 px-3 py-2 text-xs font-bold text-orange-700 shadow-2xs transition hover:bg-orange-100 hover:text-orange-800"
-            >
-              <FaHome className="text-sm text-orange-500" />
-              Back to Homepage
-            </Link>
-            <div className="grid grid-cols-2 gap-1.5 text-xs">
-              <Link
-                to="/courses"
-                onClick={() => setMobileMenuOpen(false)}
-                className="flex items-center justify-center gap-1 rounded-xl border border-slate-200 bg-slate-50 py-1.5 font-bold text-slate-700 hover:border-orange-300 hover:bg-orange-50 hover:text-orange-600 transition shadow-2xs"
-              >
-                Courses
-              </Link>
-              <Link
-                to="/career"
-                onClick={() => setMobileMenuOpen(false)}
-                className="flex items-center justify-center gap-1 rounded-xl border border-slate-200 bg-slate-50 py-1.5 font-bold text-slate-700 hover:border-orange-300 hover:bg-orange-50 hover:text-orange-600 transition shadow-2xs"
-              >
-                Career
-              </Link>
-            </div>
-          </div>
-        </div>
-
-        {/* Scrollable Middle: Navigation Menu */}
-        <div className="flex-1 min-h-0 overflow-y-auto px-4 sm:px-5 py-4">
-          <nav className="space-y-3">
-            {menuSections.map((section) => (
-              <SidebarSection
-                key={section.title}
-                section={section}
-                activeMenu={activeMenu}
-                isOpen={openSections[section.title]}
-                onToggle={toggleSection}
-                onMenuClick={handleMenuClick}
-              />
+          <div className="mt-4 grid grid-cols-3 gap-1 rounded-xl bg-black/20 p-1 text-center text-xs font-semibold text-slate-300">
+            {[["Home", "/"], ["Courses", "/courses"], ["Career", "/career"]].map(([label, to]) => (
+              <Link key={to} to={to} className="rounded-lg py-2 hover:bg-white/10 hover:text-white">{label}</Link>
             ))}
-          </nav>
+          </div>
         </div>
 
-        {/* Pinned Bottom: Logout Button (ALWAYS VISIBLE) */}
-        <div className="shrink-0 border-t border-slate-200 p-3 sm:p-4 bg-white shadow-xs">
-          <button
-            type="button"
-            onClick={() => {
-              setMobileMenuOpen(false);
-              logoutUser();
-            }}
-            className="flex h-11 w-full items-center justify-center gap-2.5 rounded-xl px-4 text-sm font-bold text-red-600 bg-red-50 hover:bg-red-100 hover:text-red-700 transition shadow-2xs cursor-pointer"
-          >
-            <FaSignOutAlt className="text-base shrink-0" />
-            <span>Logout</span>
+        <nav className="min-h-0 flex-1 space-y-4 overflow-y-auto px-4 py-4">
+          {menuSections.map((section) => (
+            <SidebarSection key={section.title} section={section} activeMenu={activeMenu} onMenuClick={handleMenuClick} />
+          ))}
+        </nav>
+
+        <div className="shrink-0 border-t border-white/10 p-4">
+          <button type="button" onClick={() => logoutUser()} className="flex h-11 w-full items-center justify-center gap-2 rounded-xl border border-rose-400/20 bg-rose-500/10 text-sm font-bold text-rose-300 hover:bg-rose-500/20">
+            <FaSignOutAlt /> Logout
           </button>
         </div>
       </aside>
 
       <div className="lg:ml-[255px]">
-        <header className="sticky top-0 z-20 border-b border-orange-100 bg-white/95 backdrop-blur-md px-3 sm:px-6 py-2.5 sm:py-3.5 shadow-2xs">
-          <div className="flex items-center justify-between gap-2.5 sm:gap-4">
-            {/* Left: Mobile Hamburger & Brand (< lg) / Desktop Panel Heading (lg+) */}
-            <div className="flex min-w-0 items-center gap-2.5 sm:gap-4">
-              {/* Mobile Burger Menu Button */}
-              <button
-                type="button"
-                onClick={() => setMobileMenuOpen(true)}
-                aria-label="Open Navigation Menu"
-                className="lg:hidden flex h-9 w-9 sm:h-10 sm:w-10 shrink-0 items-center justify-center rounded-xl border border-orange-200 bg-orange-50 text-orange-700 hover:bg-orange-100 hover:text-orange-800 transition shadow-2xs"
-              >
-                <FaBars className="text-base sm:text-lg" />
-              </button>
-
-              {/* Mobile / Tablet Brand (< lg) */}
-              <Link to="/" className="lg:hidden flex items-center gap-2 sm:gap-2.5 shrink-0" title="First Track Skills Academy">
-                <img
-                  src="/images/companylogo.jpg"
-                  alt="First Track"
-                  className="h-8 w-8 sm:h-9 sm:w-9 rounded-full border-2 border-orange-500 object-cover shadow-2xs"
-                />
-                <div className="leading-tight">
-                  <div className="text-xs sm:text-sm font-black text-gray-900 leading-tight">
-                    First Track <span className="text-orange-500 font-extrabold">Skills Academy</span>
-                  </div>
-                  <p className="text-[10px] font-semibold text-gray-400 hidden sm:block">
-                    Learn • Grow • Succeed
-                  </p>
-                </div>
-              </Link>
-
-              {/* Desktop Active Menu & Panel Info (Visible on lg: 1024px+) */}
-              <div className="hidden lg:flex items-center gap-3">
-                <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl border border-orange-200 bg-orange-50 text-xl text-orange-600 shadow-2xs">
-                  <FaChartBar />
-                </div>
-                <div>
-                  <span className="inline-block bg-orange-100 text-orange-700 border border-orange-200 px-2.5 py-0.5 rounded-full text-[10px] font-bold tracking-wider uppercase">
-                    COLLEGE PANEL
-                  </span>
-                  <h2 className="text-xl sm:text-2xl font-bold text-gray-900 leading-tight mt-0.5">
-                    {activeMenu}
-                  </h2>
-                </div>
-              </div>
+        <header className="sticky top-0 z-20 flex items-center justify-between gap-3 border-b border-slate-200 bg-white/95 px-4 py-3 backdrop-blur sm:px-6">
+          <div className="flex min-w-0 items-center gap-3">
+            <button type="button" onClick={() => setMobileMenuOpen(true)} aria-label="Open menu" className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border border-slate-200 text-slate-700 lg:hidden"><FaBars /></button>
+            <div className="min-w-0">
+              <h2 className="truncate text-xl font-bold text-slate-900">{activeMenu}</h2>
+              <p className="text-xs text-slate-500">College Panel</p>
             </div>
-
-            {/* Right: Mobile Section Pill & Actions (< lg) / Desktop Quick Links (lg+) */}
-            <div className="flex items-center gap-1.5 sm:gap-2.5 shrink-0">
-              {/* Mobile Right Controls (< lg) */}
-              <div className="lg:hidden flex items-center gap-1.5 sm:gap-2">
-                <span className="inline-flex items-center px-2 sm:px-2.5 py-1 rounded-full text-[11px] sm:text-xs font-bold bg-orange-100 text-orange-800 border border-orange-200/80 truncate max-w-[90px] xs:max-w-[120px] sm:max-w-[160px] shadow-2xs">
-                  {activeMenu}
-                </span>
-                <Link
-                  to="/"
-                  className="flex h-9 w-9 items-center justify-center rounded-xl border border-orange-200 bg-orange-50 text-orange-700 hover:bg-orange-100 hover:text-orange-800 transition shadow-2xs shrink-0"
-                  title="Return to Website Homepage"
-                >
-                  <FaHome className="text-sm text-orange-600" />
-                </Link>
-                <button
-                  type="button"
-                  onClick={logoutUser}
-                  className="flex h-9 w-9 items-center justify-center rounded-xl border border-red-200 bg-red-50 text-red-600 hover:bg-red-100 hover:text-red-700 transition shadow-2xs shrink-0 cursor-pointer"
-                  title="Logout"
-                  aria-label="Logout"
-                >
-                  <FaSignOutAlt className="text-sm" />
-                </button>
-                <span className="hidden sm:inline-flex items-center rounded-full border border-orange-200 bg-orange-50/70 px-2.5 py-1 text-xs font-bold text-orange-700">
-                  {auth.user.role}
-                </span>
-              </div>
-
-              {/* Desktop Quick Links (lg+) */}
-              <div className="hidden lg:flex items-center gap-2.5">
-                <Link
-                  to="/"
-                  className="flex items-center gap-1.5 rounded-xl border border-orange-200 bg-orange-50 px-3.5 py-2 text-xs font-bold text-orange-700 shadow-2xs transition hover:bg-orange-100 hover:text-orange-800"
-                  title="Return to Website Homepage"
-                >
-                  <FaHome className="text-orange-500" />
-                  <span>Homepage</span>
-                </Link>
-                <Link
-                  to="/courses"
-                  className="flex items-center gap-1.5 rounded-xl border border-slate-200 bg-slate-50 px-3.5 py-2 text-xs font-bold text-slate-700 shadow-2xs transition hover:border-orange-300 hover:bg-orange-50 hover:text-orange-600"
-                  title="Browse Courses"
-                >
-                  <span>Courses</span>
-                </Link>
-                <Link
-                  to="/career"
-                  className="flex items-center gap-1.5 rounded-xl border border-slate-200 bg-slate-50 px-3.5 py-2 text-xs font-bold text-slate-700 shadow-2xs transition hover:border-orange-300 hover:bg-orange-50 hover:text-orange-600"
-                  title="Explore Career Portal"
-                >
-                  <span>Career</span>
-                </Link>
-                <div className="rounded-full border border-orange-200 bg-orange-50/70 px-3.5 py-1.5 text-xs font-bold text-orange-700 shadow-2xs">
-                  {auth.user.role}
-                </div>
-                <button
-                  type="button"
-                  onClick={logoutUser}
-                  className="flex items-center gap-1.5 rounded-xl border border-red-200 bg-red-50 px-3.5 py-2 text-xs font-bold text-red-600 shadow-2xs transition hover:bg-red-100 hover:text-red-700 shrink-0 cursor-pointer"
-                  title="Logout of account"
-                >
-                  <FaSignOutAlt />
-                  <span>Logout</span>
-                </button>
-              </div>
-            </div>
+          </div>
+          <div className="flex min-w-0 items-center gap-3 rounded-full bg-[#0d1428] py-1.5 pl-1.5 pr-4 text-white">
+            <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-orange-500 text-sm font-bold uppercase">{profile.college_name?.[0] || "C"}</span>
+            <span className="max-w-[140px] truncate text-sm font-semibold">{profile.college_name}</span>
           </div>
         </header>
 
@@ -404,9 +221,8 @@ const CollegeDashboard = () => {
               <HeroPanel
                 profile={profile}
                 metrics={dashboard.metrics}
-                onConfigurePayment={() => setActiveMenu("Partner Link")}
+                onOpenPartner={() => setActiveMenu("Partner Link")}
               />
-              <MetricSection dashboard={dashboard} />
               <CourseSummary courses={dashboard.courses} onOpenCourse={openCourse} />
             </>
           )}
@@ -455,115 +271,74 @@ const CollegeDashboard = () => {
   );
 };
 
-const HeroPanel = ({ profile, metrics }) => (
-  <section className="bg-white border border-slate-200 rounded-lg shadow-sm p-4 sm:p-6">
-    <div className="grid xl:grid-cols-[minmax(0,1fr)_minmax(280px,520px)] gap-6 items-center">
-      <div>
-        <span className="inline-flex items-center gap-2 bg-blue-50 text-blue-700 border border-blue-100 rounded-full px-4 py-2 text-sm font-bold">
-          <FaChartBar />
-          LIVE COLLEGE OPERATIONS
-        </span>
-        <h1 className="break-words text-3xl font-bold mt-6 sm:text-4xl">{profile.college_name}</h1>
-        <p className="text-lg text-slate-600 mt-4">
-          Monitor enrolled students, course movement, batch activity, and partner link performance.
-        </p>
-      </div>
-
-      <div className="grid sm:grid-cols-2 gap-3">
-        <MiniMetric label="TOTAL STUDENTS" value={metrics.total_students} tone="blue" />
-        <MiniMetric label="COURSES" value={metrics.total_courses} tone="green" />
-        <MiniMetric label="BATCHES" value={metrics.active_batches} tone="amber" />
-        <MiniMetric label="STATUS" value={profile.status} tone="violet" />
-      </div>
-    </div>
-  </section>
-);
-
-const MiniMetric = ({ label, value, tone }) => {
-  const styles = {
-    blue: "bg-blue-50 border-blue-100 text-blue-700",
-    green: "bg-emerald-50 border-emerald-100 text-emerald-700",
-    amber: "bg-amber-50 border-amber-100 text-amber-700",
-    violet: "bg-indigo-50 border-indigo-100 text-indigo-700",
+const HeroPanel = ({ profile, metrics, onOpenPartner }) => {
+  const copyLink = async () => {
+    try {
+      await navigator.clipboard.writeText(profile.partner_link);
+      toast.success("Partner link copied");
+    } catch {
+      toast.error("Could not copy the link");
+    }
   };
+  const stats = [
+    ["Students", metrics.total_students, FaUsers],
+    ["Courses with students", metrics.total_courses, FaBookOpen],
+    ["Active batch timings", metrics.active_batches, FaCalendarCheck],
+  ];
 
   return (
-    <div className={`border rounded-lg p-4 ${styles[tone]}`}>
-      <p className="text-sm font-semibold">{label}</p>
-      <p className="text-2xl font-bold mt-2">{value}</p>
-    </div>
-  );
-};
-
-const MetricSection = ({ dashboard }) => (
-  <Panel icon={<FaFolderOpen />} title="Course And Student Metrics">
-    <div className="grid gap-5 md:grid-cols-3">
-      <MetricCard label="TOTAL STUDENTS" value={dashboard.metrics.total_students} icon={<FaUsers />} tone="blue" />
-      <MetricCard label="COURSES WITH STUDENTS" value={dashboard.metrics.total_courses} icon={<FaBookOpen />} tone="green" />
-      <MetricCard label="ACTIVE BATCH TIMINGS" value={dashboard.metrics.active_batches} icon={<FaClock />} tone="amber" />
-    </div>
-  </Panel>
-);
-
-const MetricCard = ({ label, value, icon, tone }) => {
-  const styles = {
-    blue: "text-blue-700 bg-blue-50 border-blue-100",
-    green: "text-emerald-700 bg-emerald-50 border-emerald-100",
-    amber: "text-amber-700 bg-amber-50 border-amber-100",
-  };
-
-  return (
-    <div className="border border-slate-200 rounded-lg p-5 shadow-sm bg-white">
-      <div className="flex items-start justify-between gap-4">
-        <div>
-          <p className="text-sm font-bold tracking-wide text-slate-500">{label}</p>
-          <p className="text-4xl font-bold mt-4">{value}</p>
+    <div className="space-y-4">
+      <section className="relative overflow-hidden rounded-3xl bg-[#0d1428] p-6 text-white sm:p-8">
+        <div aria-hidden="true" className="pointer-events-none absolute -bottom-40 -right-20 h-80 w-[30rem] rounded-full border-2 border-orange-500/30" />
+        <div className="relative">
+          <p className="text-sm font-semibold text-orange-400">Welcome</p>
+          <h1 className="mt-1 break-words text-3xl font-black tracking-tight sm:text-4xl">{profile.college_name}</h1>
+          <p className="mt-2 text-sm text-slate-400">Track your students, their courses and batches.</p>
+          <div className="mt-6 flex flex-wrap gap-2">
+            <button type="button" onClick={copyLink} disabled={!profile.partner_link} className="inline-flex items-center gap-2 rounded-full bg-orange-500 px-5 py-2.5 text-sm font-bold text-slate-950 hover:bg-orange-400 disabled:opacity-50">
+              <FaLink /> Copy student join link
+            </button>
+            <button type="button" onClick={onOpenPartner} className="rounded-full border border-white/15 px-5 py-2.5 text-sm font-bold hover:bg-white/10">Partner details</button>
+          </div>
         </div>
-        <div className={`h-14 w-14 rounded-xl border flex items-center justify-center text-2xl ${styles[tone]}`}>
-          {icon}
-        </div>
-      </div>
-    </div>
-  );
-};
+      </section>
 
-const SidebarSection = ({ section, activeMenu, isOpen, onToggle, onMenuClick }) => (
-  <div>
-    <button
-      onClick={() => onToggle(section.title)}
-      className="flex w-full items-center justify-between rounded-md px-3 py-2 text-xs font-bold uppercase tracking-[0.18em] text-slate-500 hover:bg-slate-50"
-    >
-      <span className="flex items-center gap-2">
-        {section.icon}
-        {section.title}
-      </span>
-      <FaChevronDown className={`transition ${isOpen ? "rotate-180" : ""}`} />
-    </button>
-    {isOpen && (
-      <div className="mt-1 grid gap-1.5">
-        {section.items.map((item) => (
-          <button
-            key={item.name}
-            onClick={() => onMenuClick(item.name)}
-            className={`flex items-center gap-3 rounded-md px-4 py-3 text-left text-sm font-semibold transition ${
-              activeMenu === item.name
-                ? "bg-orange-50 text-orange-600 font-bold border-r-4 border-orange-500"
-                : "text-slate-800 hover:bg-slate-100"
-            }`}
-          >
-            <span className="text-base">{item.icon}</span>
-            {item.name}
-          </button>
+      <section className="grid gap-px overflow-hidden rounded-2xl border border-slate-200 bg-slate-200 sm:grid-cols-3">
+        {stats.map(([label, value, Icon]) => (
+          <div key={label} className="flex items-center gap-4 bg-white p-5">
+            <span className="flex h-12 w-12 items-center justify-center rounded-xl bg-orange-50 text-lg text-orange-600"><Icon /></span>
+            <div>
+              <p className="text-sm text-slate-500">{label}</p>
+              <p className="text-3xl font-black tabular-nums text-slate-900">{value}</p>
+            </div>
+          </div>
         ))}
-      </div>
-    )}
+      </section>
+    </div>
+  );
+};
+
+const SidebarSection = ({ section, activeMenu, onMenuClick }) => (
+  <div>
+    <p className="px-3 pb-1.5 text-xs font-semibold text-slate-500">{section.title}</p>
+    <div className="grid gap-1">
+      {section.items.map((item) => (
+        <button key={item.name} type="button" onClick={() => onMenuClick(item.name)} className={`flex items-center gap-3 rounded-xl px-3 py-2.5 text-left text-sm font-semibold transition ${activeMenu === item.name ? "bg-orange-500 text-slate-950" : "text-slate-300 hover:bg-white/10 hover:text-white"}`}>
+          <span className="text-base">{item.icon}</span>
+          {item.name}
+        </button>
+      ))}
+    </div>
   </div>
 );
 
 const CourseSummary = ({ courses, onOpenCourse }) => (
   <Panel icon={<FaBookOpen />} title="Courses">
     {courses.length === 0 ? (
-      <p className="text-slate-600">No students enrolled yet.</p>
+      <div className="rounded-xl border border-dashed border-slate-300 p-10 text-center">
+        <p className="font-semibold text-slate-900">No students enrolled yet</p>
+        <p className="mt-1 text-sm text-slate-500">Share your student join link. Courses appear here once students enroll.</p>
+      </div>
     ) : (
       <div className="grid md:grid-cols-2 xl:grid-cols-3 gap-4">
         {courses.map((course) => (
@@ -673,7 +448,7 @@ const InfoBox = ({ label, value }) => (
 );
 
 const Panel = ({ icon, title, children }) => (
-  <section className="bg-white border border-slate-200 rounded-lg shadow-sm p-4 sm:p-6">
+  <section className="bg-white border border-slate-200 rounded-2xl p-4 sm:p-6">
     <div className="flex min-w-0 items-center gap-4 mb-6">
       <div className="h-11 w-11 shrink-0 rounded-lg bg-slate-100 text-slate-700 flex items-center justify-center text-lg">
         {icon}
@@ -817,7 +592,7 @@ const StudentTable = ({ students, showCourse, onOpenStudent }) => {
 };
 
 const getStudentDetailRows = (student) => {
-  const phone = student.phone_number || student.phone || "+91 91234 65569";
+  const phone = student.phone_number || student.phone || "N/A";
   const gender = student.gender || "N/A";
   const dob = student.dob ? student.dob.toString().slice(0, 10) : "N/A";
   const qualification = student.qualification || "N/A";
@@ -909,4 +684,3 @@ const StudentDetailModal = ({ student, onClose }) => {
 };
 
 export default CollegeDashboard;
-
