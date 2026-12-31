@@ -29,8 +29,8 @@ const PaymentTransactionsPanel = () => {
   const [search, setSearch] = useState("");
   const [statusFilter, setStatusFilter] = useState("ALL");
   const [typeFilter, setTypeFilter] = useState("ALL");
-  const page = 1;
-  const [limit] = useState(25);
+  const [page, setPage] = useState(1);
+  const limit = 10;
 
   const fetchTransactions = useCallback(async () => {
     try {
@@ -87,6 +87,13 @@ const PaymentTransactionsPanel = () => {
     return { successCount, pendingCount, individualCount, cohortCount };
   }, [transactions]);
 
+  const totalPages = Math.max(1, Math.ceil(totalCount / limit));
+  const goToPage = (next) => {
+    setLoading(true);
+    setPage(next);
+  };
+  const pageButton = "rounded-lg border border-slate-300 bg-white px-4 py-2 text-sm font-medium text-slate-700 hover:bg-slate-50 disabled:cursor-not-allowed disabled:opacity-40";
+
   return (
     <div className="space-y-6">
       <header className="flex flex-wrap items-center justify-between gap-4">
@@ -103,8 +110,8 @@ const PaymentTransactionsPanel = () => {
         {[
           ["Total revenue", `₹${Number(totalRevenue || 0).toLocaleString("en-IN")}`, "text-emerald-600"],
           ["All transactions", totalCount],
-          ["Individual (shown below)", metrics.individualCount],
-          ["Cohort (shown below)", metrics.cohortCount],
+          ["Individual (this page)", metrics.individualCount],
+          ["Cohort (this page)", metrics.cohortCount],
         ].map(([label, value, tone]) => (
           <div key={label} className="bg-white p-5">
             <p className="text-sm text-slate-500">{label}</p>
@@ -116,15 +123,15 @@ const PaymentTransactionsPanel = () => {
       <div className="flex flex-wrap items-center gap-3">
         <div className="relative min-w-[220px] flex-1">
           <FaSearch className="absolute left-3 top-1/2 -translate-y-1/2 text-xs text-slate-400" />
-          <input type="search" aria-label="Search transactions" placeholder="Search by student name or email" value={search} onChange={(e) => setSearch(e.target.value)} className="h-10 w-full rounded-lg border border-slate-300 bg-white pl-9 pr-3 text-sm outline-none focus:border-orange-500 focus:ring-2 focus:ring-orange-100" />
+          <input type="search" aria-label="Search transactions" placeholder="Search by student name or email" value={search} onChange={(e) => { setSearch(e.target.value); setPage(1); }} className="h-10 w-full rounded-lg border border-slate-300 bg-white pl-9 pr-3 text-sm outline-none focus:border-orange-500 focus:ring-2 focus:ring-orange-100" />
         </div>
-        <select aria-label="Filter by status" value={statusFilter} onChange={(e) => setStatusFilter(e.target.value)} className="h-10 rounded-lg border border-slate-300 bg-white px-3 text-sm text-slate-700 outline-none focus:border-orange-500">
+        <select aria-label="Filter by status" value={statusFilter} onChange={(e) => { setStatusFilter(e.target.value); setPage(1); }} className="h-10 rounded-lg border border-slate-300 bg-white px-3 text-sm text-slate-700 outline-none focus:border-orange-500">
           <option value="ALL">All payment statuses</option>
           <option value="SUCCESS">Success</option>
           <option value="PENDING">Pending</option>
           <option value="FAILED">Failed</option>
         </select>
-        <select aria-label="Filter by admission type" value={typeFilter} onChange={(e) => setTypeFilter(e.target.value)} className="h-10 rounded-lg border border-slate-300 bg-white px-3 text-sm text-slate-700 outline-none focus:border-orange-500">
+        <select aria-label="Filter by admission type" value={typeFilter} onChange={(e) => { setTypeFilter(e.target.value); setPage(1); }} className="h-10 rounded-lg border border-slate-300 bg-white px-3 text-sm text-slate-700 outline-none focus:border-orange-500">
           <option value="ALL">All admission types</option>
           <option value="INDIVIDUAL">Individual admission</option>
           <option value="COHORT">College cohort</option>
@@ -247,6 +254,17 @@ const PaymentTransactionsPanel = () => {
             </table>
           </div>
         )}
+
+        <div className="flex flex-wrap items-center justify-between gap-3 border-t border-slate-200 px-4 py-3">
+          <p className="text-sm text-slate-500">
+            {totalCount ? `Showing ${(page - 1) * limit + 1}–${Math.min(page * limit, totalCount)} of ${totalCount}` : "No records"}
+          </p>
+          <div className="flex items-center gap-3">
+            <button type="button" disabled={loading || page <= 1} onClick={() => goToPage(page - 1)} className={pageButton}>Previous</button>
+            <span className="text-sm text-slate-600">Page {page} of {totalPages}</span>
+            <button type="button" disabled={loading || page >= totalPages} onClick={() => goToPage(page + 1)} className={pageButton}>Next</button>
+          </div>
+        </div>
       </div>
 
       {/* Transaction Details Modal */}
