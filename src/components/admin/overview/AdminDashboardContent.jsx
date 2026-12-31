@@ -27,6 +27,7 @@ export default function AdminDashboardContent({ data, ui, actions, forms }) {
   const { openBatchDetailsFromDashboard, openCourseBatches, openDetail, loadBaseData, loadStudentAccounts, updateStudentFilter, handleStatus, handleMenuClick, setMentors, setSelectedCourseForPricing, setSelectedCourseForDuration, setSelectedBatchForMentors, setSelectedBatchForRoster, setOpenCollegeIds, setOpenCourseIds, setSelectedCollege, setAttendancePreselection, setSearch, setFieldErrors, setAdminImageFile, setMentorImageFile, changeAdminForm, submitAdmin, changeMentorForm, submitMentor, changeCourseForm, submitCourse, changeBatchForm, submitBatch, navigate } = actions;
   const { adminForm, mentorForm, courseForm, batchForm, fieldErrors, formLoading, adminImageFile, mentorImageFile } = forms;
 
+  return (
         <main className="p-4 sm:p-6 lg:p-8">
           {loading ? (
             <div className="flex min-h-[360px] items-center justify-center gap-3 font-semibold text-blue-700">
@@ -354,4 +355,5 @@ export default function AdminDashboardContent({ data, ui, actions, forms }) {
             </div>
           )}
         </main>
+  );
 }
