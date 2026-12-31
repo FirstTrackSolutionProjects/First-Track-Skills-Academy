@@ -404,18 +404,29 @@ const PartnerPanel = ({ profile }) => {
   };
 
   return (
-    <div className="mx-auto max-w-4xl space-y-5">
+    <div className="w-full space-y-5">
       <header className="rounded-2xl bg-[#0d1428] p-6 text-white sm:p-8">
         <h3 className="text-2xl font-black">Partner link</h3>
         <p className="mt-1 text-sm text-slate-400">Students who join through this link are connected to your college.</p>
       </header>
-      <section className="divide-y divide-slate-200 rounded-xl border border-slate-200 bg-white shadow-sm">
+      <section className="grid gap-5 xl:grid-cols-[2fr_1fr]">
         {[["Student join link", profile.partner_link], ["Partner code", profile.partner_code]].map(([label, value]) => (
-          <div key={label} className="p-6">
+          <div key={label} className="rounded-2xl border border-slate-200 bg-white p-6">
             <p className="text-sm text-slate-500">{label}</p>
             <div className="mt-2 flex flex-wrap items-center gap-3">
               <p className="min-w-0 flex-1 break-all rounded-lg bg-slate-50 px-4 py-3 font-mono text-sm text-slate-900">{value || "Not available"}</p>
               <button type="button" disabled={!value} onClick={() => copy(value, label)} className="rounded-lg bg-orange-500 px-5 py-3 text-sm font-semibold text-white hover:bg-orange-600 disabled:opacity-50">Copy</button>
+            </div>
+          </div>
+        ))}
+      </section>
+      <section className="grid gap-px overflow-hidden rounded-2xl border border-slate-200 bg-slate-200 md:grid-cols-3">
+        {[["Share the link", "Send it to your students on WhatsApp, email or your notice board."], ["Students join", "Students who join through it are connected to your college."], ["Track progress", "See their courses and attendance from this portal."]].map(([title, text], index) => (
+          <div key={title} className="flex gap-4 bg-white p-6">
+            <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-orange-50 font-bold text-orange-600">{index + 1}</span>
+            <div>
+              <p className="font-semibold text-slate-900">{title}</p>
+              <p className="mt-1 text-sm text-slate-500">{text}</p>
             </div>
           </div>
         ))}
@@ -470,9 +481,9 @@ const ProfilePanel = ({ profile, onSave }) => {
   ];
 
   return (
-    <div className="mx-auto max-w-4xl space-y-5">
+    <div className="w-full space-y-5">
       <section className="overflow-hidden rounded-2xl border border-slate-200 bg-white">
-        <div className="h-32 bg-[#0d1428]" />
+        <div className="h-24 bg-[#0d1428]" />
         <div className="flex flex-wrap items-end justify-between gap-4 px-6 pb-6">
           <div className="flex flex-wrap items-end gap-5">
             <div className="-mt-12 flex h-28 w-28 shrink-0 items-center justify-center overflow-hidden rounded-full border-4 border-white bg-orange-500 text-4xl font-bold uppercase text-white">
@@ -491,7 +502,7 @@ const ProfilePanel = ({ profile, onSave }) => {
       </section>
 
       {!editing && (
-        <div className="grid items-start gap-5 lg:grid-cols-[2fr_1fr]">
+        <div className="grid items-start gap-5 lg:grid-cols-2">
           {[
             ["About the college", [["Address", profile.address], ["City", profile.city], ["State", profile.state], ["Website", profile.website]]],
             ["Account", [["College code", profile.college_code], ["Contact person", profile.designation], ["Status", profile.status], ["Partner code", profile.partner_code]]],
