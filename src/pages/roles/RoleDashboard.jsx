@@ -11,6 +11,7 @@ import { getMyEnrolledCourses } from "../../service/enrollmentService";
 import useStore, { storeActions } from "../../store/useStore";
 import { logoutUser } from "../../service/authService";
 import { getMyStudentProfile } from "../../service/userService";
+import { getMyMentorProfile } from "../../service/mentorService";
 import StudentAttendancePanel from "../../components/student/attendance/StudentAttendancePanel";
 import UserCourseHistoryPanel from "../../components/courses/UserCourseHistoryPanel";
 import UserPaymentHistoryPanel from "../../components/payments/UserPaymentHistoryPanel";
@@ -24,6 +25,7 @@ import MentorProfilePanel from "../../components/mentor/MentorProfilePanel";
 import MentorAttendancePanel from "../../components/mentor/MentorAttendancePanel";
 import MentorLeaveRequestsPanel from "../../components/mentor/MentorLeaveRequestsPanel";
 import { mentorMenu, mentorRoleCopy } from "../../components/mentor/mentorDashboardConfig";
+import BirthdayGreeting from "../../components/BirthdayGreeting";
 
 const roleCopy = {
   MENTOR: mentorRoleCopy,
@@ -164,6 +166,31 @@ const RoleDashboard = ({ expectedRole = null } = {}) => {
     return () => { active = false; };
   }, [role, auth?.token, auth?.user?.id]);
 
+  useEffect(() => {
+    if (role !== "MENTOR" || !auth?.token || !auth?.user?.id) return undefined;
+    let active = true;
+    getMyMentorProfile()
+      .then((freshProfile) => {
+        if (!active || !freshProfile) return;
+        const latestAuth = storeActions.getAuth() || auth;
+        storeActions.setAuth({
+          ...latestAuth,
+          user: {
+            ...latestAuth.user,
+            ...freshProfile,
+            mentor_profile: {
+              ...latestAuth.user?.mentor_profile,
+              ...freshProfile.mentor_profile,
+            },
+          },
+        });
+      })
+      .catch(() => {
+        // Keep the saved account data available if profile refresh fails.
+      });
+    return () => { active = false; };
+  }, [role, auth?.token, auth?.user?.id]);
+
   const metrics = useMemo(() => {
     const activeBatches = courses.filter(
       (course) => course.is_allocated && course.enrollment_status !== "COMPLETED"
@@ -233,6 +260,10 @@ const RoleDashboard = ({ expectedRole = null } = {}) => {
         </header>
 
         <main className="space-y-6 p-4 sm:p-6">
+          <BirthdayGreeting
+            key={`${auth.user.id}-${role}-${auth.user.student_profile?.dob || auth.user.mentor_profile?.dob || "no-dob"}`}
+            user={auth.user}
+          />
           {loading ? (
             <div className="flex min-h-[360px] items-center justify-center gap-3 font-semibold text-slate-600">
               <FaSpinner className="animate-spin text-orange-500" />

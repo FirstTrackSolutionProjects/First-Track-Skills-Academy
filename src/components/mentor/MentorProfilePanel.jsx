@@ -12,6 +12,7 @@ const toMentorForm = (user) => {
     designation: profile.designation || "",
     subjects: Array.isArray(profile.subjects) ? profile.subjects.join(", ") : profile.subjects || "",
     bio: profile.bio || "",
+    dob: profile.dob?.slice(0, 10) || "",
   };
 };
 
@@ -169,6 +170,10 @@ const MentorProfilePanel = ({ auth, user, batches = [] }) => {
           {field("phone_number", "Phone number")}
           {field("designation", "Designation")}
           {field("subjects", "Expertise (comma separated)")}
+          <label className="text-sm font-semibold text-slate-700">
+            Date of birth
+            <input type="date" max={new Date().toISOString().slice(0, 10)} value={form.dob} onChange={(event) => setForm((current) => ({ ...current, dob: event.target.value }))} className={input} />
+          </label>
           <div className="text-sm font-semibold text-slate-700">
             Profile photo
             <label className="mt-1.5 flex cursor-pointer items-center gap-2 rounded-lg border border-dashed border-slate-300 px-3 py-2 hover:border-orange-500">
