@@ -3,6 +3,7 @@ import { FaBookOpen, FaEye, FaEyeSlash, FaLayerGroup, FaPlus, FaSearch, FaSpinne
 import { formatCoursePrice, getCoursePricing } from "../../../utils/coursePricing";
 import { formatCourseDuration } from "../../../utils/courseDuration";
 import { withCourse } from "../courses/CourseDashboardPanels";
+import { StatusBadge } from "../shared/AdminDashboardWidgets";
 
 const fullName = (user) => [user?.first_name, user?.middle_name, user?.last_name].filter(Boolean).join(" ");
 const isActiveMentor = (mentor) => mentor?.is_active !== false && mentor?.user?.is_active !== false;
