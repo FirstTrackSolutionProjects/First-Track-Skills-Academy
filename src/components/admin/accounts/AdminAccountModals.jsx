@@ -269,11 +269,13 @@ const EditUserProfileModal = ({ user, onCancel, onSuccess }) => {
   const isAdmin = ["ADMIN", "SUPERADMIN"].includes(user.role);
   const isMentor = user.role === "MENTOR";
   const isStudent = user.role === "STUDENT";
-  const hasExistingMentorImage = Boolean(user.mentor_profile?.profile_image);
+  const existingProfileImage =
+    user.student_profile?.profile_image || user.mentor_profile?.profile_image || user.admin_profile?.profile_image || user.profile_image || "";
+  const hasExistingProfileImage = Boolean(existingProfileImage);
 
   const profileImagePreview = removeProfileImage
     ? ""
-    : profileImagePreviewUrl || user.mentor_profile?.profile_image || "";
+    : profileImagePreviewUrl || existingProfileImage;
 
   useEffect(() => () => {
     if (profileImagePreviewUrl.startsWith("blob:")) URL.revokeObjectURL(profileImagePreviewUrl);
@@ -349,6 +351,8 @@ const EditUserProfileModal = ({ user, onCancel, onSuccess }) => {
         else if (removeProfileImage) updatePayload = { ...updatePayload, profile_image: null };
         await updateMentorProfile(user.id, updatePayload);
       } else if (isStudent) {
+        if (profileImageFile) updatePayload = { ...updatePayload, profile_image: await uploadProfileImage(profileImageFile) };
+        else if (removeProfileImage) updatePayload = { ...updatePayload, profile_image: null };
         await updateStudentProfileByAdmin(user.id, updatePayload);
       } else {
         await updateUserProfile(user.id, updatePayload);
@@ -406,22 +410,22 @@ const EditUserProfileModal = ({ user, onCancel, onSuccess }) => {
         </div>
 
         <form onSubmit={handleSubmit}>
-          {isMentor && (
+          {(isMentor || isStudent) && (
             <section className="mb-5 rounded-2xl border border-orange-100 bg-orange-50/60 p-4">
               <div className="flex flex-col gap-4 sm:flex-row sm:items-center">
                 {profileImagePreview ? (
-                  <img src={profileImagePreview} alt="Mentor profile preview" className="h-20 w-20 rounded-2xl border-2 border-white object-cover shadow" />
+                  <img src={profileImagePreview} alt={`${isStudent ? "Student" : "Mentor"} profile preview`} className="h-20 w-20 rounded-2xl border-2 border-white object-cover shadow" />
                 ) : (
-                  <div className="flex h-20 w-20 items-center justify-center rounded-2xl bg-slate-900 text-2xl font-black text-orange-400">{(user.first_name?.[0] || "M").toUpperCase()}</div>
+                  <div className="flex h-20 w-20 items-center justify-center rounded-2xl bg-slate-900 text-2xl font-black text-orange-400">{(user.first_name?.[0] || (isStudent ? "S" : "M")).toUpperCase()}</div>
                 )}
                 <div className="min-w-0 flex-1">
-                  <label className="block text-xs font-bold uppercase tracking-wider text-slate-600" htmlFor="mentor-profile-photo">Profile photo</label>
-                  <label htmlFor="mentor-profile-photo" className="mt-2 inline-flex cursor-pointer items-center gap-2 rounded-xl border border-orange-200 bg-white px-4 py-2.5 text-sm font-bold text-orange-700 hover:bg-orange-100">
+                  <label className="block text-xs font-bold uppercase tracking-wider text-slate-600" htmlFor="user-profile-photo">Profile photo</label>
+                  <label htmlFor="user-profile-photo" className="mt-2 inline-flex cursor-pointer items-center gap-2 rounded-xl border border-orange-200 bg-white px-4 py-2.5 text-sm font-bold text-orange-700 hover:bg-orange-100">
                     <FaCloudUploadAlt /> {profileImageFile ? "Choose another photo" : "Upload / replace photo"}
                   </label>
-                  <input id="mentor-profile-photo" type="file" accept="image/jpeg,image/png,image/webp" className="sr-only" onChange={handleProfileImageChange} />
+                  <input id="user-profile-photo" type="file" accept="image/jpeg,image/png,image/webp" className="sr-only" onChange={handleProfileImageChange} />
                   <p className="mt-2 text-xs text-slate-500">JPEG, PNG, or WebP; up to 5 MB. The photo is stored in academy image storage.</p>
-                  {hasExistingMentorImage && (
+                  {hasExistingProfileImage && (
                     <label className="mt-2 inline-flex items-center gap-2 text-xs font-semibold text-rose-700">
                       <input type="checkbox" checked={removeProfileImage} onChange={(event) => { setRemoveProfileImage(event.target.checked); if (event.target.checked) { setProfileImageFile(null); setProfileImagePreviewUrl(""); } }} />
                       Remove current photo

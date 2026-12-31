@@ -7,6 +7,16 @@ import StudentEmiPlanModal from "./StudentEmiPlanModal";
 
 const fullName = (user) => [user?.first_name, user?.middle_name, user?.last_name].filter(Boolean).join(" ");
 
+const StudentAccountAvatar = ({ student, name }) => {
+  const image = student?.student_profile?.profile_image || student?.profile_image;
+  return (
+    <span className="relative flex h-11 w-11 shrink-0 items-center justify-center overflow-hidden rounded-full bg-orange-100 text-sm font-black text-orange-800 ring-1 ring-orange-200">
+      {name?.trim()?.[0]?.toUpperCase() || "S"}
+      {image && <img src={image} alt={`${name} profile`} onError={(event) => event.currentTarget.remove()} className="absolute inset-0 h-full w-full object-cover" />}
+    </span>
+  );
+};
+
 const Hero = ({ icon: Icon, title, text, count, countLabel }) => (
   <div className="mb-6 flex flex-col gap-4 rounded-3xl bg-slate-900 p-6 text-white sm:flex-row sm:items-center sm:justify-between sm:p-8">
     <div className="flex items-center gap-4">
@@ -228,7 +238,7 @@ export const StudentAccountsPanel = ({ studentsPage, loading, canManageOwnerFiel
               const active = student.is_active !== false;
               const busy = busyId === student.id;
               return <tr key={student.id} className="align-middle hover:bg-orange-50/60">
-                <td className="px-4 py-3"><div className="font-bold text-slate-900">{name}</div><div className="text-xs text-slate-500">{student.email}</div></td>
+                <td className="px-4 py-3"><div className="flex min-w-0 items-center gap-3"><StudentAccountAvatar student={student} name={name} /><div className="min-w-0"><div className="font-bold text-slate-900">{name}</div><div className="text-xs text-slate-500">{student.email}</div></div></div></td>
                 <td className="px-4 py-3 text-slate-600">{profile.college || "Not added"}</td>
                 <td className="px-4 py-3 text-slate-600">{profile.course_interest || "Not selected"}</td>
                 {canManageOwnerFields && <><td className="px-4 py-3 text-slate-600">{profile.lead_source || "Not assigned by owner"}</td><td className="px-4 py-3 font-semibold text-emerald-700">{Number(profile.discount_percentage) || 0}%</td></>}
