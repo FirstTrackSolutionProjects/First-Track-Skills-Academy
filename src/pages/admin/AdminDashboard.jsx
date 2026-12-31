@@ -148,7 +148,7 @@ const AdminDashboard = () => {
   }, [isAdmin, loadBaseData]);
 
   useEffect(() => {
-    if (activeMenu === "Students") {
+    if (activeMenu === "Student Enrollments") {
       Promise.resolve().then(loadStudents);
     }
   }, [activeMenu, loadStudents]);
@@ -313,7 +313,7 @@ const AdminDashboard = () => {
           onClose={() => setSelectedDetail(null)}
           onRefresh={async () => {
             await loadBaseData(false);
-            if (activeMenu === "Students") await loadStudents();
+            if (activeMenu === "Student Enrollments") await loadStudents();
             if (activeMenu === "Student Accounts") await loadStudentAccounts(studentAccountsPage.page);
           }}
         />

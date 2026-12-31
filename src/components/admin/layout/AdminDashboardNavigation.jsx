@@ -14,7 +14,7 @@ const menuSections = (role) => {
   const operations = section("Operations", FaExclamationTriangle, [item("Operations", FaExclamationTriangle)]);
   const mentors = section("Mentors", FaUsers, [item("Mentor Data", FaUsers), item("Mentor Availability", FaCalendarCheck), item("Add Mentor", FaPlus)]);
   const courses = section("Courses", FaBookOpen, [item("Course Data", FaBookOpen), item("Add Course", FaPlus), item("Batch Data", FaLayerGroup), item("Add Batch", FaLayerGroup)]);
-  const students = section("Students", FaUserGraduate, [item("Students", FaUsers), item("Student Accounts", FaUserGraduate), item("Student Leave Requests", FaCalendarCheck), item("Student Allocation", FaLayerGroup)]);
+  const students = section("Students", FaUserGraduate, [item("Student Accounts", FaUserGraduate), item("Student Enrollments", FaUsers), item("Student Leave Requests", FaCalendarCheck), item("Student Allocation", FaLayerGroup)]);
   const attendance = section("Attendance", FaCalendarCheck, [item("Mark Attendance", FaCalendarCheck), item("Attendance Sessions", FaHistory), item("Schedule Live Class", FaCalendarCheck)]);
   const payments = section("Payments", FaCreditCard, [item("Transactions", FaCreditCard), item("Referral Withdrawals", FaExchangeAlt)]);
   const account = section("Account", FaUserShield, [item("Profile", FaUserShield)]);

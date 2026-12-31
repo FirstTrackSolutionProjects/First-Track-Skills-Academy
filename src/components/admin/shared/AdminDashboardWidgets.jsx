@@ -269,7 +269,7 @@ export const StudentEnrollmentTable = ({ students, onOpenStudent }) => (
     rows={students}
     rowKey={(s) => s.enrollment_id}
     onOpen={onOpenStudent}
-    emptyText="No students match the selected filters."
+    emptyText="No course enrollments match these filters. Registered student logins are under Student Accounts."
     columns={[
       ["Student", (s) => strong(s.student_name || "Unnamed Student")],
       ["Email", (s) => s.email],

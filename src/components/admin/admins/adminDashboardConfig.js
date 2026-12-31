@@ -76,7 +76,7 @@ export const adminMenuRouteSlugs = {
   Approved: "approved-colleges",
   Rejected: "rejected-colleges",
   "All Colleges": "all-colleges",
-  Students: "students",
+  "Student Enrollments": "students",
   "Student Accounts": "student-accounts",
   "Student Leave Requests": "student-leave-requests",
   "Student Allocation": "student-allocation",

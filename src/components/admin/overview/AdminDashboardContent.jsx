@@ -230,7 +230,7 @@ export default function AdminDashboardContent({ data, ui, actions, forms }) {
                 />
               )}
 
-              {activeMenu === "Students" && (
+              {activeMenu === "Student Enrollments" && (
                 <StudentsPanel
                   colleges={superColleges}
                   courseOptions={courseOptions}
@@ -402,8 +402,8 @@ export default function AdminDashboardContent({ data, ui, actions, forms }) {
                         ["Course Data", "Courses", `${courses.length} total`, FaBookOpen],
                         ["Batch Data", "Batches", `${batches.length} total`, FaLayerGroup],
                         ["All Colleges", "Colleges", `${colleges.length} total`, FaUniversity],
-                        ["Students", "Students", "View and manage", FaUserGraduate],
                         ["Student Accounts", "Student accounts", "Logins and profiles", FaUserCog],
+                        ["Student Enrollments", "Student enrollments", "Course registrations", FaUserGraduate],
                       ].map(([menu, label, detail, Icon]) => (
                         <button key={menu} type="button" onClick={() => handleMenuClick(menu)} className="group flex items-center gap-4 rounded-xl border border-slate-200 bg-white p-4 text-left transition hover:border-orange-400">
                           <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-lg bg-slate-100 text-lg text-slate-700 group-hover:bg-orange-500 group-hover:text-white">

@@ -106,7 +106,7 @@ export const StudentsPanel = ({ colleges, courseOptions, filters, studentsPage, 
 
   return (
     <Panel>
-      <Hero icon={FaUsers} title="Students" text="Search, filter and sort student enrollments." count={studentsPage.count} countLabel="Records" />
+      <Hero icon={FaUsers} title="Student Enrollments" text="Students who applied to or enrolled in a course. Registered logins are listed under Student Accounts." count={studentsPage.count} countLabel="Enrollments" />
       <div className="mb-6 grid gap-4 rounded-2xl bg-orange-50 p-5 sm:grid-cols-2 xl:grid-cols-4">
         <TextInput label="Search" placeholder="Name or email" {...bind("search")} />
         <SelectInput label="College" {...bind("college_id")}>
