@@ -189,3 +189,32 @@ export default function Fireworks() {
     </>
   );
 }
+
+export function NewYearBanner({ name = "First Track Skills Academy" }) {
+  const now = new Date();
+  const isEve = now.getMonth() === 11 && now.getDate() === 31;
+  const isNewYear = now.getMonth() === 0 && now.getDate() === 1;
+  if (!isEve && !isNewYear) return null;
+  const year = isEve ? now.getFullYear() + 1 : now.getFullYear();
+
+  return (
+    <>
+      <FestiveStyles />
+      <section className="fts-card mb-6 rounded-3xl px-6 py-5 text-white">
+        <div className="flex flex-col items-center gap-4 text-center sm:flex-row sm:text-left">
+          <span className="text-5xl" aria-hidden="true">🎆</span>
+          <div className="min-w-0 flex-1">
+            <p className="text-[11px] font-bold uppercase tracking-[0.22em] text-amber-200">
+              {isEve ? "Tomorrow is New Year" : "New beginnings"}
+            </p>
+            <h2 className="fts-title mt-1 text-2xl font-black tracking-tight sm:text-4xl">
+              {isEve ? "Advance " : ""}Happy New Year {year}
+            </h2>
+            <p className="mt-1 text-sm text-slate-200">New skills, new goals and new success. Warm wishes from {name} ✨</p>
+          </div>
+          {isEve ? <div className="w-full sm:w-72"><Countdown /></div> : <span className="text-5xl" aria-hidden="true">🥂</span>}
+        </div>
+      </section>
+    </>
+  );
+}
