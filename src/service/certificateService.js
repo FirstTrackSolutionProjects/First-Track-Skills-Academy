@@ -27,4 +27,4 @@ export const publishManualCertificate = async (input) => (await axiosAdminInstan
 export const getMyCertificates = async () => (await axiosEnrollmentInstance.get("/my-certificates")).data.data;
 export const markCourseCompleted = async (enrollmentId) => (await axiosAdminInstance.patch(`/certificates/${enrollmentId}/complete`)).data.data;
 export const publishCourseCertificate = async (enrollmentId, dates) => (await axiosAdminInstance.post(`/certificates/${enrollmentId}/publish`, dates)).data.data;
-export const emailCourseCertificate = async (certificateId) => (await axiosAdminInstance.post(`/certificates/${certificateId}/email`)).data;
+export const emailCourseCertificate = async (certificateId, pdfBase64) => (await axiosAdminInstance.post(`/certificates/${certificateId}/email`, { pdfBase64 })).data;

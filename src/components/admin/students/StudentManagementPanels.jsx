@@ -6,7 +6,7 @@ import { softDeleteUser, updateStudentProfileByAdmin, updateUserStatus } from ".
 import StudentEmiPlanModal from "./StudentEmiPlanModal";
 import CertificateArtwork from "../../certificates/CertificateArtwork";
 import { emailCourseCertificate, getCourseCertificates, getManualCertificateOptions, publishManualCertificate } from "../../../service/certificateService";
-import { downloadCertificatePdf } from "../../../utils/certificatePdf";
+import { createCertificatePdfBase64, downloadCertificatePdf } from "../../../utils/certificatePdf";
 
 const fullName = (user) => [user?.first_name, user?.middle_name, user?.last_name].filter(Boolean).join(" ");
 
@@ -260,7 +260,8 @@ export const StudentAccountsPanel = ({ studentsPage, loading, canManageOwnerFiel
   const sendCertificateEmail = async (row) => {
     try {
       setCertificateBusyId(row.student?.id || row.student_id);
-      await emailCourseCertificate(row.certificate.id);
+      const pdfBase64 = await createCertificatePdfBase64(document.getElementById("course-certificate-artwork"));
+      await emailCourseCertificate(row.certificate.id, pdfBase64);
       toast.success(`Certificate email sent to ${row.student?.email || row.email}.`);
     } catch (error) {
       toast.error(error.response?.data?.message || error.message || "Certificate email could not be sent.");
