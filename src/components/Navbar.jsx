@@ -1,5 +1,5 @@
-import { useState, useEffect } from "react";
-import { NavLink } from "react-router-dom";
+import { useState, useEffect, useRef } from "react";
+import { NavLink, useLocation } from "react-router-dom";
 import { HiMenuAlt3, HiX } from "react-icons/hi";
 import {
   FaArrowRight,
@@ -15,6 +15,7 @@ import {
   FaBuilding,
   FaSignInAlt,
   FaChartBar,
+  FaChevronDown,
 } from "react-icons/fa";
 import useStore from "../store/useStore";
 import { logoutUser } from "../service/authService";
@@ -22,8 +23,103 @@ import { logoutUser } from "../service/authService";
 // Shared button styles
 const primaryBtn =
   "items-center gap-1.5 rounded-full bg-gradient-to-r from-orange-500 to-orange-600 text-white font-bold whitespace-nowrap shadow-md shadow-orange-500/35 transition-all hover:-translate-y-0.5 hover:shadow-lg hover:shadow-orange-500/45";
-const outlineBtn =
-  "items-center rounded-full border border-orange-200 bg-white px-3.5 py-2 text-xs xl:text-sm font-semibold text-orange-600 whitespace-nowrap transition hover:border-orange-400 hover:bg-orange-50";
+const itemClass =
+  "flex w-full items-center gap-3 rounded-xl px-3 py-2.5 text-left text-sm font-semibold text-slate-700 transition hover:bg-orange-50 hover:text-orange-600";
+
+const AccountMenu = ({ auth, dashboardPath }) => {
+  const [show, setShow] = useState(false);
+  const ref = useRef(null);
+  const { pathname } = useLocation();
+
+  const user = auth?.user;
+  const name = user?.name || user?.fullName || user?.email || "My Account";
+  const roleName = user?.role ? user.role.toLowerCase() : "";
+
+  // Close on route change
+  useEffect(() => setShow(false), [pathname]);
+
+  // Close on outside click or Escape
+  useEffect(() => {
+    if (!show) return;
+    const onClick = (e) => {
+      if (!ref.current?.contains(e.target)) setShow(false);
+    };
+    const onKey = (e) => e.key === "Escape" && setShow(false);
+    document.addEventListener("pointerdown", onClick);
+    document.addEventListener("keydown", onKey);
+    return () => {
+      document.removeEventListener("pointerdown", onClick);
+      document.removeEventListener("keydown", onKey);
+    };
+  }, [show]);
+
+  return (
+    <div ref={ref} className="relative shrink-0">
+      <button
+        onClick={() => setShow((v) => !v)}
+        aria-expanded={show}
+        aria-label="Account menu"
+        className={`flex items-center gap-2 rounded-full border p-1 sm:pr-3 transition ${
+          show
+            ? "border-orange-400 bg-orange-50 ring-4 ring-orange-100"
+            : "border-slate-200 bg-white hover:border-orange-300 hover:shadow-md"
+        }`}
+      >
+        <span className="flex h-8 w-8 items-center justify-center rounded-full bg-gradient-to-br from-orange-500 to-orange-600 text-sm font-black uppercase text-white">
+          {auth ? name.charAt(0) : <FaUserGraduate />}
+        </span>
+        <span className="hidden sm:block max-w-[110px] truncate text-sm font-bold text-slate-800">
+          {auth ? name.split(" ")[0] : "Account"}
+        </span>
+        <FaChevronDown
+          className={`hidden sm:block text-[10px] text-slate-400 transition-transform ${show ? "rotate-180" : ""}`}
+        />
+      </button>
+
+      <div
+        className={`absolute right-0 top-full mt-4 w-64 origin-top-right rounded-2xl border border-orange-100 bg-white p-2 shadow-2xl shadow-orange-900/15 transition-all duration-200 ${
+          show ? "visible scale-100 opacity-100" : "invisible scale-95 opacity-0"
+        }`}
+      >
+        {auth ? (
+          <>
+            <div className="mb-1 rounded-xl bg-gradient-to-r from-orange-50 to-amber-50 px-3 py-3">
+              <p className="truncate text-sm font-extrabold text-slate-900">{name}</p>
+              {roleName && (
+                <p className="text-xs font-semibold capitalize text-orange-600">{roleName}</p>
+              )}
+            </div>
+            <NavLink to={dashboardPath} onClick={() => setShow(false)} className={itemClass}>
+              <FaChartBar className="text-orange-500" /> Dashboard
+            </NavLink>
+            <div className="my-1 border-t border-slate-100" />
+            <button
+              onClick={() => {
+                setShow(false);
+                logoutUser();
+              }}
+              className="flex w-full items-center gap-3 rounded-xl px-3 py-2.5 text-sm font-semibold text-red-600 transition hover:bg-red-50"
+            >
+              <FaSignOutAlt /> Logout
+            </button>
+          </>
+        ) : (
+          <>
+            <NavLink to="/login" onClick={() => setShow(false)} className={itemClass}>
+              <FaSignInAlt className="text-orange-500" /> Login
+            </NavLink>
+            <NavLink to="/student-onboarding" onClick={() => setShow(false)} className={itemClass}>
+              <FaUserGraduate className="text-orange-500" /> Register as Student
+            </NavLink>
+            <NavLink to="/college-onboarding" onClick={() => setShow(false)} className={itemClass}>
+              <FaBuilding className="text-orange-500" /> Register as College
+            </NavLink>
+          </>
+        )}
+      </div>
+    </div>
+  );
+};
 
 const Navbar = () => {
   const { auth } = useStore();
@@ -96,18 +192,19 @@ const Navbar = () => {
         }`}
       >
         <div
-          className={`relative overflow-hidden max-w-7xl mx-auto px-3 sm:px-5 flex items-center justify-between gap-3 rounded-2xl lg:rounded-full border backdrop-blur-xl transition-all duration-300 ${
+          className={`relative max-w-7xl mx-auto px-3 sm:px-5 flex items-center justify-between gap-3 rounded-2xl lg:rounded-full border backdrop-blur-xl transition-all duration-300 ${
             scroll
               ? "bg-white/95 border-orange-200/80 py-1.5 sm:py-2 shadow-xl shadow-orange-900/10"
               : "bg-white/85 border-white py-2 sm:py-2.5 shadow-lg shadow-orange-900/5"
           }`}
         >
-          {/* Top accent line & scroll progress */}
-          <span className="absolute inset-x-10 top-0 h-[2px] bg-gradient-to-r from-transparent via-orange-500 to-transparent" />
-          <span
-            className="absolute left-0 bottom-0 h-[3px] bg-gradient-to-r from-amber-400 to-orange-600"
-            style={{ width: `${progress}%` }}
-          />
+          {/* Scroll progress */}
+          <span className="pointer-events-none absolute inset-x-8 bottom-0 h-[2px] overflow-hidden rounded-full">
+            <span
+              className="block h-full bg-gradient-to-r from-amber-400 to-orange-600"
+              style={{ width: `${progress}%` }}
+            />
+          </span>
 
           {/* Brand */}
           <NavLink
@@ -137,16 +234,16 @@ const Navbar = () => {
           </NavLink>
 
           {/* Desktop navigation */}
-          <nav className="hidden lg:flex items-center gap-0.5 xl:gap-1 rounded-full bg-orange-50/60 ring-1 ring-inset ring-orange-100 p-1">
+          <nav className="hidden lg:flex items-center gap-1">
             {menu.map((item) => (
               <NavLink
                 key={item.path}
                 to={item.path}
                 className={({ isActive }) =>
-                  `whitespace-nowrap px-2.5 xl:px-3.5 py-2 rounded-full text-xs xl:text-sm font-semibold transition-all duration-200 ${
+                  `relative whitespace-nowrap rounded-full px-2.5 xl:px-3.5 py-2 text-xs xl:text-sm font-semibold transition-colors after:absolute after:inset-x-3.5 after:bottom-1 after:h-[2px] after:origin-left after:rounded-full after:bg-orange-500 after:transition-transform ${
                     isActive
-                      ? "bg-gradient-to-r from-orange-500 to-orange-600 text-white shadow-md shadow-orange-500/35"
-                      : "text-slate-600 hover:text-orange-600 hover:bg-white hover:shadow-sm"
+                      ? "bg-orange-50 text-orange-600 after:scale-x-100"
+                      : "text-slate-600 after:scale-x-0 hover:text-slate-900 hover:after:scale-x-100"
                   }`
                 }
               >
@@ -155,78 +252,15 @@ const Navbar = () => {
             ))}
           </nav>
 
-          {/* Desktop CTAs */}
-          {auth ? (
-            <div className="hidden lg:flex items-center gap-2.5 shrink-0">
-              <NavLink
-                to={dashboardPath}
-                className="flex items-center gap-1.5 rounded-full bg-slate-900 px-4 py-2.5 text-xs xl:text-sm font-bold text-white whitespace-nowrap shadow-md transition-all hover:-translate-y-0.5 hover:bg-slate-800 hover:shadow-lg"
-              >
-                <FaChartBar className="text-xs" />
-                <span>Dashboard</span>
-              </NavLink>
-              <button
-                onClick={() => logoutUser()}
-                className={`flex px-4 xl:px-5 py-2.5 text-xs xl:text-sm ${primaryBtn}`}
-              >
-                <span>Logout</span>
-                <FaArrowRight size={11} />
-              </button>
-            </div>
-          ) : (
-            <div className="hidden lg:flex items-center gap-2 shrink-0">
-              <NavLink to="/student-onboarding" className={`hidden xl:inline-flex ${outlineBtn}`}>
-                Student
-              </NavLink>
-              <NavLink to="/college-onboarding" className={`hidden 2xl:inline-flex ${outlineBtn}`}>
-                College
-              </NavLink>
-              <NavLink to="/enroll" className={`inline-flex ${outlineBtn}`}>
-                Enroll
-              </NavLink>
-              <NavLink
-                to="/login"
-                className={`flex px-4 xl:px-5 py-2.5 text-xs xl:text-sm ${primaryBtn}`}
-              >
-                <span>Login</span>
-                <FaArrowRight size={11} />
-              </NavLink>
-            </div>
-          )}
-
-          {/* Mobile & tablet actions */}
-          <div className="lg:hidden flex items-center gap-2 sm:gap-2.5 shrink-0">
-            {auth ? (
-              <NavLink
-                to={dashboardPath}
-                className={`inline-flex px-3 sm:px-4 py-2 text-xs ${primaryBtn}`}
-              >
-                <FaChartBar className="text-[10px]" />
-                <span>Dashboard</span>
-              </NavLink>
-            ) : (
-              <>
-                <NavLink
-                  to="/student-onboarding"
-                  className="hidden sm:inline-flex items-center rounded-full border border-orange-200 bg-white hover:bg-orange-50 px-3 py-1.5 text-xs font-semibold text-orange-600 transition whitespace-nowrap"
-                >
-                  Register
-                </NavLink>
-                <NavLink
-                  to="/login"
-                  className={`inline-flex px-3 sm:px-3.5 py-2 text-xs ${primaryBtn}`}
-                >
-                  <FaSignInAlt className="text-[10px]" />
-                  <span>Login</span>
-                </NavLink>
-              </>
-            )}
+          {/* Account dropdown + hamburger */}
+          <div className="flex items-center gap-2 shrink-0">
+            <AccountMenu auth={auth} dashboardPath={dashboardPath} />
 
             <button
               onClick={() => setOpen(!open)}
               aria-label={open ? "Close Navigation Menu" : "Open Navigation Menu"}
               aria-expanded={open}
-              className="flex items-center justify-center h-9 w-9 sm:h-10 sm:w-10 rounded-full border border-orange-200 bg-orange-50 text-orange-700 hover:bg-orange-100 transition text-xl sm:text-2xl shrink-0"
+              className="lg:hidden flex items-center justify-center h-10 w-10 rounded-full border border-orange-200 bg-orange-50 text-orange-700 hover:bg-orange-100 transition text-xl shrink-0"
             >
               {open ? <HiX /> : <HiMenuAlt3 />}
             </button>
