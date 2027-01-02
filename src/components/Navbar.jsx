@@ -58,21 +58,12 @@ const AccountMenu = ({ auth, dashboardPath }) => {
       <button
         onClick={() => setShow((v) => !v)}
         aria-expanded={show}
-        aria-label="Account menu"
-        className={`flex items-center gap-2 rounded-full border p-1 sm:pr-3 transition ${
-          show
-            ? "border-orange-400 bg-orange-50 ring-4 ring-orange-100"
-            : "border-slate-200 bg-white hover:border-orange-300 hover:shadow-md"
-        }`}
+        className={`flex px-4 sm:px-5 py-2.5 text-xs sm:text-sm ${primaryBtn}`}
       >
-        <span className="flex h-8 w-8 items-center justify-center rounded-full bg-gradient-to-br from-orange-500 to-orange-600 text-sm font-black uppercase text-white">
-          {auth ? name.charAt(0) : <FaUserGraduate />}
-        </span>
-        <span className="hidden sm:block max-w-[110px] truncate text-sm font-bold text-slate-800">
-          {auth ? name.split(" ")[0] : "Account"}
-        </span>
+        {auth ? <FaChartBar /> : <FaSignInAlt />}
+        <span>{auth ? "Dashboard" : "Login"}</span>
         <FaChevronDown
-          className={`hidden sm:block text-[10px] text-slate-400 transition-transform ${show ? "rotate-180" : ""}`}
+          className={`text-[10px] transition-transform ${show ? "rotate-180" : ""}`}
         />
       </button>
 
@@ -90,7 +81,7 @@ const AccountMenu = ({ auth, dashboardPath }) => {
               )}
             </div>
             <NavLink to={dashboardPath} onClick={() => setShow(false)} className={itemClass}>
-              <FaChartBar className="text-orange-500" /> Dashboard
+              <FaChartBar className="text-orange-500" /> Go to Dashboard
             </NavLink>
             <div className="my-1 border-t border-slate-100" />
             <button
@@ -125,7 +116,6 @@ const Navbar = () => {
   const { auth } = useStore();
   const [open, setOpen] = useState(false);
   const [scroll, setScroll] = useState(false);
-  const [progress, setProgress] = useState(0);
 
   const role = auth?.user?.role;
   const dashboardPath =
@@ -137,11 +127,7 @@ const Navbar = () => {
 
   // Track window scroll
   useEffect(() => {
-    const handleScroll = () => {
-      setScroll(window.scrollY > 30);
-      const max = document.documentElement.scrollHeight - window.innerHeight;
-      setProgress(max > 0 ? Math.min(window.scrollY / max, 1) * 100 : 0);
-    };
+    const handleScroll = () => setScroll(window.scrollY > 30);
     handleScroll();
     window.addEventListener("scroll", handleScroll, { passive: true });
     return () => window.removeEventListener("scroll", handleScroll);
@@ -187,25 +173,15 @@ const Navbar = () => {
   return (
     <>
       <header
-        className={`fixed top-0 left-0 w-full z-50 px-2 sm:px-4 transition-all duration-300 ${
-          scroll ? "pt-1.5" : "pt-2 sm:pt-3"
+        className={`fixed top-0 left-0 w-full z-50 border-b border-orange-100 bg-white transition-shadow duration-300 ${
+          scroll ? "shadow-lg shadow-orange-900/10" : ""
         }`}
       >
         <div
-          className={`relative max-w-7xl mx-auto px-3 sm:px-5 flex items-center justify-between gap-3 rounded-2xl lg:rounded-full border backdrop-blur-xl transition-all duration-300 ${
-            scroll
-              ? "bg-white/95 border-orange-200/80 py-1.5 sm:py-2 shadow-xl shadow-orange-900/10"
-              : "bg-white/85 border-white py-2 sm:py-2.5 shadow-lg shadow-orange-900/5"
+          className={`max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 flex items-center justify-between gap-3 transition-all duration-300 ${
+            scroll ? "py-2" : "py-3"
           }`}
         >
-          {/* Scroll progress */}
-          <span className="pointer-events-none absolute inset-x-8 bottom-0 h-[2px] overflow-hidden rounded-full">
-            <span
-              className="block h-full bg-gradient-to-r from-amber-400 to-orange-600"
-              style={{ width: `${progress}%` }}
-            />
-          </span>
-
           {/* Brand */}
           <NavLink
             to="/"
