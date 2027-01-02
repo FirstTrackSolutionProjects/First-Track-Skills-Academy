@@ -27,24 +27,22 @@ const itemClass =
   "flex w-full items-center gap-3 rounded-xl px-3 py-2.5 text-left text-sm font-semibold text-slate-700 transition hover:bg-orange-50 hover:text-orange-600";
 
 const AccountMenu = ({ auth, dashboardPath }) => {
-  const [show, setShow] = useState(false);
+  const [openPath, setOpenPath] = useState(null);
   const ref = useRef(null);
   const { pathname } = useLocation();
+  const show = openPath === pathname;
 
   const user = auth?.user;
   const name = user?.name || user?.fullName || user?.email || "My Account";
   const roleName = user?.role ? user.role.toLowerCase() : "";
 
-  // Close on route change
-  useEffect(() => setShow(false), [pathname]);
-
   // Close on outside click or Escape
   useEffect(() => {
     if (!show) return;
     const onClick = (e) => {
-      if (!ref.current?.contains(e.target)) setShow(false);
+      if (!ref.current?.contains(e.target)) setOpenPath(null);
     };
-    const onKey = (e) => e.key === "Escape" && setShow(false);
+    const onKey = (e) => e.key === "Escape" && setOpenPath(null);
     document.addEventListener("pointerdown", onClick);
     document.addEventListener("keydown", onKey);
     return () => {
@@ -56,7 +54,7 @@ const AccountMenu = ({ auth, dashboardPath }) => {
   return (
     <div ref={ref} className="relative shrink-0">
       <button
-        onClick={() => setShow((v) => !v)}
+        onClick={() => setOpenPath((current) => current === pathname ? null : pathname)}
         aria-expanded={show}
         className={`flex px-4 sm:px-5 py-2.5 text-xs sm:text-sm ${primaryBtn}`}
       >
@@ -80,13 +78,13 @@ const AccountMenu = ({ auth, dashboardPath }) => {
                 <p className="text-xs font-semibold capitalize text-orange-600">{roleName}</p>
               )}
             </div>
-            <NavLink to={dashboardPath} onClick={() => setShow(false)} className={itemClass}>
+            <NavLink to={dashboardPath} onClick={() => setOpenPath(null)} className={itemClass}>
               <FaChartBar className="text-orange-500" /> Go to Dashboard
             </NavLink>
             <div className="my-1 border-t border-slate-100" />
             <button
               onClick={() => {
-                setShow(false);
+                setOpenPath(null);
                 logoutUser();
               }}
               className="flex w-full items-center gap-3 rounded-xl px-3 py-2.5 text-sm font-semibold text-red-600 transition hover:bg-red-50"
@@ -96,13 +94,13 @@ const AccountMenu = ({ auth, dashboardPath }) => {
           </>
         ) : (
           <>
-            <NavLink to="/login" onClick={() => setShow(false)} className={itemClass}>
+            <NavLink to="/login" onClick={() => setOpenPath(null)} className={itemClass}>
               <FaSignInAlt className="text-orange-500" /> Login
             </NavLink>
-            <NavLink to="/student-onboarding" onClick={() => setShow(false)} className={itemClass}>
+            <NavLink to="/student-onboarding" onClick={() => setOpenPath(null)} className={itemClass}>
               <FaUserGraduate className="text-orange-500" /> Register as Student
             </NavLink>
-            <NavLink to="/college-onboarding" onClick={() => setShow(false)} className={itemClass}>
+            <NavLink to="/college-onboarding" onClick={() => setOpenPath(null)} className={itemClass}>
               <FaBuilding className="text-orange-500" /> Register as College
             </NavLink>
           </>
