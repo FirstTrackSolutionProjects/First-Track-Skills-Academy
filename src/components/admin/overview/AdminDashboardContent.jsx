@@ -23,6 +23,7 @@ import { softDeleteCourse, updateCourseStatus } from "../../../service/courseSer
 import { logoutUser } from "../../../service/authService";
 import { softDeleteUser, updateUserStatus } from "../../../service/userService";
 import { toast } from "react-toastify";
+import AdminCertificatesPanel from "../certificates/AdminCertificatesPanel";
 
 export default function AdminDashboardContent({ data, ui, actions, forms }) {
   const { auth, isSuperadmin, metrics, courses, batches, users, mentors, colleges, superColleges, studentsPage, studentAccountsPage, studentFilters, studentsLoading, studentAccountsLoading, courseOptions, visibleColleges, attendancePreselection, batchDataNavigation, updatingId, search } = data;
@@ -295,6 +296,8 @@ export default function AdminDashboardContent({ data, ui, actions, forms }) {
                   }
                 />
               )}
+
+              {activeMenu === "Certificates" && isSuperadmin && <AdminCertificatesPanel />}
 
               {["Pending", "College Verification", "Approved", "Rejected", "All Colleges"].includes(activeMenu) && (
                 <Panel>

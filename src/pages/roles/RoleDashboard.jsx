@@ -3,7 +3,7 @@ import { Link, Navigate, useNavigate } from "react-router-dom";
 import { toast } from "react-toastify";
 import {
   FaBars, FaBookOpen, FaCalendarCheck, FaChevronDown, FaChevronRight, FaClock, FaCreditCard, FaEnvelopeOpenText,
-  FaHistory, FaHome, FaLayerGroup, FaReceipt, FaShareAlt, FaSignOutAlt, FaSpinner, FaTimes, FaUserGraduate,
+  FaHistory, FaHome, FaLayerGroup, FaReceipt, FaShareAlt, FaSignOutAlt, FaSpinner, FaTimes, FaUserGraduate, FaCertificate,
 } from "react-icons/fa";
 import { getCourses } from "../../service/courseService";
 import { getMyMentorBatches } from "../../service/batchService";
@@ -26,6 +26,7 @@ import MentorAttendancePanel from "../../components/mentor/MentorAttendancePanel
 import MentorLeaveRequestsPanel from "../../components/mentor/MentorLeaveRequestsPanel";
 import { mentorMenu, mentorRoleCopy } from "../../components/mentor/mentorDashboardConfig";
 import BirthdayGreeting from "../../components/BirthdayGreeting";
+import StudentCertificatesPanel from "../../components/student/certificates/StudentCertificatesPanel";
 
 const roleCopy = {
   MENTOR: mentorRoleCopy,
@@ -47,6 +48,7 @@ const menuByRole = {
       items: [
         { name: "Courses", icon: <FaBookOpen /> },
         { name: "Course History", icon: <FaHistory /> },
+        { name: "Certificates", icon: <FaCertificate /> },
         { name: "Attendance", icon: <FaCalendarCheck /> },
         { name: "Leave Requests", icon: <FaCalendarCheck /> },
       ],
@@ -298,6 +300,7 @@ const RoleDashboard = ({ expectedRole = null } = {}) => {
                   onViewPayments={() => handleMenuClick("Payment History")}
                 />
               )}
+              {activeMenu === "Certificates" && isStudent && <StudentCertificatesPanel courses={courses} user={auth.user} />}
               {activeMenu === "Payment History" && <UserPaymentHistoryPanel currentUser={auth.user} />}
               {activeMenu === "EMI Plans" && isStudent && <StudentEmiPlansPanel currentUser={auth.user} />}
               {activeMenu === "Referral Rewards" && isStudent && <ReferralWalletPanel />}
