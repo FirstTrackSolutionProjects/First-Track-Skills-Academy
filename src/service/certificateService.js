@@ -1,4 +1,5 @@
 import axiosAdminInstance from "../axiosInstance/axiosAdminInstance";
+import axiosEnrollmentInstance from "../axiosInstance/axiosEnrollmentInstance";
 
 export const getCourseCertificates = async () => {
   const { data } = await axiosAdminInstance.get("/certificates");
@@ -20,6 +21,9 @@ export const getCourseCertificates = async () => {
     };
   });
 };
+export const getManualCertificateOptions = async () => (await axiosAdminInstance.get("/certificates/options")).data.data;
+export const publishManualCertificate = async (input) => (await axiosAdminInstance.post("/certificates/manual", input)).data.data;
+export const getMyCertificates = async () => (await axiosEnrollmentInstance.get("/my-certificates")).data.data;
 export const markCourseCompleted = async (enrollmentId) => (await axiosAdminInstance.patch(`/certificates/${enrollmentId}/complete`)).data.data;
 export const publishCourseCertificate = async (enrollmentId, dates) => (await axiosAdminInstance.post(`/certificates/${enrollmentId}/publish`, dates)).data.data;
-export const emailCourseCertificate = async (enrollmentId) => (await axiosAdminInstance.post(`/certificates/${enrollmentId}/email`)).data;
+export const emailCourseCertificate = async (certificateId) => (await axiosAdminInstance.post(`/certificates/${certificateId}/email`)).data;

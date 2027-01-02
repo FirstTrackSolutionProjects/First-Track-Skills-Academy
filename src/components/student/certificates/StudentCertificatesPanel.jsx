@@ -1,15 +1,26 @@
-import { useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { FaDownload, FaEye } from "react-icons/fa";
 import { toast } from "react-toastify";
 import CertificateArtwork from "../../certificates/CertificateArtwork";
 import { downloadCertificatePdf } from "../../../utils/certificatePdf";
+import { getMyCertificates } from "../../../service/certificateService";
 
 const dateOnly = (value) => value ? String(value).slice(0, 10) : "";
 const studentName = (user) => [user?.first_name, user?.middle_name, user?.last_name].filter(Boolean).join(" ") || user?.name || "Student";
 export default function StudentCertificatesPanel({ courses = [], user }) {
   const [selected, setSelected] = useState(null);
+  const [issuedCertificates, setIssuedCertificates] = useState([]);
   const previewRef = useRef(null);
-  const certificates = courses.filter((item) => item.certificate?.certificate_number);
+  useEffect(() => {
+    let active = true;
+    getMyCertificates().then((data) => { if (active) setIssuedCertificates(data || []); }).catch((error) => {
+      if (active) toast.error(error.response?.data?.message || "Could not load your certificates.");
+    });
+    return () => { active = false; };
+  }, []);
+  const fromEnrollments = courses.filter((item) => item.certificate?.certificate_number).map((item) => ({ ...item, course_title: item.title || item.course_title }));
+  const fromManual = issuedCertificates.map((certificate) => ({ certificate, course_title: certificate.course_title }));
+  const certificates = [...new Map([...fromEnrollments, ...fromManual].map((item) => [item.certificate.certificate_number, item])).values()];
   const download = async (item) => {
     try { await downloadCertificatePdf(document.getElementById("course-certificate-artwork"), `${item.certificate.certificate_number}.pdf`); }
     catch (error) { toast.error(error.message || "Could not download certificate."); }
