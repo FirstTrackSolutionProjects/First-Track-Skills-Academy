@@ -1,11 +1,12 @@
 import { useState } from "react";
 import { FaBan, FaCheckCircle, FaEdit, FaSearch, FaTrashAlt } from "react-icons/fa";
+import { getMentorProfileImage } from "../../../utils/mentorProfileImage";
 
 const fullName = (user) => [user?.first_name, user?.middle_name, user?.last_name].filter(Boolean).join(" ");
 const isActiveMentor = (mentor) => mentor?.is_active !== false && mentor?.user?.is_active !== false;
 
 const photoOf = (user) =>
-  user?.profile_image_url || user?.profile_image || user?.mentor_profile?.profile_image_url || user?.mentor_profile?.profile_image || user?.admin_profile?.profile_image || "";
+  getMentorProfileImage(user) || user?.admin_profile?.profile_image || "";
 const emailOf = (user) => (!user?.email || user.email.startsWith("mentor-roster-") ? "" : user.email);
 const headlineOf = (user) =>
   user?.mentor_profile?.designation || user?.designation || [user?.mentor_profile?.subjects].flat().filter(Boolean).join(", ") || user?.admin_profile?.department || user?.department || "";

@@ -1,4 +1,5 @@
 import { FaCheck, FaEye, FaSearch, FaTimes } from "react-icons/fa";
+import { getMentorProfileImage } from "../../../utils/mentorProfileImage";
 
 const fullName = (user) => [user?.first_name, user?.middle_name, user?.last_name].filter(Boolean).join(" ");
 const tint = {
@@ -217,14 +218,16 @@ const DataTable = ({ columns, rows, rowKey, onOpen, emptyText }) =>
 
 const strong = (text) => <span className="font-bold text-slate-900">{text}</span>;
 
-const Avatar = ({ user }) =>
-  user.mentor_profile?.profile_image ? (
-    <img src={user.mentor_profile.profile_image} alt="" className="h-11 w-11 rounded-full border-2 border-orange-500 object-cover" />
+const Avatar = ({ user }) => {
+  const image = getMentorProfileImage(user);
+  return image ? (
+    <img src={image} alt="" className="h-11 w-11 rounded-full border-2 border-orange-500 object-cover" />
   ) : (
     <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-slate-900 text-xs font-black text-orange-400">
       {(fullName(user) || "U").split(/\s+/).map((part) => part[0]).join("").slice(0, 2)}
     </span>
   );
+};
 
 export const UserTable = ({ users, emptyText = "No admin users found.", onOpenUser }) => (
   <DataTable

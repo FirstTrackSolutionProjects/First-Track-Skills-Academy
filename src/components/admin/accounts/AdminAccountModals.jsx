@@ -8,6 +8,7 @@ import { softDeleteUser, updateStudentProfileByAdmin, updateUserProfile, updateU
 import { superadminUserProfileSchema } from "../../../validator/adminProfileSchema";
 import { mapZodIssuesToFieldErrors } from "../../../validator/validation";
 import uploadProfileImage from "../../../services/profileImageUpload";
+import { getMentorProfileImage } from "../../../utils/mentorProfileImage";
 
 const fullName = (user) => [user?.first_name, user?.middle_name, user?.last_name].filter(Boolean).join(" ");
 export const DetailModal = ({ title, rows, target, onClose, onRefresh, currentUser, onEditPricing }) => {
@@ -89,7 +90,7 @@ export const DetailModal = ({ title, rows, target, onClose, onRefresh, currentUs
 
   const entity = target?.entity || {};
   const photo = target?.type === "USER"
-    ? entity.mentor_profile?.profile_image || entity.student_profile?.profile_image || entity.admin_profile?.profile_image || entity.profile_image
+    ? getMentorProfileImage(entity) || entity.student_profile?.profile_image || entity.admin_profile?.profile_image || entity.profile_image
     : null;
   const designation = rows?.find((r) => r.label === "Designation");
   const subjectsRow = rows?.find((r) => r.label.includes("Subjects"));
