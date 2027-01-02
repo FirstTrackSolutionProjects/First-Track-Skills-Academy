@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { FaBan, FaCheckCircle, FaEdit, FaSearch, FaTrashAlt } from "react-icons/fa";
-import { getMentorProfileImage } from "../../../utils/mentorProfileImage";
+import { getMentorProfileImage, getMentorRosterPhotoFallback } from "../../../utils/mentorProfileImage";
 
 const fullName = (user) => [user?.first_name, user?.middle_name, user?.last_name].filter(Boolean).join(" ");
 const isActiveMentor = (mentor) => mentor?.is_active !== false && mentor?.user?.is_active !== false;
@@ -14,9 +14,16 @@ const headlineOf = (user) =>
 const Avatar = ({ user }) => {
   const [failed, setFailed] = useState(false);
   const photo = photoOf(user);
+  const fallbackPhoto = getMentorRosterPhotoFallback(user);
   const initials = (fullName(user) || user?.email || "?").split(" ").filter(Boolean).slice(0, 2).map((word) => word[0].toUpperCase()).join("");
   return photo && !failed ? (
-    <img src={photo} alt="" onError={() => setFailed(true)} className="h-10 w-10 shrink-0 rounded-full object-cover object-top" />
+    <img src={photo} alt="" onError={(event) => {
+      if (fallbackPhoto && event.currentTarget.getAttribute("src") !== fallbackPhoto) {
+        event.currentTarget.src = fallbackPhoto;
+      } else {
+        setFailed(true);
+      }
+    }} className="h-10 w-10 shrink-0 rounded-full object-cover object-top" />
   ) : (
     <span aria-hidden="true" className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-slate-900 text-sm font-semibold text-orange-400">{initials}</span>
   );

@@ -1,5 +1,5 @@
 import { FaCheck, FaEye, FaSearch, FaTimes } from "react-icons/fa";
-import { getMentorProfileImage } from "../../../utils/mentorProfileImage";
+import { getMentorProfileImage, getMentorRosterPhotoFallback } from "../../../utils/mentorProfileImage";
 
 const fullName = (user) => [user?.first_name, user?.middle_name, user?.last_name].filter(Boolean).join(" ");
 const tint = {
@@ -220,8 +220,11 @@ const strong = (text) => <span className="font-bold text-slate-900">{text}</span
 
 const Avatar = ({ user }) => {
   const image = getMentorProfileImage(user);
+  const fallbackImage = getMentorRosterPhotoFallback(user);
   return image ? (
-    <img src={image} alt="" className="h-11 w-11 rounded-full border-2 border-orange-500 object-cover" />
+    <img src={image} alt="" onError={(event) => {
+      if (fallbackImage && event.currentTarget.getAttribute("src") !== fallbackImage) event.currentTarget.src = fallbackImage;
+    }} className="h-11 w-11 rounded-full border-2 border-orange-500 object-cover" />
   ) : (
     <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-slate-900 text-xs font-black text-orange-400">
       {(fullName(user) || "U").split(/\s+/).map((part) => part[0]).join("").slice(0, 2)}

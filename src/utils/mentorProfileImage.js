@@ -13,6 +13,12 @@ export const getMentorProfileImage = (user) => {
 
   if (savedImage) return savedImage;
 
+  return getMentorRosterPhotoFallback(user);
+};
+
+export const getMentorRosterPhotoFallback = (user) => {
+  if (user?.role !== "MENTOR" && !user?.mentor_profile) return "";
+
   const name = [user?.first_name, user?.middle_name, user?.last_name]
     .filter(Boolean)
     .join(" ")
@@ -20,7 +26,5 @@ export const getMentorProfileImage = (user) => {
     .toLowerCase()
     .replace(/\s+/g, " ");
 
-  return user?.role === "MENTOR" || user?.mentor_profile
-    ? rosterImages[name] || ""
-    : "";
+  return rosterImages[name] || "";
 };

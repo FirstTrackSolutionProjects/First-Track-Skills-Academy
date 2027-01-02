@@ -8,7 +8,7 @@ import { softDeleteUser, updateStudentProfileByAdmin, updateUserProfile, updateU
 import { superadminUserProfileSchema } from "../../../validator/adminProfileSchema";
 import { mapZodIssuesToFieldErrors } from "../../../validator/validation";
 import uploadProfileImage from "../../../services/profileImageUpload";
-import { getMentorProfileImage } from "../../../utils/mentorProfileImage";
+import { getMentorProfileImage, getMentorRosterPhotoFallback } from "../../../utils/mentorProfileImage";
 
 const fullName = (user) => [user?.first_name, user?.middle_name, user?.last_name].filter(Boolean).join(" ");
 export const DetailModal = ({ title, rows, target, onClose, onRefresh, currentUser, onEditPricing }) => {
@@ -92,6 +92,7 @@ export const DetailModal = ({ title, rows, target, onClose, onRefresh, currentUs
   const photo = target?.type === "USER"
     ? getMentorProfileImage(entity) || entity.student_profile?.profile_image || entity.admin_profile?.profile_image || entity.profile_image
     : null;
+  const mentorPhotoFallback = getMentorRosterPhotoFallback(entity);
   const designation = rows?.find((r) => r.label === "Designation");
   const subjectsRow = rows?.find((r) => r.label.includes("Subjects"));
   const longRows = rows?.filter((r) => r.label.includes("Bio") || r.label === "Description") || [];
@@ -123,7 +124,9 @@ export const DetailModal = ({ title, rows, target, onClose, onRefresh, currentUs
       <div role="dialog" aria-modal="true" aria-label={title} className="flex max-h-[92vh] w-full max-w-2xl flex-col overflow-hidden rounded-3xl bg-white shadow-2xl">
         <div className="flex shrink-0 items-center gap-4 bg-slate-900 p-5 sm:p-6">
           {photo ? (
-            <img src={photo} alt="" className="h-20 w-20 shrink-0 rounded-2xl object-cover object-top ring-2 ring-orange-500" />
+            <img src={photo} alt="" onError={(event) => {
+              if (mentorPhotoFallback && event.currentTarget.getAttribute("src") !== mentorPhotoFallback) event.currentTarget.src = mentorPhotoFallback;
+            }} className="h-20 w-20 shrink-0 rounded-2xl object-cover object-top ring-2 ring-orange-500" />
           ) : (
             <span aria-hidden="true" className="flex h-20 w-20 shrink-0 items-center justify-center rounded-2xl bg-orange-500 text-3xl font-black text-slate-900">
               {String(nameRow?.value?.[0] || "U").toUpperCase()}
