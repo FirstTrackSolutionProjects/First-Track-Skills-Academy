@@ -130,7 +130,7 @@ export default function AdminDashboardContent({ data, ui, actions, forms }) {
                 />
               )}
               {activeMenu === "Mentor Availability" && <MentorAvailabilityPanel mentors={mentors} />}
-              {activeMenu === "Operations" && <OperationsPanel />}
+              {activeMenu === "Operations" && <OperationsPanel isSuperadmin={isSuperadmin} />}
               {activeMenu === "Student Leave Requests" && <StudentLeaveRequestsPanel />}
               {activeMenu === "Course Data" && (
                 <CourseDataPanel

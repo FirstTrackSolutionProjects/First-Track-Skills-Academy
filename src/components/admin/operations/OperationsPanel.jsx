@@ -1,12 +1,12 @@
 import { useEffect, useState } from "react";
 import { toast } from "react-toastify";
 import { FaSpinner, FaSyncAlt } from "react-icons/fa";
-import { getOperationsOverview, getAdminAuditLogs, getDeletedRecords, retryFailedNotifications } from "../../../service/adminService";
+import { getOperationsOverview, getAdminAuditLogs, getDeletedRecords, permanentlyDeleteRecord, retryFailedNotifications } from "../../../service/adminService";
 import { updateUserStatus } from "../../../service/userService";
 import { updateCourseStatus } from "../../../service/courseService";
 import { updateBatchStatus } from "../../../service/batchService";
 import { Panel } from "../shared/AdminDashboardWidgets";
-export const OperationsPanel = () => {
+export const OperationsPanel = ({ isSuperadmin = false }) => {
   const [overview, setOverview] = useState(null);
   const [logs, setLogs] = useState([]);
   const [deleted, setDeleted] = useState({ users: [], courses: [], batches: [] });
@@ -58,6 +58,18 @@ export const OperationsPanel = () => {
       toast.success(`${label} restored`);
       await load();
     } catch (error) { fail(error, "Could not restore record"); }
+    finally { setWorking(false); }
+  };
+
+  const permanentlyDelete = async (type, record) => {
+    const label = nameOf(record);
+    if (!window.confirm(`Permanently delete ${label}? This cannot be undone. Any related data allowed by the database may also be removed.`)) return;
+    setWorking(true);
+    try {
+      await permanentlyDeleteRecord(type, record.id);
+      toast.success(`${label} permanently deleted`);
+      await load();
+    } catch (error) { fail(error, "Could not permanently delete record"); }
     finally { setWorking(false); }
   };
 
@@ -146,7 +158,10 @@ export const OperationsPanel = () => {
                 <p className="truncate font-medium text-slate-900">{nameOf(record)}</p>
                 <p className="truncate text-sm text-slate-500">{record.email || record.role || record.category || `ID ${record.id}`}</p>
               </div>
-              <button type="button" disabled={working} onClick={() => restore(tab, record)} className="rounded-lg border border-slate-200 px-3 py-1.5 text-sm font-medium text-slate-700 hover:border-emerald-500 hover:text-emerald-700 disabled:opacity-50">Restore</button>
+              <div className="flex shrink-0 gap-2">
+                <button type="button" disabled={working} onClick={() => restore(tab, record)} className="rounded-lg border border-slate-200 px-3 py-1.5 text-sm font-medium text-slate-700 hover:border-emerald-500 hover:text-emerald-700 disabled:opacity-50">Restore</button>
+                {isSuperadmin && <button type="button" disabled={working} onClick={() => permanentlyDelete(tab, record)} className="rounded-lg border border-rose-200 px-3 py-1.5 text-sm font-semibold text-rose-700 hover:border-rose-500 hover:bg-rose-50 disabled:opacity-50">Permanent delete</button>}
+              </div>
             </li>
           ))}
         </ul>

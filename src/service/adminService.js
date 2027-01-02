@@ -23,4 +23,5 @@ export const reviewReferralWithdrawal = async (id, payload) => {
 export const getOperationsOverview = async () => (await axiosAdminInstance.get('/operations/overview')).data.data;
 export const getAdminAuditLogs = async (params = {}) => (await axiosAdminInstance.get('/audit-logs', { params })).data.data;
 export const getDeletedRecords = async () => (await axiosAdminInstance.get('/operations/deleted-records')).data.data;
+export const permanentlyDeleteRecord = async (type, id) => (await axiosAdminInstance.delete(`/operations/deleted-records/${type}/${id}`)).data;
 export const retryFailedNotifications = async () => (await axiosAdminInstance.post('/notifications/retry-failed')).data.data;
