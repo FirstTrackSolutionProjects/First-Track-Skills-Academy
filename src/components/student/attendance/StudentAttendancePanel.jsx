@@ -3,6 +3,7 @@ import { toast } from "react-toastify";
 import { FaExternalLinkAlt, FaBookOpen, FaSpinner, FaChevronDown, FaChevronLeft, FaChevronRight, FaCalendarAlt } from "react-icons/fa";
 import { getMyAttendance } from "../../../service/attendanceService";
 import StudentLiveSessionsPanel from "./StudentLiveSessionsPanel";
+import StudentDailyClockPanel from "./StudentDailyClockPanel";
 
 const statusBadges = {
   PRESENT: "bg-emerald-100 text-emerald-800",
@@ -159,6 +160,8 @@ const StudentAttendancePanel = () => {
       </section>
 
       <StudentLiveSessionsPanel />
+
+      <StudentDailyClockPanel />
 
       <section className={`p-5 sm:p-6 ${card}`}>
         <div className="flex flex-wrap items-center justify-between gap-4">

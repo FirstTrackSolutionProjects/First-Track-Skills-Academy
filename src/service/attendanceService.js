@@ -114,3 +114,13 @@ export const uploadMentorAttendanceSelfie = async (file) => {
   if (!upload.ok) throw new Error('Selfie upload failed. Check camera and network, then retry.');
   return selfieKey;
 };
+
+export const getMyStudentDailyAttendance = async (month) => {
+  const res = await axiosAttendanceInstance.get('/student/daily-me', { params: { month } });
+  return res.data.data;
+};
+
+export const recordStudentDailyAttendance = async (action, selfieKey) => {
+  const res = await axiosAttendanceInstance.post(`/student/daily/${action}`, { selfie_key: selfieKey });
+  return res.data.data;
+};
