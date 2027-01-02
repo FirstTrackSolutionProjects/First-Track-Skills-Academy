@@ -13,10 +13,11 @@ export const getCourseCertificates = async () => {
     }
     return {
       ...row,
-      id: row.enrollment_id,
+      id: row.id ?? row.enrollment_id,
+      certificate_id: row.certificate_id ?? row.certificate?.id ?? null,
       start_date: startDate,
       end_date: endDate,
-      student: { id: row.student_id, name: row.student_name, email: row.email },
+      student: { id: row.student_id, name: row.student_name, first_name: row.student?.first_name, middle_name: row.student?.middle_name, last_name: row.student?.last_name, email: row.email },
       course: { id: row.course_id, course_name: row.course_title },
     };
   });

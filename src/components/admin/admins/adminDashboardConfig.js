@@ -80,7 +80,6 @@ export const adminMenuRouteSlugs = {
   "Student Accounts": "student-accounts",
   "Student Leave Requests": "student-leave-requests",
   "Student Allocation": "student-allocation",
-  Certificates: "certificates",
   "Mark Attendance": "mark-attendance",
   "Attendance Sessions": "attendance-sessions",
   "Schedule Live Class": "schedule-live-class",

@@ -1,9 +1,12 @@
-import { useMemo, useState } from "react";
-import { FaBan, FaBuilding, FaCalendarAlt, FaCheckCircle, FaChevronDown, FaEdit, FaEye, FaSpinner, FaTag, FaTimes, FaTrashAlt, FaUsers } from "react-icons/fa";
+import { useEffect, useMemo, useState } from "react";
+import { FaBan, FaBuilding, FaCalendarAlt, FaCertificate, FaCheckCircle, FaChevronDown, FaDownload, FaEdit, FaEnvelope, FaEye, FaSpinner, FaTag, FaTimes, FaTrashAlt, FaUsers } from "react-icons/fa";
 import { EmptyState, Panel, Pagination, SelectInput, StatusBadge, StudentEnrollmentTable, StudentMiniTable, TextInput } from "../shared/AdminDashboardWidgets";
 import { toast } from "react-toastify";
 import { softDeleteUser, updateStudentProfileByAdmin, updateUserStatus } from "../../../service/userService";
 import StudentEmiPlanModal from "./StudentEmiPlanModal";
+import CertificateArtwork from "../../certificates/CertificateArtwork";
+import { emailCourseCertificate, getCourseCertificates, getManualCertificateOptions, publishManualCertificate } from "../../../service/certificateService";
+import { downloadCertificatePdf } from "../../../utils/certificatePdf";
 
 const fullName = (user) => [user?.first_name, user?.middle_name, user?.last_name].filter(Boolean).join(" ");
 
@@ -155,10 +158,23 @@ export const StudentAccountsPanel = ({ studentsPage, loading, canManageOwnerFiel
   const [ownerEditor, setOwnerEditor] = useState(null);
   const [emiStudent, setEmiStudent] = useState(null);
   const [savingOwnerFields, setSavingOwnerFields] = useState(false);
+  const [certificates, setCertificates] = useState([]);
+  const [certificateCourses, setCertificateCourses] = useState([]);
+  const [certificateDraft, setCertificateDraft] = useState(null);
+  const [certificatePreview, setCertificatePreview] = useState(null);
+  const [certificateBusyId, setCertificateBusyId] = useState(null);
+  const [certificateLoading, setCertificateLoading] = useState(false);
   const students = (studentsPage.data || []).filter((user) => !user.role || String(user.role).toUpperCase() === "STUDENT");
   const collegeOptions = useMemo(() => [...new Set(students.map((student) => student.student_profile?.college).filter(Boolean))].sort(), [students]);
   const courseOptions = useMemo(() => [...new Set(students.map((student) => student.student_profile?.course_interest).filter(Boolean))].sort(), [students]);
   const sourceOptions = useMemo(() => [...new Set(students.map((student) => student.student_profile?.lead_source).filter(Boolean))].sort(), [students]);
+  useEffect(() => {
+    if (!canManageOwnerFields) return;
+    let active = true;
+    getCourseCertificates().then((rows) => { if (active) setCertificates(rows); }).catch((error) => toast.error(error.response?.data?.message || "Could not load issued certificates."));
+    getManualCertificateOptions().then((options) => { if (active) setCertificateCourses(options.courses || []); }).catch((error) => toast.error(error.response?.data?.message || "Could not load courses for certificates."));
+    return () => { active = false; };
+  }, [canManageOwnerFields]);
   const term = search.trim().toLowerCase();
   const visible = students.filter((student) => {
     const profile = student.student_profile || {};
@@ -206,6 +222,52 @@ export const StudentAccountsPanel = ({ studentsPage, loading, canManageOwnerFiel
     }
   };
 
+  const issuedCertificate = (studentId) => certificates.find((row) => Number(row.student?.id || row.student_id) === Number(studentId) && row.certificate);
+  const dateOnly = (value) => value ? String(value).slice(0, 10) : new Date().toISOString().slice(0, 10);
+  const refreshCertificates = async () => setCertificates(await getCourseCertificates());
+  const issueCertificate = async (student, course, startDate, endDate) => {
+    try {
+      setCertificateBusyId(student.id);
+      setCertificateLoading(true);
+      await publishManualCertificate({ student_id: student.id, course_id: course.id, start_date: startDate, end_date: endDate });
+      await refreshCertificates();
+      toast.success(`Certificate generated and published for ${fullName(student) || student.email}.`);
+      setCertificateDraft(null);
+    } catch (error) {
+      toast.error(error.response?.data?.message || error.message || "Certificate could not be generated.");
+    } finally {
+      setCertificateBusyId(null);
+      setCertificateLoading(false);
+    }
+  };
+  const startCertificate = (student) => {
+    const interest = String(student.student_profile?.course_interest || "").trim().toLowerCase();
+    const match = interest && certificateCourses.find((course) => {
+      const title = String(course.title || "").trim().toLowerCase();
+      return title === interest || title.includes(interest) || interest.includes(title);
+    });
+    if (match) return issueCertificate(student, match, dateOnly(student.created_at), new Date().toISOString().slice(0, 10));
+    const today = new Date().toISOString().slice(0, 10);
+    setCertificateDraft({ student, courseId: "", startDate: dateOnly(student.created_at), endDate: today });
+  };
+  const sendCertificateEmail = async (row) => {
+    try {
+      setCertificateBusyId(row.student?.id || row.student_id);
+      await emailCourseCertificate(row.certificate.id);
+      toast.success(`Certificate email sent to ${row.student?.email || row.email}.`);
+    } catch (error) {
+      toast.error(error.response?.data?.message || error.message || "Certificate email could not be sent.");
+    } finally { setCertificateBusyId(null); }
+  };
+  const openCertificatePreview = (row) => setCertificatePreview(row);
+  const downloadIssuedCertificate = async (row) => {
+    setCertificatePreview(row);
+    window.setTimeout(async () => {
+      try { await downloadCertificatePdf(document.getElementById("course-certificate-artwork"), `${row.certificate.certificate_number || "course-certificate"}.pdf`); }
+      catch (error) { toast.error(error.message || "Certificate PDF could not be downloaded."); }
+    }, 120);
+  };
+
   const actionButton = "inline-flex items-center justify-center gap-1.5 rounded-lg border px-2.5 py-2 text-xs font-bold disabled:cursor-not-allowed disabled:opacity-50";
   return (
     <div className="space-y-4">
@@ -230,19 +292,22 @@ export const StudentAccountsPanel = ({ studentsPage, loading, canManageOwnerFiel
         </div>
 
         {loading ? <Loading text="Loading student accounts..." /> : !visible.length ? <div className="p-4"><EmptyState text={term || statusFilter !== "ALL" || collegeFilter !== "ALL" || courseFilter !== "ALL" || sourceFilter !== "ALL" || discountFilter !== "ALL" ? "No student accounts match these filters." : "No registered student accounts found."} /></div> : (
-          <div className="overflow-x-auto"><table className="w-full min-w-[1120px] text-left text-sm">
-            <thead className="bg-slate-50 text-slate-600"><tr>{["Student", "College", "Course interest", ...(canManageOwnerFields ? ["Source", "Owner discount"] : []), "Status", "Action"].map((heading) => <th key={heading} className="px-4 py-3 font-semibold">{heading}</th>)}</tr></thead>
+          <div className="overflow-x-auto"><table className="w-full min-w-[1240px] text-left text-sm">
+            <thead className="bg-slate-50 text-slate-600"><tr>{["Student", "College", "Course interest", ...(canManageOwnerFields ? ["Source", "Owner discount"] : []), "Status", ...(canManageOwnerFields ? ["Certificate"] : []), "Action"].map((heading) => <th key={heading} className="px-4 py-3 font-semibold">{heading}</th>)}</tr></thead>
             <tbody className="divide-y divide-slate-100">{visible.map((student) => {
               const name = fullName(student) || "Unnamed Student";
               const profile = student.student_profile || {};
               const active = student.is_active !== false;
               const busy = busyId === student.id;
+              const certificate = canManageOwnerFields ? issuedCertificate(student.id) : null;
+              const certBusy = certificateBusyId === student.id;
               return <tr key={student.id} className="align-middle hover:bg-orange-50/60">
                 <td className="px-4 py-3"><div className="flex min-w-0 items-center gap-3"><StudentAccountAvatar student={student} name={name} /><div className="min-w-0"><div className="font-bold text-slate-900">{name}</div><div className="text-xs text-slate-500">{student.email}</div></div></div></td>
                 <td className="px-4 py-3 text-slate-600">{profile.college || "Not added"}</td>
                 <td className="px-4 py-3 text-slate-600">{profile.course_interest || "Not selected"}</td>
                 {canManageOwnerFields && <><td className="px-4 py-3 text-slate-600">{profile.lead_source || "Not assigned by owner"}</td><td className="px-4 py-3 font-semibold text-emerald-700">{Number(profile.discount_percentage) || 0}%</td></>}
                 <td className="px-4 py-3"><StatusBadge status={active ? "ACTIVE" : "INACTIVE"} /></td>
+                {canManageOwnerFields && <td className="px-4 py-3"><div className="flex min-w-[190px] flex-wrap items-center gap-2">{certificate ? <><span className="rounded-full bg-emerald-50 px-2.5 py-1 text-xs font-bold text-emerald-700">Published</span><button type="button" onClick={() => openCertificatePreview(certificate)} className={`${actionButton} border-slate-200 text-slate-700`}><FaEye />Preview</button><button type="button" onClick={() => downloadIssuedCertificate(certificate)} className={`${actionButton} border-blue-200 bg-blue-50 text-blue-800`}><FaDownload />PDF</button><button type="button" disabled={certBusy} onClick={() => sendCertificateEmail(certificate)} className={`${actionButton} border-orange-200 bg-orange-50 text-orange-800`}><FaEnvelope />Email</button></> : <button type="button" disabled={certBusy || !certificateCourses.length} onClick={() => startCertificate(student)} title={!certificateCourses.length ? "Loading active courses…" : "Generate and publish a certificate for this student"} className={`${actionButton} border-emerald-200 bg-emerald-50 text-emerald-800`}>{certBusy ? <FaSpinner className="animate-spin" /> : <FaCertificate />}{certBusy ? "Generating" : "Generate"}</button>}</div></td>}
                 <td className="px-4 py-3"><div className="flex max-w-[480px] flex-wrap gap-2">
                   <button type="button" onClick={() => onOpenStudent(student)} className={`${actionButton} border-slate-200 text-slate-700`}><FaEye />View</button>
                   <button type="button" onClick={() => onEditStudent(student)} className={`${actionButton} border-orange-300 bg-orange-50 text-orange-800`}><FaEdit />Edit</button>
@@ -266,6 +331,8 @@ export const StudentAccountsPanel = ({ studentsPage, loading, canManageOwnerFiel
           <div className="flex justify-end gap-3"><button type="button" disabled={savingOwnerFields} onClick={() => setOwnerEditor(null)} className="rounded-xl border border-slate-300 px-4 py-2 font-bold text-slate-700">Cancel</button><button type="submit" disabled={savingOwnerFields} className="inline-flex items-center gap-2 rounded-xl bg-orange-500 px-4 py-2 font-bold text-slate-900 disabled:opacity-60">{savingOwnerFields && <FaSpinner className="animate-spin" />}Save changes</button></div>
         </form>
       </div>}
+      {certificateDraft && <div className="fixed inset-0 z-[80] flex items-center justify-center bg-slate-950/70 p-4 backdrop-blur-sm" onMouseDown={(event) => { if (event.target === event.currentTarget && !certificateLoading) setCertificateDraft(null); }}><section role="dialog" aria-modal="true" aria-labelledby="student-certificate-title" className="w-full max-w-xl space-y-5 rounded-2xl bg-white p-6 shadow-2xl"><div className="flex items-start justify-between gap-4"><div><p className="text-xs font-bold uppercase tracking-widest text-orange-600">Student certificate</p><h3 id="student-certificate-title" className="mt-1 text-xl font-black text-slate-900">Choose course and dates</h3><p className="mt-1 text-sm text-slate-500">No active course matched {fullName(certificateDraft.student)}’s course interest. Select the correct course to generate the certificate.</p></div><button type="button" disabled={certificateLoading} onClick={() => setCertificateDraft(null)} aria-label="Close" className="rounded-full bg-slate-100 p-2 text-slate-600"><FaTimes /></button></div><label className="block text-sm font-bold text-slate-700">Course<select value={certificateDraft.courseId} onChange={(event) => setCertificateDraft((draft) => ({ ...draft, courseId: event.target.value }))} className="mt-2 h-11 w-full rounded-xl border border-slate-300 bg-white px-3 font-normal"><option value="">Select course</option>{certificateCourses.map((course) => <option key={course.id} value={course.id}>{course.title}</option>)}</select></label><div className="grid gap-4 sm:grid-cols-2"><label className="text-sm font-bold text-slate-700">Course start<input type="date" value={certificateDraft.startDate} onChange={(event) => setCertificateDraft((draft) => ({ ...draft, startDate: event.target.value }))} className="mt-2 h-11 w-full rounded-xl border border-slate-300 px-3 font-normal" /></label><label className="text-sm font-bold text-slate-700">Course end<input type="date" value={certificateDraft.endDate} onChange={(event) => setCertificateDraft((draft) => ({ ...draft, endDate: event.target.value }))} className="mt-2 h-11 w-full rounded-xl border border-slate-300 px-3 font-normal" /></label></div><div className="flex justify-end gap-3"><button type="button" disabled={certificateLoading} onClick={() => setCertificateDraft(null)} className="rounded-xl border border-slate-300 px-4 py-2 font-bold text-slate-700">Cancel</button><button type="button" disabled={certificateLoading || !certificateDraft.courseId || !certificateDraft.startDate || !certificateDraft.endDate || certificateDraft.startDate > certificateDraft.endDate} onClick={() => { const course = certificateCourses.find((item) => String(item.id) === certificateDraft.courseId); if (course) issueCertificate(certificateDraft.student, course, certificateDraft.startDate, certificateDraft.endDate); }} className="inline-flex items-center gap-2 rounded-xl bg-orange-500 px-4 py-2 font-bold text-slate-950 disabled:opacity-50">{certificateLoading ? <FaSpinner className="animate-spin" /> : <FaCertificate />}Generate & publish</button></div></section></div>}
+      {certificatePreview && <div className="fixed inset-0 z-[90] flex items-center justify-center bg-slate-950/75 p-3 backdrop-blur-sm sm:p-8" onMouseDown={(event) => { if (event.target === event.currentTarget) setCertificatePreview(null); }}><section className="max-h-[95vh] w-full max-w-6xl overflow-auto rounded-2xl bg-slate-100 p-3 shadow-2xl sm:p-5"><div className="mb-3 flex items-center justify-between"><h3 className="font-bold text-slate-900">Certificate preview · {certificatePreview.student?.name || certificatePreview.student_name || certificatePreview.email}</h3><button type="button" onClick={() => setCertificatePreview(null)} aria-label="Close preview" className="rounded-full p-2 text-slate-600 hover:bg-white"><FaTimes /></button></div><CertificateArtwork studentName={certificatePreview.student?.name || certificatePreview.student_name} courseTitle={certificatePreview.course?.course_name || certificatePreview.course_title} startDate={certificatePreview.certificate?.start_date || certificatePreview.start_date} endDate={certificatePreview.certificate?.end_date || certificatePreview.end_date} certificateNumber={certificatePreview.certificate?.certificate_number} issuedAt={certificatePreview.certificate?.published_at} /><div className="mt-4 flex justify-end"><button type="button" onClick={() => downloadIssuedCertificate(certificatePreview)} className="rounded-lg bg-orange-500 px-4 py-2 text-sm font-bold text-slate-950"><FaDownload className="mr-2 inline" />Download PDF</button></div></section></div>}
       {emiStudent && <StudentEmiPlanModal student={emiStudent} onClose={() => setEmiStudent(null)} />}
     </div>
   );
