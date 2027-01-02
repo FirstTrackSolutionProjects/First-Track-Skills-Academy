@@ -96,3 +96,21 @@ export const uploadAttendanceSelfie = async (file) => {
   if (!response.ok) throw new Error("Could not securely upload the selfie. Please try again.");
   return selfieKey;
 };
+
+export const getMyMentorAttendance = async (month) => {
+  const res = await axiosAttendanceInstance.get('/mentor/me', { params: { month } });
+  return res.data.data;
+};
+
+export const recordMentorAttendance = async (action, selfieKey) => {
+  const res = await axiosAttendanceInstance.post(`/mentor/${action}`, { selfie_key: selfieKey });
+  return res.data.data;
+};
+
+export const uploadMentorAttendanceSelfie = async (file) => {
+  const res = await axiosAttendanceInstance.post('/mentor/selfie-upload-url', { content_type: file.type });
+  const { upload_url: uploadUrl, selfie_key: selfieKey } = res.data.data;
+  const upload = await fetch(uploadUrl, { method: 'PUT', headers: { 'Content-Type': file.type }, body: file });
+  if (!upload.ok) throw new Error('Selfie upload failed. Check camera and network, then retry.');
+  return selfieKey;
+};
